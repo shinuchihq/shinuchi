@@ -4,7 +4,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { useTestRepo } from './admin.js';
 
-const DB = JSON.stringify('github:Girish-K01/shinuchi');
+// Sveltia names its database after the backend's repository, which the build takes from wherever it
+// runs (build-info.ts), so read it from the built configuration.
+let DB = '';
+
+test.beforeAll(async ({ request }) => {
+  const config = await (await request.get('/admin/config.yml')).text();
+  const repo = /^backend:\n(?: {2}.*\n)*? {2}repo: (\S+)$/m.exec(config)?.[1];
+  if (repo === undefined) throw new Error('The built config.yml names no backend repository.');
+  DB = JSON.stringify(`github:${repo}`);
+});
 
 const entryView = (page: Page): Promise<unknown> =>
   page.evaluate(`new Promise((resolve) => {
