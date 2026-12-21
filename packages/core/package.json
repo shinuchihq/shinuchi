@@ -48,7 +48,7 @@
     "rehype-katex": "7.0.1",
     "rehype-raw": "7.0.0",
     "remark-math": "6.0.0",
-    "satori": "0.63.2",
+    "satori": "0.65.0",
     "sharp": "0.35.5",
     "tailwindcss": "4.3.5",
     "unist-util-visit": "5.2.0",
