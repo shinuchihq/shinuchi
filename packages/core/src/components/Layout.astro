@@ -1,0 +1,69 @@
+---
+// Layout (internal; Build tab, Pages): <html lang> from site.language, BaseHead, a skip link to #main,
+// Header, <main id="main">, then Footer. CSS order: core, then the tokens, then theme styles and
+// custom.css (Interfaces tab).
+import '../styles/main.css';
+import 'virtual:shell/tokens.css';
+import 'virtual:shell/styles.css';
+import BaseHead from 'virtual:shell/components/BaseHead';
+import Footer from 'virtual:shell/components/Footer';
+import Header from 'virtual:shell/components/Header';
+import {
+  assets,
+  currentYear,
+  mediaImage,
+  navItems,
+  settings,
+  type HeadProps,
+} from '@shinuchi/core/internal';
+
+interface Props {
+  head: HeadProps;
+  /** A `bare` page drops the header and footer. */
+  bare?: boolean;
+  /** KaTeX's CSS loads only on pages whose hasMath is true (Theme and visuals tab). */
+  hasMath?: boolean;
+}
+
+const { head, bare = false, hasMath = false } = Astro.props;
+const { tags = [], ...withoutTags } = head;
+const path = Astro.url.pathname;
+const { site, navigation } = settings;
+const logo = site.logo === undefined ? undefined : mediaImage(site.logo, site.title);
+---
+
+<!doctype html>
+<html lang={site.language}>
+  <head>
+    <BaseHead {...withoutTags} />
+    {tags.map((tag) => (
+      <meta property="article:tag" content={tag} />
+    ))}
+    {hasMath && <link rel="stylesheet" href={assets.katexCss} />}
+  </head>
+  <body>
+    <a class="shell-skip" href="#main">
+      Skip to content
+    </a>
+    {!bare && (
+      <Header
+        siteTitle={site.title}
+        {...(site.tagline ? { tagline: site.tagline } : {})}
+        {...(logo ? { logo } : {})}
+        nav={navItems(navigation.header, path)}
+      />
+    )}
+    <main id="main" class="shell-main">
+      <slot />
+    </main>
+    {!bare && (
+      <Footer
+        siteTitle={site.title}
+        nav={navItems(navigation.footer, path)}
+        social={site.social}
+        {...(site.footerNote ? { footerNote: site.footerNote } : {})}
+        year={currentYear()}
+      />
+    )}
+  </body>
+</html>

@@ -1,0 +1,302 @@
+// astro:build:done (Build tab, Integration lifecycle, steps 1 to 9): everything written after Astro
+// has rendered every page, from the plan and the private handoff. Any error fails the build, so
+// nothing deploys.
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { basename, dirname, isAbsolute, join } from 'node:path';
+import { bundledFonts, writeCards, writerFont } from './cards/card.js';
+import { editBranch, LIVE_BRANCH } from './build-info.js';
+import { writeAdmin } from './cms/admin.js';
+import { cmsConfig, cmsConfigYaml, extendCmsConfig, newEntryLabels } from './cms/config.js';
+import { previewData } from './cms/preview/data.js';
+import { tagName } from './content/slugs.js';
+import { HEADERS } from './csp/config.js';
+import { writeEmails } from './email/build.js';
+import { Problems, problemsError } from './errors.js';
+import { dropDraftMedia, dropDraftPostImages } from './images/draft-media.js';
+import type { MediaLibrary } from './images/media.js';
+import { PRESET_NAMES, homeSections, presetSections } from './layout/presets.js';
+import { resolveHome, tagsByUse } from './layout/resolve.js';
+import { failedSince, readOembedCache } from './content/oembed.js';
+import { checkFacts, countFiles, writePrivateOutbox } from './machine/files.js';
+import { feedXml } from './machine/feed.js';
+import { HANDOFF_DIR, takeHandoff } from './machine/handoff.js';
+import { checkRedirects, isDynamic, redirectsText } from './machine/redirects.js';
+import { feedHtml } from './markdown/feed.js';
+import type { SitePlan } from './plan.js';
+
+const require = createRequire(import.meta.url);
+
+/** The template's author name, which a writer is asked to replace (CP-0018 C3). */
+const PLACEHOLDER_AUTHOR = 'Your name';
+
+export interface BuildSummary {
+  problems: Problems;
+  /** The line the build prints, such as `1,284 files · 37 redirects (31 static) · email 3 public, 1 private`. */
+  line: string;
+  /**
+   * What the build cache saved, such as `Social cards: 0 drawn, 7 from the build cache · images: 0
+   * encoded`: on Workers Builds, 0 drawn shows the cache came back (build.md, Images).
+   */
+  cacheLine: string;
+}
+
+export async function finishBuild(input: {
+  plan: SitePlan;
+  dist: string;
+  media: MediaLibrary;
+  /** When this build began, so oEmbed failures from earlier builds aren't reported again. */
+  startedAt: number;
+  generator: string;
+}): Promise<BuildSummary> {
+  const { plan, dist, media } = input;
+  const { root, settings, build, cacheDir } = plan;
+  const problems = new Problems();
+
+  // 1. Move the private files out of dist/ before anything can upload them (D21).
+  const taken = takeHandoff(dist);
+  if (!('handoff' in taken)) {
+    throw problemsError([
+      `The build didn't produce a readable ${taken.missing.map((name) => `dist/${HANDOFF_DIR}/${name}.json`).join(', ')}, so the Worker's private data can't be written. This is a bug in Shinuchi; please report it`,
+    ]);
+  }
+  const { outbox, redirects, email, cards, feed, preview: content, check } = taken.handoff;
+
+  // 2. The emails and their images, then the Worker's private data.
+  const emails = await writeEmails({
+    root,
+    dist,
+    cacheDir,
+    builtAt: outbox.builtAt,
+    email,
+    problems,
+  });
+  writePrivateOutbox(join(root, '.shell'), { ...outbox, items: emails.privateItems });
+  for (const url of failedSince(readOembedCache(join(cacheDir, 'oembed.json')), input.startedAt)) {
+    problems.warn(
+      `The video ${url} shows as a plain link card, because its title and thumbnail couldn't be fetched. The next build tries again.`,
+    );
+  }
+
+  // 3. The /media/ variants, the social cards, then the feed.
+  const encoded = await media.writeVariants(dist);
+  const family = settings.design.fonts.body?.family;
+  const own = family === undefined ? [] : await writerFont(family, join(cacheDir, 'fonts'));
+  if (own === null) {
+    problems.warn(
+      `The social cards use Noto Sans, because the font ${family ?? ''} couldn't be fetched from Fontsource as WOFF.`,
+    );
+  }
+  const drawn = await writeCards({
+    cards,
+    colors: settings.design.colors.light,
+    fonts: [...(own ?? []), ...bundledFonts()],
+    dist,
+    cacheDir: join(cacheDir, 'cards'),
+    version: input.generator,
+    publicDir: join(root, 'public'),
+  });
+  const items = await Promise.all(
+    feed.items.map(async ({ markdown, images, ...item }) => ({
+      ...item,
+      html: await feedHtml(markdown, { postUrl: item.link, images, math: feed.math }),
+    })),
+  );
+  writeFileSync(join(dist, 'feed.xml'), feedXml(feed.channel, items));
+
+  // 4. _redirects, then its checks. 5. _headers.
+  checkRedirects(
+    {
+      rules: redirects.rules,
+      exists: (path) => existsInDist(dist, path),
+      livePaths: new Set(redirects.livePaths),
+    },
+    problems,
+  );
+  writeFileSync(join(dist, '_redirects'), redirectsText(redirects.rules));
+  writeFileSync(join(dist, '_headers'), HEADERS);
+
+  // 6. The site's CSS under a stable name, for the CMS preview and the Worker's pages.
+  const homeHtml = readFileSync(join(dist, 'index.html'), 'utf8');
+  writeFileSync(join(dist, '_shell/cms-preview.css'), previewCss(dist, homeHtml));
+
+  // The home page's layout, against the posts the build published (CP-0009): a section whose post
+  // or tag isn't there is a warning, and the choices Settings → Layout offers.
+  const layoutTags = tagsByUse(content.posts);
+  const presets = Object.fromEntries(
+    PRESET_NAMES.map((name) => [name, presetSections(name, layoutTags)]),
+  );
+  const home = resolveHome(homeSections(settings), content.posts, (slug) =>
+    tagName(slug, content.tagTitles[slug]),
+  );
+  for (const warning of home.warnings) problems.warn(warning);
+
+  // 7. The admin files.
+  const { publishWorkflow, publishChanges } = publishMode(root, build.prefix, build.branch);
+  const cms = extendCmsConfig(
+    cmsConfig({
+      settings,
+      repo: build.repo,
+      branch: editBranch(build.branch),
+      prefix: build.prefix,
+      modules: plan.modulesOn,
+      publishChanges,
+      choices: {
+        posts: content.posts,
+        tags: layoutTags.map((slug) => ({ slug, title: content.tagTitles[slug] ?? slug })),
+      },
+    }),
+    plan.options.cms?.extend,
+  );
+  await writeAdmin({
+    dist,
+    siteTitle: settings.site.title,
+    configYaml: cmsConfigYaml(cms),
+    shell: {
+      repo: build.repo,
+      branch: editBranch(build.branch),
+      siteUrl: settings.site.url,
+      math: settings.features.math,
+      timezone: settings.site.timezone,
+      publishChanges,
+      publishWorkflow,
+      defaultSend: settings.newsletter.defaultSend,
+      layoutPresets: presets,
+      newLabels: newEntryLabels(cms),
+    },
+    settingsDir:
+      build.repo === null
+        ? null
+        : {
+            repo: build.repo,
+            branch: editBranch(build.branch) ?? 'main',
+            path: `${build.prefix}src/settings`,
+          },
+    placeholderAuthors: Object.entries(content.authors)
+      .filter(([, name]) => name.trim() === PLACEHOLDER_AUTHOR)
+      .map(([key]) => key),
+    preview: previewData({
+      settings,
+      katexCss: plan.katex.css,
+      overridden: plan.overridden,
+      content,
+      presets,
+      homeHtml,
+    }),
+  });
+
+  // 8. KaTeX's CSS and fonts, only with math on.
+  if (settings.features.math) copyKatex(dist, plan.katex.version);
+
+  // A /media/ file only drafts name leaves dist/, once everything published or sent is written.
+  dropDraftMedia({
+    dist,
+    drafts: check.draftFiles.flatMap((file) => {
+      const full = isAbsolute(file) ? file : join(root, file);
+      return existsSync(full) ? [readFileSync(full, 'utf8')] : [];
+    }),
+    published: [dist, join(root, '.shell')],
+    index: await media.index(),
+  });
+  // So does the copy Vite makes of each image kept beside a post that isn't live.
+  dropDraftPostImages({
+    dist,
+    draftFolders: check.draftFiles.flatMap((file) => {
+      const full = isAbsolute(file) ? file : join(root, file);
+      const folder = dirname(full);
+      return basename(full) === 'index.md' && dirname(folder) === join(root, 'src/content/posts')
+        ? [folder]
+        : [];
+    }),
+    published: [dist, join(root, '.shell')],
+  });
+
+  // 9. Count the files, and what shinuchi check enforces; .shell/ is never served.
+  const files = countFiles(dist, problems);
+  const facts = checkFacts({
+    siteUrl: settings.site.url,
+    headers: HEADERS,
+    checks: plan.checks,
+    drafts: check.drafts,
+    rules: redirects.rules,
+    postalAddress: settings.site.postalAddress,
+  });
+  writeFileSync(join(root, '.shell/check.json'), `${JSON.stringify(facts, null, 2)}\n`);
+  const staticRules = redirects.rules.filter((r) => !isDynamic(r.from)).length;
+  return {
+    problems,
+    line: `${files.toLocaleString('en')} files · ${String(redirects.rules.length)} redirects (${String(staticRules)} static) · email ${String(emails.publicItems.length)} public, ${String(emails.privateItems.length)} private`,
+    cacheLine: `Social cards: ${String(drawn)} drawn, ${String(cards.length - drawn)} from the build cache · images: ${String(encoded)} encoded`,
+  };
+}
+
+/** The stylesheets linked from the built home page, joined in order (Build tab, step 6). */
+export function previewCss(dist: string, homeHtml: string): string {
+  const hrefs = [...homeHtml.matchAll(/<link\b[^>]*>/g)]
+    .map((m) => m[0])
+    .filter((tag) => /\brel="?stylesheet"?/.test(tag))
+    .map((tag) => /\bhref="([^"]+)"/.exec(tag)?.[1])
+    .filter((href): href is string => href?.startsWith('/') === true && !href.startsWith('//'));
+  return hrefs
+    .map((href) => readFileSync(join(dist, decodeURI(href.split(/[?#]/)[0] ?? '')), 'utf8'))
+    .join('\n');
+}
+
+/** Whether a redirect's target is a file or page the build wrote. */
+export function existsInDist(dist: string, path: string): boolean {
+  let decoded = path;
+  try {
+    decoded = decodeURI(path);
+  } catch {
+    // A broken escape names no file as written; the redirects schema refuses it with a message.
+  }
+  const clean = decoded.replace(/^\/+/, '');
+  if (clean === '') return existsSync(join(dist, 'index.html'));
+  if (clean.endsWith('/')) return existsSync(join(dist, clean, 'index.html'));
+  return existsSync(join(dist, clean)) || existsSync(join(dist, clean, 'index.html'));
+}
+
+/**
+ * Copies KaTeX's CSS to /_astro/katex/<version>/katex.min.css with only its WOFF2 sources, and the
+ * WOFF2 files beside it in fonts/ (Theme and visuals tab, Code highlighting and math).
+ */
+function copyKatex(dist: string, version: string): void {
+  const katexDir = dirname(require.resolve('katex/package.json'));
+  const out = join(dist, '_astro/katex', version);
+  mkdirSync(join(out, 'fonts'), { recursive: true });
+  const css = readFileSync(join(katexDir, 'dist/katex.min.css'), 'utf8').replace(
+    /,url\(fonts\/[^)]+\.(?:woff|ttf)\) format\("(?:woff|truetype)"\)/g,
+    '',
+  );
+  writeFileSync(join(out, 'katex.min.css'), css);
+  for (const font of readdirSync(join(katexDir, 'dist/fonts')).filter((f) => f.endsWith('.woff2')))
+    cpSync(join(katexDir, 'dist/fonts', font), join(out, 'fonts', font));
+}
+
+/**
+ * Whether the repository has Publish Changes (CP-0019), and whether saves wait for it: only once the
+ * site is built from live (CP-0020). Until then Cloudflare builds main, where a save marked
+ * [skip ci] would never reach readers, so each save builds by itself and the set-up costs nothing
+ * but the batching. A site built anywhere else, or from an unknown branch, never waits either.
+ */
+export function publishMode(
+  root: string,
+  prefix: string,
+  branch: string | null,
+): { publishWorkflow: boolean; publishChanges: boolean } {
+  const publishWorkflow = hasPublishWorkflow(root, prefix);
+  return { publishWorkflow, publishChanges: publishWorkflow && branch === LIVE_BRANCH };
+}
+
+/**
+ * Whether the repository holds the Publish changes workflow (CP-0019). It sits at the repository's
+ * root, which is the site's root less its prefix. A site upgraded without the file keeps saves that
+ * go live by themselves, so no save waits on a button that does nothing.
+ */
+export function hasPublishWorkflow(root: string, prefix: string): boolean {
+  const up = prefix
+    .split('/')
+    .filter((part) => part !== '')
+    .map(() => '..');
+  return existsSync(join(root, ...up, '.github/workflows/publish.yml'));
+}

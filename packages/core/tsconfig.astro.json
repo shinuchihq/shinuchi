@@ -1,0 +1,12 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "types": ["node", "astro/client"],
+    "paths": {
+      "virtual:shell/components/*": ["./src/components/*.astro"]
+    }
+  },
+  "include": ["src/components/**/*", "src/routes/**/*", "src/virtual.d.ts"]
+}

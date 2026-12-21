@@ -1,0 +1,23 @@
+// The Worker and its bindings (§13.2). The Deploy button reads this file; keep its keys.
+{
+  "name": "shinuchi-kitchen-sink",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-10-01",
+  "alias": { "@shinuchi/private-outbox": "./.shell/private-outbox.js" },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/oauth/*"],
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "shinuchi-kitchen-sink",
+      "migrations_dir": "node_modules/@shinuchi/worker/migrations",
+    },
+  ],
+  "triggers": { "crons": ["* * * * *"] },
+  "observability": { "enabled": true },
+}

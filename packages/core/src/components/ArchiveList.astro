@@ -1,0 +1,34 @@
+---
+// ArchiveList (Interfaces tab, Overridable components; Theme and visuals tab, Archive): a year
+// heading for each year with its count, then each post's date (`2 Nov`, tabular, muted) and title.
+import type { PostSummary } from '@shinuchi/core';
+import { formatDate, isoSeconds } from '@shinuchi/core/internal';
+
+interface Props {
+  groups: { year: number; posts: PostSummary[] }[];
+  class?: string;
+}
+
+const { groups, class: className } = Astro.props;
+---
+
+<div class:list={['shell-archive', className]}>
+  {groups.map((group) => (
+    <section aria-labelledby={`year-${String(group.year)}`}>
+      <h2 id={`year-${String(group.year)}`}>
+        {group.year}{' '}
+        <span class="shell-count">
+          {group.posts.length} {group.posts.length === 1 ? 'post' : 'posts'}
+        </span>
+      </h2>
+      <ul class="shell-archive-list">
+        {group.posts.map((post) => (
+          <li>
+            <time datetime={isoSeconds(post.date)}>{formatDate(post.date, 'short')}</time>
+            <a href={post.url}>{post.title}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</div>

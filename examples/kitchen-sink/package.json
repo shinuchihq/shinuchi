@@ -1,0 +1,23 @@
+{
+  "name": "kitchen-sink",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "dev:worker": "astro build && wrangler d1 migrations apply DB --local && wrangler dev",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy && node scripts/ping.mjs"
+  },
+  "dependencies": {
+    "@shinuchi/core": "workspace:*",
+    "@shinuchi/providers": "workspace:*",
+    "@shinuchi/worker": "workspace:*",
+    "astro": "7.4.12"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@shinuchi/cli": "workspace:*",
+    "wrangler": "4.158.0"
+  }
+}

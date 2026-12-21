@@ -1,0 +1,50 @@
+---
+// The featured section's post (CP-0009; Theme and visuals tab, Home sections): a label saying why
+// it's there, then its cover, title, subtitle (or else its description), date and authors, large.
+// side puts the image beside the text, stacked above it, and overlay sets the text on a dark band
+// over it. The image is capped in height, so on a laptop the next section starts within the first
+// screen. Without a cover the post sits on a panel. Internal, not an overridable component; its
+// section carries the stable classes.
+import type { PostSummary } from '@shinuchi/core';
+import { formatDate, imgTag, isoSeconds, SIZES } from '@shinuchi/core/internal';
+
+interface Props {
+  post: PostSummary;
+  style: 'side' | 'stacked' | 'overlay';
+  label: string;
+  /** The label's id, which names the section. */
+  labelId: string;
+  eager: boolean;
+}
+
+const { post, style, label, labelId, eager } = Astro.props;
+const sizes = style === 'side' ? SIZES.featuredSide : SIZES.wide;
+const names = post.authors.map((a) => a.name);
+---
+
+<article
+  class:list={[
+    'shell-featured',
+    `shell-featured-${style}`,
+    post.cover ? 'shell-featured-cover' : 'shell-featured-text-only',
+  ]}
+>
+  {post.cover && <Fragment set:html={imgTag(post.cover, sizes, eager)} />}
+  <div class="shell-featured-text">
+    <p class="shell-featured-label" id={labelId}>
+      {label}
+    </p>
+    <h2 class="shell-featured-title">
+      <a href={post.url}>{post.title}</a>
+    </h2>
+    {post.subtitle ? (
+      <p class="shell-featured-subtitle">{post.subtitle}</p>
+    ) : (
+      post.description && <p class="shell-featured-description">{post.description}</p>
+    )}
+    <p class="shell-featured-meta">
+      <time datetime={isoSeconds(post.date)}>{formatDate(post.date)}</time>
+      {names.length > 0 && <span> · {names.join(', ')}</span>}
+    </p>
+  </div>
+</article>

@@ -1,0 +1,28 @@
+{
+  "name": "@shinuchi/worker",
+  "version": "1.0.0-rc.1",
+  "description": "The Shinuchi Cloudflare Worker: subscriptions, CMS sign-in, webhooks, admin endpoints, the dispatcher and the D1 migrations.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shinuchihq/shinuchi.git",
+    "directory": "packages/worker"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "migrations"
+  ],
+  "devDependencies": {
+    "wrangler": "4.158.0"
+  },
+  "dependencies": {
+    "@shinuchi/providers": "workspace:*"
+  }
+}

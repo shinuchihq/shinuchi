@@ -1,0 +1,18 @@
+# gitleaks configuration (§15.1, §17.2). The default rules apply. Add an allowlist entry only
+# for a proven false positive, with a comment saying why.
+title = "Shinuchi"
+
+[extend]
+useDefault = true
+
+# A proven false positive (CP-0004): the rebuild-commit test makes a fresh RSA key with Web Crypto
+# at run time and wraps it in a PEM template literal, `-----BEGIN RSA PRIVATE KEY-----\n${…}`, so the
+# file holds the key's header around a placeholder, never a key. Only the private-key rule, only that
+# file, and only a match holding `${`, which a real key can't contain.
+[[allowlists]]
+description = "Run-time test key in a PEM template literal"
+condition = "AND"
+targetRules = ["private-key"]
+paths = ['''^packages/worker/test/setup\.test\.ts$''']
+regexTarget = "match"
+regexes = ['''\$\{''']

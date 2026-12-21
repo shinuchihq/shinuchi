@@ -1,0 +1,726 @@
+/* Page, header, footer, links, focus, buttons and post lists (Theme and visuals tab). */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+  background-color: var(--shell-color-background);
+  color: var(--shell-color-text);
+  font-family: var(--shell-font-body);
+  font-size: var(--shell-step-0);
+  line-height: 1.6;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+::selection {
+  background-color: color-mix(
+    in srgb,
+    var(--shell-color-accent) 25%,
+    var(--shell-color-background)
+  );
+  color: var(--shell-color-text);
+}
+
+a {
+  color: var(--shell-color-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--shell-color-accent);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--shell-font-heading);
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Hidden from sight, read by screen readers (the footnotes heading uses it). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Columns: the text column is the measure; the wide column adds 16ch. Both are centred. */
+.shell-column {
+  width: min(var(--shell-measure), 100%);
+  margin-inline: auto;
+}
+
+.shell-wide {
+  width: min(calc(var(--shell-measure) + 16ch), 100%);
+  margin-inline: auto;
+}
+
+.shell-button,
+.shell-skip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--shell-space-5);
+  border: 0;
+  border-radius: var(--shell-radius);
+  background-color: var(--shell-color-accent);
+  color: var(--shell-color-background);
+  font: inherit;
+  font-family: var(--shell-font-heading);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.shell-skip {
+  position: absolute;
+  top: var(--shell-space-3);
+  left: var(--shell-space-3);
+  z-index: 10;
+  transform: translateY(-200%);
+}
+
+.shell-skip:focus {
+  transform: none;
+}
+
+/* Header: 12 px above and below, a 1 px border line beneath. The title and each link are at least
+   44 px tall, a thumb's width, so the bar keeps about its old height while every target grows. */
+.shell-header {
+  padding-block: var(--shell-space-3);
+  border-bottom: 1px solid var(--shell-color-border);
+}
+
+.shell-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--shell-space-6);
+}
+
+.shell-site-title {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: var(--shell-space-3);
+  color: var(--shell-color-text);
+  font-family: var(--shell-font-heading);
+  font-size: var(--shell-step-1);
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.shell-site-title img {
+  height: 32px;
+  width: auto;
+}
+
+.shell-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--shell-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--shell-font-heading);
+  font-size: var(--shell-step--1);
+}
+
+.shell-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--shell-color-muted);
+  text-decoration: none;
+}
+
+.shell-nav a:hover {
+  color: var(--shell-color-text);
+}
+
+.shell-nav a[aria-current='page'] {
+  color: var(--shell-color-text);
+  text-decoration: underline;
+}
+
+/* Main content. */
+.shell-main {
+  padding-block: var(--shell-space-7) var(--shell-space-8);
+}
+
+/* Footer: a 1 px border line above, then the links (the site's on the left, elsewhere on the right),
+   the note and the copyright line, step −1 in muted. The column is measured at the body size, as the
+   header's is, so the two line up; only the text inside is small. Links in lists are 44 px tall. */
+.shell-footer {
+  padding-block: var(--shell-space-5) var(--shell-space-7);
+  border-top: 1px solid var(--shell-color-border);
+  color: var(--shell-color-muted);
+  line-height: 1.5;
+}
+
+.shell-footer > .shell-wide > * {
+  font-size: var(--shell-step--1);
+}
+
+.shell-footer a {
+  color: var(--shell-color-muted);
+}
+
+.shell-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--shell-space-6);
+  margin-bottom: var(--shell-space-3);
+}
+
+.shell-footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--shell-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shell-footer li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.shell-footer li a:hover {
+  color: var(--shell-color-text);
+  text-decoration: underline;
+}
+
+.shell-footer p {
+  margin: 0 0 var(--shell-space-2);
+}
+
+/* Home page. The hierarchy runs from the site's title (step 5) through section headings (step 2,
+   under a 2 px rule) and post titles (step 2 to step 0) to dates and details (step −1, muted). Every
+   post is one item with a visible edge, with or without a cover (Theme and visuals tab, Home
+   sections). */
+.shell-home-title {
+  margin: 0;
+  font-size: var(--shell-step-5);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.shell-home-tagline {
+  margin: var(--shell-space-3) 0 0;
+  font-size: var(--shell-step-1);
+  line-height: 1.3;
+}
+
+.shell-home-posts {
+  margin-top: var(--shell-space-7);
+}
+
+.shell-all-posts {
+  margin-top: var(--shell-space-5);
+  font-family: var(--shell-font-heading);
+}
+
+/* Post lists. A list post sits between rules, its date above its title. Cards are outlined boxes;
+   one without a cover sets its title on a panel the size of a cover. Compact posts are rows under a
+   rule, the cover on the right so the titles line up. Minimal posts are ruled rows, the title on the
+   left and the date on the right. */
+.shell-list {
+  display: grid;
+}
+
+.shell-card-title {
+  margin: 0;
+  line-height: 1.25;
+}
+
+.shell-card-title a {
+  color: var(--shell-color-text);
+  text-decoration: none;
+}
+
+.shell-card-title a:hover {
+  text-decoration: underline;
+}
+
+.shell-card-meta {
+  margin: var(--shell-space-1) 0 0;
+  color: var(--shell-color-muted);
+  font-size: var(--shell-step--1);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.shell-card-description {
+  margin: var(--shell-space-2) 0 0;
+}
+
+.shell-card-list {
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--shell-space-5);
+  border-top: 1px solid var(--shell-color-border);
+}
+
+.shell-card-list:last-child {
+  border-bottom: 1px solid var(--shell-color-border);
+}
+
+.shell-card-list .shell-card-meta {
+  order: -1;
+  margin: 0 0 var(--shell-space-2);
+}
+
+.shell-card-list .shell-card-title {
+  font-size: var(--shell-step-2);
+}
+
+.shell-card-list h3.shell-card-title {
+  font-size: var(--shell-step-1);
+}
+
+.shell-list.shell-list-cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--shell-space-5);
+}
+
+.shell-card-cards {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--shell-color-border) 55%, var(--shell-color-background));
+  border-radius: var(--shell-radius);
+}
+
+.shell-card-cards > img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.shell-card-cards > :not(img) {
+  padding-inline: var(--shell-space-4);
+}
+
+.shell-card-cards .shell-card-title {
+  padding-top: var(--shell-space-4);
+  font-size: var(--shell-step-1);
+  line-height: 1.3;
+}
+
+.shell-card-cards > :last-child {
+  padding-bottom: var(--shell-space-5);
+}
+
+.shell-card-cards:not(:has(> img)) .shell-card-title {
+  display: flex;
+  align-items: flex-end;
+  padding: var(--shell-space-6) var(--shell-space-4) var(--shell-space-4);
+  background-color: color-mix(in srgb, var(--shell-color-text) 5%, var(--shell-color-background));
+  font-size: var(--shell-step-2);
+  line-height: 1.2;
+}
+
+/* Under a section's heading, a step smaller, so the heading stays the larger of the two. */
+.shell-card-cards:not(:has(> img)) h3.shell-card-title {
+  font-size: var(--shell-step-1);
+}
+
+.shell-card-cards:not(:has(> img)) .shell-card-meta {
+  margin-top: var(--shell-space-3);
+}
+
+/* Where cards stand side by side, a panel without a cover is a cover's height, so rows stay even. */
+@media (min-width: 40rem) {
+  .shell-card-cards:not(:has(> img)) .shell-card-title {
+    aspect-ratio: 16 / 9;
+    padding-top: var(--shell-space-4);
+  }
+}
+
+.shell-card-cards .shell-card-description {
+  font-size: var(--shell-step--1);
+  line-height: 1.5;
+}
+
+.shell-list.shell-list-compact {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  column-gap: var(--shell-space-6);
+}
+
+.shell-card-compact {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr;
+  column-gap: var(--shell-space-4);
+  padding-block: var(--shell-space-4);
+  border-top: 1px solid var(--shell-color-border);
+}
+
+.shell-card-compact > img {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  width: 4.5rem;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--shell-radius);
+}
+
+.shell-card-compact .shell-card-title {
+  grid-row: 1;
+  grid-column: 1;
+  font-size: var(--shell-step-0);
+  line-height: 1.3;
+}
+
+.shell-card-compact .shell-card-meta {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+.shell-card-minimal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--shell-space-1) var(--shell-space-4);
+  padding-block: var(--shell-space-3);
+  border-top: 1px solid
+    color-mix(in srgb, var(--shell-color-border) 55%, var(--shell-color-background));
+}
+
+.shell-card-minimal:last-child {
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--shell-color-border) 55%, var(--shell-color-background));
+}
+
+.shell-card-minimal .shell-card-title {
+  font-size: var(--shell-step-0);
+  line-height: 1.3;
+}
+
+.shell-card-minimal .shell-card-meta {
+  margin: 0;
+}
+
+/* Home sections (CP-0009). Each section after the first sits 48 px below the one before, and the
+   subscribe box keeps its own 32 px below the intro, as on the home page before sections. Notes keep
+   to the measure, even in the wide column. */
+.shell-section.shell-home-posts {
+  margin-top: 0;
+}
+
+.shell-section + .shell-section {
+  margin-top: var(--shell-space-7);
+}
+
+.shell-section-intro + .shell-section-subscribe {
+  margin-top: 0;
+}
+
+/* A section's heading is a 2 px rule with the title under it, a step above the post titles below. */
+.shell-section-heading {
+  margin: 0 0 var(--shell-space-4);
+  padding-top: var(--shell-space-3);
+  border-top: 2px solid var(--shell-color-text);
+  font-size: var(--shell-step-2);
+  line-height: 1.2;
+}
+
+.shell-section-note,
+.shell-section-lead {
+  max-width: var(--shell-measure);
+}
+
+.shell-section-note p,
+.shell-section-lead {
+  margin: var(--shell-space-4) 0 0;
+}
+
+.shell-section-text .shell-section-note > p:first-child,
+.shell-section-heading + .shell-section-lead {
+  margin-top: 0;
+}
+
+/* Featured: one post, large, under a label that says why it's there, so it never reads as the site's
+   title. The image never takes more than 28rem or 55% of the screen's height, so the next section
+   starts within the first screen on a laptop. Without a cover, the post sits on a panel. */
+.shell-featured {
+  display: grid;
+  gap: var(--shell-space-4);
+}
+
+.shell-featured > img {
+  width: 100%;
+  max-height: min(55vh, 28rem);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--shell-radius);
+}
+
+.shell-featured-label {
+  margin: 0 0 var(--shell-space-2);
+  color: var(--shell-color-accent);
+  font-family: var(--shell-font-heading);
+  font-size: var(--shell-step--1);
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.shell-featured-title {
+  margin: 0;
+  font-size: var(--shell-step-3);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.shell-featured-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.shell-featured-title a:hover {
+  text-decoration: underline;
+}
+
+.shell-featured-subtitle,
+.shell-featured-description {
+  margin: var(--shell-space-3) 0 0;
+  font-size: var(--shell-step-1);
+  line-height: 1.35;
+}
+
+.shell-featured-meta {
+  margin: var(--shell-space-3) 0 0;
+  font-size: var(--shell-step--1);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Grey is for small print (M5.8): the summary, at step 1, takes the text colour; the meta stays muted. */
+.shell-featured-meta {
+  color: var(--shell-color-muted);
+}
+
+.shell-featured-text-only {
+  padding: var(--shell-space-6) var(--shell-space-5);
+  border-radius: var(--shell-radius);
+  background-color: color-mix(in srgb, var(--shell-color-text) 5%, var(--shell-color-background));
+}
+
+@media (min-width: 40rem) {
+  .shell-featured-side.shell-featured-cover {
+    grid-template-columns: 3fr 2fr;
+    align-items: center;
+    gap: var(--shell-space-6);
+  }
+
+  .shell-featured-text-only {
+    padding: var(--shell-space-7);
+  }
+
+  /* Side, without a cover: the title on the left, its summary and date on the right. */
+  .shell-featured-side.shell-featured-text-only .shell-featured-text {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    grid-template-areas:
+      'label .'
+      'title dek'
+      'title meta';
+    column-gap: var(--shell-space-6);
+    align-items: end;
+  }
+
+  .shell-featured-side.shell-featured-text-only .shell-featured-label {
+    grid-area: label;
+  }
+
+  .shell-featured-side.shell-featured-text-only .shell-featured-title {
+    grid-area: title;
+    align-self: start;
+  }
+
+  .shell-featured-side.shell-featured-text-only
+    :is(.shell-featured-subtitle, .shell-featured-description) {
+    grid-area: dek;
+    margin: 0;
+  }
+
+  .shell-featured-side.shell-featured-text-only .shell-featured-meta {
+    grid-area: meta;
+  }
+}
+
+/* Overlay: the text on a dark band over the image's foot. The band and its white text are fixed,
+   not theme colours, so they keep 4.5:1 over any image, a white one included. The image fills the
+   block behind the band, so a long title grows the block rather than spilling out of it. Without a
+   cover, the post is a poster in the accent colour, with the background colour for its text: the
+   pair buttons use, which the contrast check holds to 4.5:1. */
+.shell-featured-overlay.shell-featured-cover {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 16rem;
+  overflow: hidden;
+  border-radius: var(--shell-radius);
+}
+
+@media (min-width: 40rem) {
+  .shell-featured-overlay.shell-featured-cover {
+    min-height: min(55vh, 28rem);
+  }
+}
+
+.shell-featured-overlay.shell-featured-cover > img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+.shell-featured-overlay.shell-featured-cover .shell-featured-text {
+  position: relative;
+  padding: var(--shell-space-5);
+  background-color: rgb(0 0 0 / 0.75);
+}
+
+.shell-featured-overlay.shell-featured-cover
+  :is(
+    .shell-featured-text,
+    .shell-featured-label,
+    .shell-featured-subtitle,
+    .shell-featured-description,
+    .shell-featured-meta
+  ) {
+  color: #fff;
+}
+
+.shell-featured-overlay.shell-featured-text-only {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 16rem;
+  background-color: var(--shell-color-accent);
+}
+
+@media (min-width: 40rem) {
+  .shell-featured-overlay.shell-featured-text-only {
+    min-height: min(45vh, 22rem);
+  }
+}
+
+.shell-featured-overlay.shell-featured-text-only
+  :is(
+    .shell-featured-text,
+    .shell-featured-label,
+    .shell-featured-subtitle,
+    .shell-featured-description,
+    .shell-featured-meta
+  ) {
+  color: var(--shell-color-background);
+}
+
+.shell-featured-overlay.shell-featured-text-only .shell-featured-title {
+  font-size: var(--shell-step-4);
+}
+
+.shell-featured-overlay :focus-visible {
+  outline-color: currentColor;
+}
+
+/* Post page header: title (step 4), subtitle (step 1), byline (step −1, muted). */
+.shell-post-title,
+.shell-page-title {
+  margin: 0;
+  font-size: var(--shell-step-4);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+/* The subtitle is the text colour at regular weight, under the bold title: text this large is never
+   grey (M5.8), since a first screen of grey reads as faded. */
+.shell-post-subtitle {
+  margin: var(--shell-space-3) 0 0;
+  font-size: var(--shell-step-1);
+  line-height: 1.3;
+  font-weight: 400;
+}
+
+.shell-byline {
+  margin: var(--shell-space-4) 0 0;
+  color: var(--shell-color-muted);
+  font-size: var(--shell-step--1);
+  line-height: 1.5;
+}
+
+.shell-byline a {
+  color: var(--shell-color-muted);
+}
+
+.shell-byline time,
+.shell-byline-dot,
+.shell-byline-part {
+  white-space: nowrap;
+}
+
+/* Without a cover, a rule ends the header, so the reading starts below a clear line. */
+.shell-post-header:has(+ .shell-post-body) {
+  padding-bottom: var(--shell-space-5);
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--shell-color-border) 55%, var(--shell-color-background));
+}
+
+.shell-post-cover {
+  margin-block: var(--shell-space-6) 0;
+}
+
+.shell-post-body,
+.shell-page-body {
+  margin-top: var(--shell-space-6);
+}
+
+/* Shown only under astro dev, on drafts and scheduled posts. */
+.shell-banner {
+  margin: 0 0 var(--shell-space-5);
+  padding: var(--shell-space-3) var(--shell-space-4);
+  border: 1px solid var(--shell-color-border);
+  border-radius: var(--shell-radius);
+  background-color: color-mix(in srgb, var(--shell-color-text) 5%, var(--shell-color-background));
+  font-family: var(--shell-font-heading);
+  font-size: var(--shell-step--1);
+}

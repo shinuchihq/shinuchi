@@ -1,0 +1,58 @@
+/*
+ * Code (Theme and visuals tab, Code highlighting and math). Shiki writes both themes' colours as CSS
+ * variables in each token's style attribute (D23); this picks one. The block keeps the highlighter's
+ * background, which its token colours are chosen against, and gains the soft outline of the home
+ * page's cards, so its edge shows on any page colour. A line too long for the column shows a shadow
+ * at the edge it scrolls towards, as tables do (prose.css).
+ */
+.astro-code {
+  --_cover: var(--shiki-light-bg);
+  color: var(--shiki-light);
+  background-color: var(--shiki-light-bg);
+}
+
+.astro-code span {
+  color: var(--shiki-light);
+}
+
+@media (prefers-color-scheme: dark) {
+  .astro-code {
+    --_cover: var(--shiki-dark-bg);
+    color: var(--shiki-dark);
+    background-color: var(--shiki-dark-bg);
+  }
+
+  .astro-code span {
+    color: var(--shiki-dark);
+  }
+}
+
+pre.astro-code {
+  --_shade: color-mix(in srgb, var(--shell-color-text) 16%, transparent);
+  margin: 2em 0;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, var(--shell-color-border) 55%, var(--shell-color-background));
+  border-radius: var(--shell-radius);
+  overflow-x: auto;
+  font-family: var(--shell-font-mono);
+  font-size: 0.875em;
+  line-height: 1.5;
+  tab-size: 4;
+  background-image:
+    linear-gradient(to right, var(--_cover) 30%, transparent),
+    linear-gradient(to left, var(--_cover) 30%, transparent),
+    linear-gradient(to right, var(--_shade), transparent),
+    linear-gradient(to left, var(--_shade), transparent);
+  background-position:
+    left center,
+    right center,
+    left center,
+    right center;
+  background-repeat: no-repeat;
+  background-size:
+    2.5rem 100%,
+    2.5rem 100%,
+    0.75rem 100%,
+    0.75rem 100%;
+  background-attachment: local, local, scroll, scroll;
+}

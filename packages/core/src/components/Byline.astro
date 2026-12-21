@@ -1,0 +1,67 @@
+---
+// Byline (Interfaces tab, Overridable components; Theme and visuals tab, Post page): authors linked
+// to their pages, the date as <time datetime>, "Updated <date>" when set, and "<n> min read" in
+// .shell-reading-time, which a site's custom.css can hide (writer's guide, Custom CSS). Each dot sits
+// in its own span that never wraps, joined to the item before it, and a plain space follows it, so a
+// narrow screen breaks after a dot, never before one; dates and "4 min read" never break inside
+// (base.css). The reading time carries its own dot, so hiding it hides the dot too.
+import type { AuthorRef } from '@shinuchi/core';
+import { isoSeconds } from '@shinuchi/core/internal';
+
+interface Props {
+  authors: AuthorRef[];
+  date: Date;
+  updated?: Date;
+  readingMinutes: number;
+  timezone: string;
+  language: string;
+  class?: string;
+}
+
+const {
+  authors,
+  date,
+  updated,
+  readingMinutes,
+  timezone,
+  language,
+  class: className,
+} = Astro.props;
+const format = (d: Date) =>
+  new Intl.DateTimeFormat(language, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: timezone,
+  }).format(d);
+const joiner = (index: number) =>
+  index === 0 ? '' : index === authors.length - 1 ? ' and ' : ', ';
+---
+
+<p class:list={['shell-byline', className]}>
+  {authors.length > 0 && (
+    <span>
+      By{' '}
+      {authors.map((author, index) => (
+        <>
+          {joiner(index)}
+          <a href={author.url}>{author.name}</a>
+        </>
+      ))}
+      <span class="shell-byline-dot">{' ·'}</span>{' '}
+    </span>
+  )}
+  <time datetime={isoSeconds(date)}>{format(date)}</time>
+  {updated && (
+    <span>
+      <span class="shell-byline-dot">{' ·'}</span>{' '}
+      <span class="shell-byline-part">
+        Updated <time datetime={isoSeconds(updated)}>{format(updated)}</time>
+      </span>
+    </span>
+  )}
+  <span class="shell-reading-time">
+    <span class="shell-byline-dot">{' ·'}</span>{' '}
+    <span class="shell-byline-part">{readingMinutes} min read</span>
+  </span>
+</p>

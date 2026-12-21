@@ -1,0 +1,5 @@
+# The Worker's secrets for wrangler dev (§13.2). Copy to .dev.vars, which is git-ignored, and fill in.
+# In production, set them as secrets in the Cloudflare dashboard: never in this repository.
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+ADMIN_LOGINS=

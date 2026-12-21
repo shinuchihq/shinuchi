@@ -1,0 +1,539 @@
+/* The reader pages (Theme and visuals tab, Layouts): post footer, tags, subscribe form, archive,
+   author, tag index and result pages. They share the home page's look (M5.7): rules between items
+   (the border colour mixed 55% into the background), surface panels, small uppercase labels, and
+   titles in the text colour. */
+
+/* Labels: the home page's featured label, above a post's title and a tag's. (A paragraph straight
+   inside the column has its own margins below, so the column's labels and lines name it too.) */
+.shell-post-kicker,
+.shell-column > .shell-page-kicker {
+  margin: 0 0 var(--shell-space-2);
+  color: var(--shell-color-accent);
+  font-family: var(--shell-font-heading);
+  font-size: var(--shell-step--1);
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.shell-post-kicker a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.shell-post-kicker a:hover {
+  text-decoration: underline;
+}
+
+/* Post footer: a 1 px divider, tags as small labels on the surface colour, the subscribe box, then
+   previous and next as outlined boxes. */
+.shell-post-footer {
+  margin-top: var(--shell-space-7);
+  padding-top: var(--shell-space-5);
+  border-top: 1px solid var(--shell-color-border);
+}
+
+.shell-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--shell-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--shell-font-heading);
+  font-size: var(--shell-step--1);
+  line-height: 1.3;
+}
+
+.shell-tags a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 0.75em;
+  border-radius: var(--shell-radius);
+  background-color: color-mix(in srgb, var(--shell-color-text) 5%, var(--shell-color-background));
+  color: var(--shell-color-text);
+  text-decoration: none;
+}
+
+.shell-tags a:hover {
+  text-decoration: underline;
+}
+
+.shell-post-nav {
+  display: grid;
+  gap: var(--shell-space-4);
+  margin-top: var(--shell-space-6);
+}
+
+.shell-post-nav a {
+  display: block;
+  padding: var(--shell-space-4) var(--shell-space-5);
+  border: 1px solid color-mix(in srgb, var(--shell-color-border) 55%, var(--shell-color-background));
+  border-radius: var(--shell-radius);
+  color: var(--shell-color-text);
+  font-family: var(--shell-font-heading);
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.shell-post-nav a:hover {
+  border-color: var(--shell-color-border);
+  text-decoration: underline;
+}
+
+.shell-post-nav span {
+  /* Inline-block, so the link's underline stays on the title. */
+  display: inline-block;
+  width: 100%;
+  margin-bottom: var(--shell-space-1);
+  color: var(--shell-color-muted);
+  font-size: var(--shell-step--1);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 40rem) {
+  .shell-post-nav {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .shell-post-nav-next {
+    grid-column: 2;
+    text-align: end;
+  }
+
+  /* The newest and the oldest post have one neighbour, which takes the whole row. */
+  .shell-post-nav > a:only-child {
+    grid-column: 1 / -1;
+    text-align: start;
+  }
+}
+
+/* Subscribe form: a surface box with the radius; the writer's heading and text first (CP-0010); 44 px
+   controls, the field and button on one row from 40 rem. The label is small, under the words that
+   invite the reader in, and the consent notice smaller still: it must be there, but it isn't what
+   the box is for. */
+.shell-subscribe {
+  margin-block: var(--shell-space-6);
+  padding: var(--shell-space-5);
+  border-radius: var(--shell-radius);
+  background-color: color-mix(in srgb, var(--shell-color-text) 5%, var(--shell-color-background));
+}
+
+.shell-subscribe-heading {
+  margin: 0;
+  font-size: var(--shell-step-1);
+  line-height: 1.3;
+}
+
+.shell-subscribe-text {
+  margin: var(--shell-space-2) 0 0;
+}
+
+.shell-subscribe-heading + .shell-subscribe-row,
+.shell-subscribe-text + .shell-subscribe-row {
+  margin-top: var(--shell-space-4);
+}
+
+.shell-subscribe-row {
+  display: grid;
+  gap: var(--shell-space-2);
+}
+
+.shell-subscribe label {
+  font-family: var(--shell-font-heading);
+  font-size: var(--shell-step--1);
+  font-weight: 700;
+}
+
+.shell-subscribe input[type='email'] {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--shell-space-3);
+  border: 1px solid var(--shell-color-border);
+  border-radius: var(--shell-radius);
+  background-color: var(--shell-color-background);
+  color: var(--shell-color-text);
+  font: inherit;
+}
+
+.shell-subscribe .shell-button {
+  min-height: 44px;
+}
+
+@media (min-width: 40rem) {
+  .shell-subscribe-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .shell-subscribe label {
+    grid-column: 1 / -1;
+  }
+}
+
+.shell-consent {
+  margin-top: var(--shell-space-3);
+  color: var(--shell-color-muted);
+  font-size: calc(var(--shell-step--1) * 0.85);
+  line-height: 1.45;
+}
+
+.shell-consent p {
+  margin: 0;
+}
+
+.shell-honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* The subscribe page: the writer's subscribe text, or the site's tagline, under the title. Text this
+   large is never grey (M5.8): grey is for small print. */
+.shell-column > .shell-subscribe-lead {
+  margin: var(--shell-space-3) 0 0;
+  font-size: var(--shell-step-1);
+  line-height: 1.35;
+}
+
+/* Archive: each year under a 2 px rule with its count, as the home page's section headings are;
+   then ruled rows, the date (tabular, muted) and the title in the text colour. The compact list on
+   long tag and author pages, and the 404 page's recent posts, use the same rows. */
+.shell-archive h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--shell-space-4);
+  margin: var(--shell-space-7) 0 0;
+  padding-top: var(--shell-space-3);
+  border-top: 2px solid var(--shell-color-text);
+  font-size: var(--shell-step-2);
+  line-height: 1.2;
+}
+
+.shell-archive > section:first-child h2 {
+  margin-top: var(--shell-space-6);
+}
+
+.shell-archive h2 .shell-count {
+  font-weight: 400;
+}
+
+.shell-archive-list {
+  margin: var(--shell-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shell-archive-list li {
+  display: flex;
+  gap: var(--shell-space-4);
+  align-items: baseline;
+}
+
+.shell-archive-list li + li {
+  border-top: 1px solid
+    color-mix(in srgb, var(--shell-color-border) 55%, var(--shell-color-background));
+}
+
+.shell-archive-list time {
+  flex: none;
+  min-width: 4.5em;
+  color: var(--shell-color-muted);
+  font-size: var(--shell-step--1);
+  font-variant-numeric: tabular-nums;
+}
+
+.shell-archive-list > li > a {
+  flex: 1;
+  padding-block: var(--shell-space-3);
+  color: var(--shell-color-text);
+  font-family: var(--shell-font-heading);
+  font-weight: 700;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.shell-archive-list > li > a:hover {
+  text-decoration: underline;
+}
+
+.shell-more-posts {
+  margin-top: var(--shell-space-7);
+}
+
+/* A tag's page with an entry (CP-0009): a label, the title, its cover in a 3 : 1 band so the posts
+   start within the first screen, the description; then how many posts, and their order when it
+   isn't newest first. */
+.shell-page-title + img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  margin-top: var(--shell-space-5);
+  border-radius: var(--shell-radius);
+}
+
+.shell-tag-description {
+  margin: var(--shell-space-4) 0 0;
+  font-size: var(--shell-step-1);
+  line-height: 1.4;
+}
+
+.shell-tag-description p {
+  margin: 0 0 var(--shell-space-3);
+}
+
+.shell-tag-description > :last-child {
+  margin-bottom: 0;
+}
+
+.shell-column > .shell-tag-meta {
+  margin: var(--shell-space-4) 0 var(--shell-space-6);
+  color: var(--shell-color-muted);
+  font-family: var(--shell-font-heading);
+  font-size: var(--shell-step--1);
+}
+
+/* The tag index, and the home page's tags section: ruled rows, the name in the text colour, the
+   count on the right, and a tag entry's description under its name. */
+.shell-tag-index {
+  margin: var(--shell-space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shell-tag-index li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--shell-space-4);
+  border-top: 1px solid
+    color-mix(in srgb, var(--shell-color-border) 55%, var(--shell-color-background));
+}
+
+.shell-tag-index li:last-child {
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--shell-color-border) 55%, var(--shell-color-background));
+}
+
+.shell-tag-index > li > a {
+  padding-block: var(--shell-space-3);
+  color: var(--shell-color-text);
+  font-family: var(--shell-font-heading);
+  font-weight: 700;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.shell-tag-index > li > a:hover {
+  text-decoration: underline;
+}
+
+.shell-tag-note {
+  flex-basis: 100%;
+  margin: calc(-1 * var(--shell-space-2)) 0 var(--shell-space-3);
+  color: var(--shell-color-muted);
+  font-size: var(--shell-step--1);
+  line-height: 1.5;
+}
+
+.shell-count {
+  color: var(--shell-color-muted);
+  font-family: var(--shell-font-heading);
+  font-size: var(--shell-step--1);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Author page (CP-0011): the banner across the column at 3 : 1; the round photo overlapping its lower
+   edge, ringed in the background colour; then the name on a line of its own, the bio, and the links
+   as small labels, as tags are. Without a banner the photo sits above the name; without either, the
+   name leads. A picture never uploaded is drawn from the theme: a band of the accent mixed into the
+   background with a quiet stripe, and the initials in the background colour on the accent, the pair
+   buttons use, which the contrast check holds to 4.5 : 1. */
+.shell-author {
+  display: grid;
+  justify-items: start;
+  margin-bottom: var(--shell-space-7);
+}
+
+.shell-author-banner {
+  justify-self: stretch;
+  aspect-ratio: 3 / 1;
+  overflow: hidden;
+  border-radius: var(--shell-radius);
+}
+
+.shell-author-banner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shell-author-banner-default {
+  background-color: color-mix(
+    in srgb,
+    var(--shell-color-accent) 14%,
+    var(--shell-color-background)
+  );
+  background-image:
+    repeating-linear-gradient(
+      135deg,
+      transparent 0 1.25rem,
+      color-mix(in srgb, var(--shell-color-accent) 8%, transparent) 1.25rem 2.5rem
+    ),
+    linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--shell-color-accent) 24%, transparent),
+      transparent 75%
+    );
+}
+
+.shell-author-photo {
+  --_size: clamp(5.5rem, 4.6rem + 4vw, 7rem);
+  position: relative;
+  width: var(--_size);
+  height: var(--_size);
+  overflow: hidden;
+  border-radius: 50%;
+  background-color: var(--shell-color-accent);
+  box-shadow: 0 0 0 4px var(--shell-color-background);
+}
+
+.shell-author-banner + .shell-author-photo {
+  margin-top: calc(var(--_size) / -2);
+  margin-left: var(--shell-space-5);
+}
+
+.shell-author-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shell-author-initials {
+  display: grid;
+  place-items: center;
+  color: var(--shell-color-background);
+  font-family: var(--shell-font-heading);
+  font-size: calc(var(--_size) * 0.36);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.shell-author-text {
+  margin-top: var(--shell-space-4);
+}
+
+.shell-author-bio {
+  margin: var(--shell-space-3) 0 0;
+}
+
+.shell-author-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--shell-space-2);
+  margin: var(--shell-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--shell-font-heading);
+  font-size: var(--shell-step--1);
+  line-height: 1.3;
+}
+
+.shell-author-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 0.75em;
+  border-radius: var(--shell-radius);
+  background-color: color-mix(in srgb, var(--shell-color-text) 5%, var(--shell-color-background));
+  color: var(--shell-color-text);
+  text-decoration: none;
+}
+
+.shell-author-links a:hover {
+  text-decoration: underline;
+}
+
+.shell-list + p,
+.shell-column > p {
+  margin-block: var(--shell-space-5) 0;
+}
+
+/* Result pages: a round mark above the title says what happened before a word is read. Done and
+   sent are calm, a surface disc with a mark in the text colour; an error is the accent disc with a
+   mark in the background colour, the pair buttons use, which the contrast check holds to 4.5 : 1. The
+   error page shows the message whose id is the URL fragment, else the default. */
+.shell-result p {
+  margin-block: var(--shell-space-5) 0;
+}
+
+.shell-result-mark {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: var(--shell-space-5);
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--shell-color-text) 5%, var(--shell-color-background));
+}
+
+.shell-result-mark::before {
+  content: '';
+  width: 1.75rem;
+  height: 1.75rem;
+  background-color: var(--shell-color-text);
+  mask: var(--_mark) center / contain no-repeat;
+}
+
+.shell-result-done {
+  --_mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6.2 11.6 2.6 8l-1.1 1.1 4.7 4.7 8.3-8.3-1.1-1.1Z'/%3E%3C/svg%3E");
+}
+
+.shell-result-sent {
+  --_mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round' d='M1.75 3.75h12.5v8.5H1.75ZM2.25 4.25 8 8.75l5.75-4.5'/%3E%3C/svg%3E");
+}
+
+.shell-result-missing {
+  --_mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' d='M5.4 5.6a2.6 2.6 0 1 1 3.7 2.35C8.4 8.3 8 8.8 8 9.8'/%3E%3Cpath d='M7 11.75h2v2H7Z'/%3E%3C/svg%3E");
+}
+
+.shell-result-error {
+  --_mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M7.1 2.25h1.8l-.3 7.75H7.4ZM7 11.5h2v2H7Z'/%3E%3C/svg%3E");
+}
+
+.shell-result-error .shell-result-mark {
+  background-color: var(--shell-color-accent);
+}
+
+.shell-result-error .shell-result-mark::before {
+  background-color: var(--shell-color-background);
+}
+
+.shell-result-recent {
+  margin-top: var(--shell-space-7);
+}
+
+.shell-error {
+  display: none;
+}
+
+.shell-error:target,
+.shell-errors:not(:has(:target)) .shell-error-default {
+  display: block;
+}
+
+.shell-address {
+  white-space: pre-line;
+}

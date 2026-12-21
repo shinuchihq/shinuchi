@@ -1,0 +1,15 @@
+---
+// Callout (Interfaces tab, Overridable components): a [!NOTE]-style quote, with its content as the slot.
+interface Props {
+  kind: 'note' | 'tip' | 'important' | 'warning' | 'caution';
+  title: string;
+  class?: string;
+}
+
+const { kind, title, class: className } = Astro.props;
+---
+
+<div class:list={['shell-callout', `shell-callout-${kind}`, className]} role="note">
+  <p class="shell-callout-title">{title}</p>
+  <slot />
+</div>

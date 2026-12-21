@@ -1,0 +1,19 @@
+minimumReleaseAge: 10080 # minutes: a new release waits 7 days before install
+minimumReleaseAgeExclude:
+  - '@shinuchi/*' # the project's own releases, published with provenance
+blockExoticSubdeps: true # no git or tarball URLs deep in the tree
+allowBuilds: # only these may run install scripts
+  sharp: true
+  esbuild: true
+  workerd: true
+overrides:
+  katex: 0.19.1 # rehype-katex 7.0 asks for 0.16
+  # @astrojs/check's language server takes @emnapi/runtime as a peer that also admits 2.0 betas; a
+  # fresh install picked 2.0.0-beta.2, which doesn't match its @emnapi/core and breaks astro check
+  # (found by the template check, 14 Nov 2026). Drop this once a release pins the two together.
+  '@emnapi/runtime': 1.11.3
+  # @astrojs/astro2tsx 0.1.6 needs @emnapi 2.0 betas, so under the pin above language server 2.17.3
+  # can't load it and astro check fails with "convertToTsx is not a function" (template check,
+  # 15 Dec 2026). 0.1.3 is what the repository's lockfile has. Drop both pins with the next
+  # @astrojs/check that passes the template check without them.
+  '@astrojs/astro2tsx': 0.1.3

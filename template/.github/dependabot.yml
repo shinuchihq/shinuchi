@@ -1,0 +1,14 @@
+# The weekly Shinuchi update. GitHub holds version
+# updates back 3 days unless told otherwise; Shinuchi's own releases are left out of that wait, as
+# pnpm-workspace.yaml leaves them out of its 7 days, so a fix reaches the site in the next run.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    allow: [{ dependency-name: '@shinuchi/*' }]
+    groups: { shinuchi: { patterns: ['@shinuchi/*'] } }
+    cooldown: { exclude: ['@shinuchi/*'] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

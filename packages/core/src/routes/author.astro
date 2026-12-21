@@ -1,0 +1,60 @@
+---
+// /authors/<key>/ (Build tab, Pages): AuthorCard, with the author's banner and photo when they have
+// them (CP-0011), then that author's live public posts under a Posts heading, in the same form as a
+// tag page, or No posts yet. Every author file gets a page, and its own card for shared links at
+// /og/authors/<key>.png. The pictures' alt text is empty, since the name follows them.
+import Layout from '../components/Layout.astro';
+import AuthorCard from 'virtual:shell/components/AuthorCard';
+import PostList from './PostList.astro';
+import {
+  authorImage,
+  authorRef,
+  getAuthors,
+  mediaImage,
+  publicPostIndex,
+  simpleHead,
+  toSummary,
+  type AuthorView,
+} from '@shinuchi/core/internal';
+
+export async function getStaticPaths() {
+  const authors = await getAuthors();
+  return [...authors.values()].map((author) => ({
+    params: { key: author.key },
+    props: { author },
+  }));
+}
+
+interface Props {
+  author: AuthorView;
+}
+
+const { author } = Astro.props;
+const authors = await getAuthors();
+const ref = authorRef(authors, author.key);
+const avatar = author.data.avatar === undefined ? undefined : mediaImage(author.data.avatar, '');
+const banner = author.data.banner === undefined ? undefined : mediaImage(author.data.banner, '');
+const posts = (await publicPostIndex()).authorPosts(author.key);
+const summaries = await Promise.all(posts.map((p) => toSummary(p, authors)));
+const head = {
+  ...simpleHead(author.data.name, author.path),
+  image: authorImage(author.key, author.data.name),
+  ...(author.data.bio ? { description: author.data.bio } : {}),
+};
+---
+
+<Layout head={head}>
+  <div class="shell-column">
+    <AuthorCard author={{ ...ref, ...(avatar ? { avatar } : {}), ...(banner ? { banner } : {}) }} />
+    {summaries.length > 0 ? (
+      <section aria-labelledby="shell-author-posts">
+        <h2 class="shell-section-heading" id="shell-author-posts">
+          Posts
+        </h2>
+        <PostList posts={summaries} headingLevel={3} />
+      </section>
+    ) : (
+      <p>No posts yet.</p>
+    )}
+  </div>
+</Layout>

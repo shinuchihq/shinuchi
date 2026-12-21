@@ -1,0 +1,97 @@
+/* Get started's layout (CP-0004; Writer and CMS tab). admin-page.css gives the type and colours. */
+section {
+  margin-block: 2rem;
+}
+#checklist {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+#checklist li {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+  background: var(--panel);
+}
+#checklist li[data-state='done'] {
+  background: transparent;
+}
+#checklist li[data-state='done'] p {
+  color: var(--muted);
+}
+#checklist p {
+  margin: 0 0 0.25rem;
+}
+.step-mark {
+  display: inline-block;
+  min-width: 6.5rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+#checklist li[data-state='todo'] .step-mark {
+  color: var(--accent-text);
+}
+#provider-form {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 28rem;
+  margin-block: 1rem;
+}
+#provider-form button {
+  justify-self: start;
+}
+/* Connect Resend comes first; pasting a key is the second way (CP-0018 A3). */
+#resend-connect-box {
+  display: grid;
+  gap: 0.25rem;
+  margin-block: 0.25rem 0.75rem;
+}
+#resend-connect-box[hidden] {
+  display: none;
+}
+#dns-connect {
+  margin-block: 0.75rem;
+}
+#dns-connect[hidden] {
+  display: none;
+}
+#dns-connect .hint,
+#resend-connect-box .hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+#provider-again,
+#dns-recheck {
+  background: transparent;
+  color: var(--accent-text);
+}
+.table {
+  overflow-x: auto;
+}
+#dns-records {
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+#dns-records th,
+#dns-records td {
+  border: 1px solid var(--line);
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+}
+/* Type and Status stay whole; the name and value break anywhere, since a DKIM key has no spaces. */
+#dns-records td:nth-child(1),
+#dns-records td:nth-child(4),
+#dns-records th {
+  white-space: nowrap;
+}
+#dns-records td:nth-child(2),
+#dns-records td:nth-child(3) {
+  overflow-wrap: anywhere;
+}

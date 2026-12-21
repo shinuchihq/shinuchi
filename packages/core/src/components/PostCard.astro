@@ -1,0 +1,39 @@
+---
+// PostCard (Interfaces tab, Overridable components; Theme and visuals tab, Home layouts). compact,
+// an optional prop added by CP-0009 under the rule that a minor version may add optional props, draws
+// a small square cover beside the title and date; an override that ignores it draws its list card.
+import type { PostSummary } from '@shinuchi/core';
+import { formatDate, imgTag, isoSeconds, SIZES } from '@shinuchi/core/internal';
+
+interface Props {
+  post: PostSummary;
+  layout: 'list' | 'cards' | 'minimal';
+  headingLevel: 2 | 3;
+  eager: boolean;
+  compact?: boolean;
+  class?: string;
+}
+
+const { post, layout, headingLevel, eager, compact = false, class: className } = Astro.props;
+const Heading = headingLevel === 2 ? 'h2' : 'h3';
+const style = compact ? 'compact' : layout;
+---
+
+<article class:list={['shell-card', `shell-card-${style}`, className]}>
+  {style === 'cards' && post.cover && <Fragment set:html={imgTag(post.cover, SIZES.card, eager)} />}
+  {style === 'compact' && post.cover && (
+    <Fragment set:html={imgTag(post.cover, SIZES.thumb, eager)} />
+  )}
+  <Heading class="shell-card-title">
+    <a href={post.url}>{post.title}</a>
+  </Heading>
+  <p class="shell-card-meta">
+    <time datetime={isoSeconds(post.date)}>
+      {formatDate(post.date, style === 'minimal' ? 'short' : 'long')}
+    </time>
+    {style === 'list' && <span class="shell-reading-time"> · {post.readingMinutes} min read</span>}
+  </p>
+  {(style === 'list' || style === 'cards') && (
+    <p class="shell-card-description">{post.description}</p>
+  )}
+</article>

@@ -1,0 +1,21 @@
+{
+  "name": "@shinuchi/providers",
+  "version": "1.0.0-rc.1",
+  "description": "Shinuchi's email provider adapters behind one EmailProvider interface: Resend and Kit, with Amazon SES in 1.1.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shinuchihq/shinuchi.git",
+    "directory": "packages/providers"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ]
+}

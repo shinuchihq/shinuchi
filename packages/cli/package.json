@@ -1,0 +1,41 @@
+{
+  "name": "@shinuchi/cli",
+  "version": "1.0.0-rc.1",
+  "description": "The shinuchi command: eject, doctor, check, import substack and migrate.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shinuchihq/shinuchi.git",
+    "directory": "packages/cli"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "bin": {
+    "shinuchi": "./dist/bin.js"
+  },
+  "dependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@lhci/cli": "0.15.1",
+    "@shinuchi/core": "workspace:*",
+    "playwright-core": "1.65.1",
+    "rehype-parse": "9.0.1",
+    "rehype-remark": "10.0.1",
+    "remark-gfm": "4.0.1",
+    "remark-stringify": "11.0.0",
+    "sharp": "0.35.5",
+    "unified": "11.0.5",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/hast": "3.0.5",
+    "@types/mdast": "4.0.4"
+  }
+}

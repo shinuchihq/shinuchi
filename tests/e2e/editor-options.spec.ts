@@ -1,0 +1,57 @@
+// Sync Scrolling starts off (Writer and CMS tab, Admin page): before the editor starts, the admin
+// script keeps syncScrolling: false where Sveltia keeps its editor options, unless a choice is there.
+// The scripts run in the page as text, since the tools' TypeScript config has no DOM library.
+import { expect, test, type Page } from '@playwright/test';
+import { useTestRepo } from './admin.js';
+
+const DB = JSON.stringify('github:Girish-K01/shinuchi');
+
+const entryView = (page: Page): Promise<unknown> =>
+  page.evaluate(`new Promise((resolve) => {
+    const open = indexedDB.open(${DB});
+    open.onsuccess = () => {
+      const db = open.result;
+      if (!db.objectStoreNames.contains('ui-settings')) { db.close(); return resolve(null); }
+      const get = db.transaction('ui-settings').objectStore('ui-settings').get('entry-view');
+      get.onsuccess = () => { db.close(); resolve(get.result ?? null); };
+    };
+  })`);
+
+/** A database as an editor used before left it: at `version`, with `store` and maybe a choice. */
+const seed = (page: Page, version: number, store: string, choice?: object): Promise<unknown> =>
+  page.evaluate(`new Promise((resolve) => {
+    const open = indexedDB.open(${DB}, ${String(version)});
+    open.onupgradeneeded = () => open.result.createObjectStore(${JSON.stringify(store)});
+    open.onsuccess = () => {
+      const choice = ${JSON.stringify(choice ?? null)};
+      if (choice === null) { open.result.close(); return resolve(null); }
+      const tx = open.result.transaction(${JSON.stringify(store)}, 'readwrite');
+      tx.objectStore(${JSON.stringify(store)}).put(choice, 'entry-view');
+      tx.oncomplete = () => { open.result.close(); resolve(null); };
+    };
+  })`);
+
+test.beforeEach(async ({ page }) => {
+  await useTestRepo(page);
+});
+
+test('a new editor starts with Sync Scrolling off', async ({ page }) => {
+  await page.goto('/admin/');
+  await expect.poll(() => entryView(page)).toEqual({ syncScrolling: false });
+});
+
+test('a choice the writer made is kept', async ({ page }) => {
+  const choice = { syncScrolling: true, showPreview: true };
+  await page.goto('/admin/setup/');
+  await seed(page, 1, 'ui-settings', choice);
+  await page.goto('/admin/');
+  await page.getByRole('button', { name: /Test Repository/ }).waitFor();
+  expect(await entryView(page)).toEqual(choice);
+});
+
+test('an editor used before gets the store beside its others', async ({ page }) => {
+  await page.goto('/admin/setup/');
+  await seed(page, 3, 'file-cache');
+  await page.goto('/admin/');
+  await expect.poll(() => entryView(page)).toEqual({ syncScrolling: false });
+});

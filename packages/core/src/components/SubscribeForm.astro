@@ -1,0 +1,58 @@
+---
+// SubscribeForm (Interfaces tab, Overridable components; Theme and visuals tab, Subscribe form). A
+// plain form that posts to /api/subscribe and works without JavaScript (§12.4). The writer's heading
+// and text (CP-0010, optional props a minor version may add) open the box and name the form; the
+// honeypot field sits off-screen; with the newsletter off, the component renders nothing.
+interface Props {
+  source: string;
+  variant: 'inline' | 'page';
+  consentNoticeHtml: string;
+  enabled: boolean;
+  heading?: string;
+  textHtml?: string;
+  class?: string;
+}
+
+const {
+  source,
+  variant,
+  consentNoticeHtml,
+  enabled,
+  heading,
+  textHtml,
+  class: className,
+} = Astro.props;
+const id = `shell-email-${variant}`;
+const headingId = `shell-subscribe-${variant}`;
+---
+
+{enabled && (
+  <form
+    class:list={['shell-subscribe', `shell-subscribe-${variant}`, className]}
+    method="post"
+    action="/api/subscribe"
+    aria-labelledby={heading ? headingId : undefined}
+  >
+    {heading && (
+      <h2 class="shell-subscribe-heading" id={headingId}>
+        {heading}
+      </h2>
+    )}
+    {textHtml && <p class="shell-subscribe-text" set:html={textHtml} />}
+    <div class="shell-subscribe-row">
+      <label for={id}>Email address</label>
+      <input id={id} type="email" name="email" autocomplete="email" required maxlength="254" />
+      <button class="shell-button" type="submit">
+        Subscribe
+      </button>
+    </div>
+    <input type="hidden" name="source" value={source} />
+    <div class="shell-honeypot" aria-hidden="true">
+      <label>
+        Leave this empty
+        <input type="text" name="website" tabindex="-1" autocomplete="off" />
+      </label>
+    </div>
+    <div class="shell-consent" set:html={consentNoticeHtml} />
+  </form>
+)}

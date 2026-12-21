@@ -1,0 +1,51 @@
+---
+// PostFooter (Interfaces tab, Overridable components; Theme and visuals tab, Post page): a divider,
+// the tags, the subscribe box with the writer's heading and text (CP-0010), then previous and next
+// links, each labelled above its title. An unlisted post has no previous or next link (Build tab,
+// Pages).
+import type { PostSummary } from '@shinuchi/core';
+import SubscribeForm from 'virtual:shell/components/SubscribeForm';
+import TagList from 'virtual:shell/components/TagList';
+import { consentNoticeHtml, settings, subscribeWords } from '@shinuchi/core/internal';
+
+interface Props {
+  post: PostSummary;
+  previous?: PostSummary;
+  next?: PostSummary;
+  showSubscribe: boolean;
+  class?: string;
+}
+
+const { post, previous, next, showSubscribe, class: className } = Astro.props;
+const words = subscribeWords();
+---
+
+<footer class:list={['shell-post-footer', className]}>
+  <TagList tags={post.tags} />
+  {showSubscribe && (
+    <SubscribeForm
+      source={post.url}
+      variant="inline"
+      consentNoticeHtml={consentNoticeHtml()}
+      enabled={settings.newsletter.enabled}
+      heading={words.heading}
+      {...(words.textHtml === '' ? {} : { textHtml: words.textHtml })}
+    />
+  )}
+  {(previous || next) && (
+    <nav class="shell-post-nav" aria-label="More posts">
+      {previous && (
+        <a class="shell-post-nav-previous" href={previous.url} rel="prev">
+          <span>Previous</span>
+          {previous.title}
+        </a>
+      )}
+      {next && (
+        <a class="shell-post-nav-next" href={next.url} rel="next">
+          <span>Next</span>
+          {next.title}
+        </a>
+      )}
+    </nav>
+  )}
+</footer>

@@ -1,0 +1,171 @@
+# Set up your site
+
+Setup has two parts. **Start writing** takes about 10 minutes and gives you a live site and its editor. **Add your domain and newsletter** takes about 15 more, whenever you're ready. It's all in the browser, with no terminal and nothing to copy between sites but one key.
+
+**What you need**
+
+- A free [Cloudflare](https://dash.cloudflare.com/sign-up) account, which hosts the site.
+- A free [GitHub](https://github.com/signup) account, which keeps your writing.
+- For email: a domain name, such as `yourname.com`, which is the only thing that costs money, and a free [Resend](https://resend.com) account, or a free [Kit](https://kit.com) account if you expect more than 1,000 subscribers.
+
+## Start writing
+
+### Step 1: Deploy
+
+1. Open the [Shinuchi template](https://github.com/shinuchihq/shinuchi/tree/main/template) and press **Deploy to Cloudflare**.
+2. Sign in to Cloudflare, then connect your GitHub account when Cloudflare asks.
+3. Choose the names. The Worker's name becomes part of your site's first address, so pick something short, such as `my-site`. If Cloudflare lets you choose, make the repository **private**: in a public repository anyone can read your drafts.
+4. Cloudflare asks for one value, `ADMIN_LOGINS`: your GitHub username, such as `octocat`.
+5. Create and deploy. The first build takes a few minutes.
+
+When it's done, Cloudflare shows your site's address, such as `https://my-site.yourname.workers.dev`. Open it: you'll see your site with a welcome post.
+
+> [!TIP]
+> Cloudflare may have named the middle part of that address after your email address. To change it before you share the address, go to **Workers & Pages** and choose **Change** next to **Your subdomain**.
+
+> [!NOTE]
+> **If you connect the repository yourself** instead of using the button (Cloudflare → **Workers & Pages** → **Create** → **Continue with GitHub**):
+> - Create the database first: **Storage & Databases** → **D1** → **Create**, named as in your `wrangler.jsonc`. The first deploy stops if it doesn't exist.
+> - Cloudflare lists only repositories its GitHub app can see. For a new private repository, first open GitHub → **Settings** → **Applications** → **Cloudflare Workers and Pages** → **Configure**, and add it.
+> - Set the **Deploy command** to `pnpm run deploy`, not the `npx wrangler deploy` Cloudflare fills in: yours also sets up the database and wakes the newsletter after each deploy.
+> - Turn **Enable Preview builds** off.
+> - After the first deploy, add `ADMIN_LOGINS`: your Worker's **Settings** → **Variables and secrets** → **Add**, with **Secret** ticked. A plain variable is removed by your site's next deploy.
+
+> [!TIP]
+> For faster builds, turn on Cloudflare's build cache: in **Workers & Pages**, open your Worker, go to **Settings** → **Builds** → **Build cache** and select **Enable**. It's optional. Without it, every build draws your social cards and resizes your images again.
+
+### Step 2: Connect GitHub
+
+Your editor saves your writing to your site's repository on GitHub. For that, your site makes its own small GitHub App, which can change this one repository and nothing else.
+
+1. Open your site's address followed by `/admin`, such as `https://my-site.yourname.workers.dev/admin`, and press **Connect GitHub**.
+2. Press **Create the app**. GitHub opens with everything filled in: press **Create GitHub App**. If GitHub says the name is taken, change it there and press the button again.
+3. Press **Install on GitHub**, then **Install**. Choose **Only select repositories**, pick your site's repository, and press **Install**.
+
+GitHub then brings you back to your editor.
+
+### Step 3: Publish from the live branch
+
+**Save** keeps each change, and **Publish Changes**, at the top of the editor, puts what you've saved live together. For that, Cloudflare builds your site from a branch named `live`, which your editor makes when you first sign in. The button in step 1 can't choose the branch, so you change it once:
+
+1. In your editor, choose **Sign in with GitHub**. The first time, GitHub asks you to authorise your app.
+2. In Cloudflare, open **Workers & Pages**, your Worker, then **Settings** → **Builds**. Set **Production branch** to `live` and press **Save**. If `live` isn't in the list yet, press **Check publishing** in your editor's **Get started**, wait a minute and reload the Cloudflare page.
+3. Select **Previews Base** beside **Builds**, and turn off **Builds for Preview branches**, so that a save builds nothing.
+4. In your editor, open **Get started** and press **Check publishing**. Your site rebuilds from `live` in about 2 minutes, and Get started ticks **Publish Changes**.
+
+Until then each save goes live by itself, about 2 minutes later, and the line at the top of the editor links to Get started. If you set the production branch but forget **Check publishing**, your next save finishes the job.
+
+### Step 4: Your settings
+
+1. Open **Site settings** → **Site** and fill in:
+    - **Title**, and a **Tagline** if you like.
+    - **Address**: your site's address from step 1, for now.
+    - **Contact email**: where readers and the site can reach you. It appears on your privacy page.
+    - **Postal address**: the law in many countries asks for one in every email newsletter, so the site sends no email until it's filled in. A PO box works.
+    - **Time zone**: where you are, so publish times mean what you expect.
+2. Press **Save**, then **Publish Changes**. The line at the top of the editor tells you when the change is live, usually within 2 minutes.
+3. Open **Authors**, choose **Your name**, and put in your real name and a short bio.
+
+Your site is live, and you can write. **Get started**, in the editor's menu, lists what's left. One thing is worth doing now: GitHub ends a sign-in after 8 hours unless your app opts out, and Get started shows the switch that keeps you signed in.
+
+## Add your domain and newsletter
+
+### Step 5: Your domain
+
+1. Buy a domain from any registrar if you don't have one.
+2. In Cloudflare, add the domain to your account and follow its steps to change the domain's nameservers at your registrar. Cloudflare emails you when the domain is active; it can take a few hours.
+3. In **Workers & Pages**, open your Worker, then **Settings** → **Domains & Routes** → **Add** → **Custom Domain**. Enter your domain and press **Add Custom Domain**.
+4. In GitHub, open your profile picture → **Settings** → **Developer settings** → **GitHub Apps**, choose **Edit** next to your site's app, and add a second **Callback URL**: `https://yourdomain.com/oauth/callback`. Keep the first one, and press **Save changes**.
+5. In the editor, change **Site settings** → **Site** → **Address** to `https://yourdomain.com`, and save.
+
+From now on, sign in at `https://yourdomain.com/admin`.
+
+### Step 6: Email
+
+These steps use Resend, which is free for up to 1,000 subscribers and 100 other emails a day. For Kit, see [Using Kit instead](#using-kit-instead) below.
+
+> [!IMPORTANT]
+> Resend accepts contacts past 1,000 on its free plan, but then refuses every newsletter until you're back under the limit. When someone unsubscribes, your site deletes their contact at Resend so they stop counting. If your list is heading past 1,000, move to Kit or a paid Resend plan first. **Subscribers** warns you at 90%, and before an import that could take the list past 1,000.
+
+1. Create a Resend account.
+2. In the editor, open **Get started**, and under **Email provider** press **Connect Resend**. Resend asks you to sign in and approve. Its page names your site's address and marks it "unverified", because Resend can't yet verify small sites: approve only if the address is your own. Resend then sends you back, and your site sets Resend up: a list for your subscribers, the webhook that tells your site when someone unsubscribes through their mail app, and your domain. There's nothing to copy. You can also create an API key with full access in Resend and paste it instead.
+3. Get started then shows the DNS records your domain needs. When your DNS provider supports it, a button such as **Add the records at Cloudflare** adds them with one approval there; then come back and press **Check again**. Otherwise, add them by hand: in Cloudflare, open your domain, then **DNS** → **Records**, and add each record with **Add record**: copy its Type, Name and Value, put an MX record's priority in its own box, set **Proxy status** to **DNS only**, and leave **TTL** on **Auto**. Resend's **Domains** page may also offer **Sign in to Cloudflare**, which adds Resend's records for you. Resend checks them within a few minutes; press **Check again** in Get started to see. Leave Resend's **Enable receiving** off: it would send all mail for your domain to Resend instead of your inbox.
+4. In **Get started**, press **Turn on the newsletter**. It says first what it will set: emails from `newsletter@` your domain, signed with your site's title; tests to your contact address; and **Started at** now, so your old posts are never emailed, even if you turned the newsletter on before. Otherwise it fills in only what's empty, and saves the change, which goes live when you press **Publish Changes** at the top of the editor, like any save. To choose these yourself instead, fill in **Site settings** → **Newsletter**:
+    - **Newsletter on**: on.
+    - **Email provider**: Resend.
+    - **From name**, and a **From address** on your domain, such as `hello@yourdomain.com`. It needs no mailbox.
+    - **Reply-to address**: where replies should go, such as your usual inbox.
+    - **Test address**: where test emails go. It never appears on the site.
+    - **Started at**: now. Posts dated earlier are never emailed, so turning email on doesn't send your old posts.
+5. Save.
+6. Once the newsletter is on, press **Send me a test** in **Get started**. Resend sends one short email to your Test address, or your contact address, so you can see it arrive.
+
+Your subscribe page and form are now live, and new posts with **Send as email** on go out by email.
+
+When readers unsubscribe through the link in an email, they see Resend's page. You can give it your site's name and colours in Resend under **Settings** → **Unsubscribe page**.
+
+#### Using Kit instead
+
+Kit is free for up to 10,000 subscribers and sends its own confirmation emails. Past 10,000, Kit stops sending until you move to a paid plan, and **Subscribers** warns you before an import that could take the list there.
+
+Use a Kit account for this site only. Every issue goes to everyone subscribed in the account, and removing a reader unsubscribes them from the whole account.
+
+1. In Kit, open **Settings** → **Developer** → **Add a new key**. In the editor's **Get started**, choose **Kit**, paste the key, and press **Connect**.
+2. In Kit's settings, enter your postal address. Kit asks for the street, city, state, postcode and country separately; use the same address as in **Site settings** → **Site**. Kit adds it, with its own unsubscribe link, to every email.
+3. Let Kit send from your domain, or your newsletter is likely to land in spam. In Kit's email settings, add your **From address** as a sender (Kit confirms it by email, so the address must receive mail), and verify your domain there. Add the DNS records Kit shows in Cloudflare by hand: for a subdomain such as `news.yourdomain.com`, Kit's **Set this up for me** puts them in the wrong place. Once Kit lists your From address as verified, your site sends from it.
+4. In Kit, choose **Landing pages & forms** → **Create a form** → **Inline**, and pick any template. Keep **Send confirmation email** on. In the form's settings, set the address readers go to after confirming to your site's `/subscribe/confirmed/` page, such as `https://yourdomain.com/subscribe/confirmed/`; otherwise they land on Kit's own page. Copy the form's ID from its address in your browser: it's the number in `/forms/designers/<ID>/edit`.
+5. In the editor, fill in **Site settings** → **Newsletter** as described above for Resend, but choose **Kit** as the **Email provider**, and put the form's ID in **Provider details** → **Kit** → **Form ID**. Save.
+6. Once the site has rebuilt, subscribe yourself on your site's `/subscribe/` page, and confirm from the email Kit sends. Kit's subscriber list shows only confirmed readers at first, so a new sign-up seems missing until you change the status filter.
+7. In Kit's subscriber list, open yourself and add a tag named `test`. Kit offers tags only once the account has a subscriber. To find the tag's ID, filter the list by that tag: it's the number after `tag_ids=` in the address. Put it in **Provider details** → **Kit** → **Test tag ID**, and save. With Kit, tests go to everyone with the test tag; the **Test address** is not used.
+
+The site sets up Kit's webhook when you press **Connect**. Kit can't send one-off emails, so the site's alerts to you and the monthly backup reminder appear at the top of the editor instead of in your inbox. In Gmail, Kit's emails usually arrive in the **Promotions** tab; readers can drag one to **Primary** to keep them there.
+
+After you switch to Kit, don't delete contacts in your old Resend account. The site counts each deletion as an unsubscribe and removes that reader from Kit too.
+
+### Step 7: Bring your posts from Substack
+
+If you're moving from Substack, follow [Moving from Substack](substack.md) now. Otherwise skip this step.
+
+### Step 8: Try it
+
+1. In the editor, choose **Posts** → **New Post**. Give it a title and a line of text.
+2. Turn on **Send me a test**, and leave **Draft** on.
+3. **Save**, then **Publish Changes**. Within a few minutes of the site rebuilding, a test email reaches your test address, or with Kit everyone with the test tag. If neither is filled in, nothing is sent and the build log says so.
+
+Check that it looks right, then delete the test post. The welcome post shows everything a post can hold and how to make each part in the editor: delete it too, or turn its **Draft** on to take it off your site and keep it in the editor for reference. Your site is ready.
+
+## Scheduled posts
+
+A post you schedule goes live when your site rebuilds itself at its time. Your site does that through its GitHub App, so scheduling needs no setup. Get started says how your site rebuilds; if GitHub ever refuses, **Subscribers** shows a notice.
+
+## If something goes wrong
+
+- **The editor shows Connect GitHub again, or can't sign you in:** check that your app is installed on your repository (GitHub → **Settings** → **Applications**), and that one of its Callback URLs matches the address you're signing in at.
+- **A change doesn't go live:** GitHub emails you when a build fails, naming the file and what to change. The build log is also in Cloudflare, under your Worker's **Deployments**.
+- **No email arrives:** open **Get started**, which shows what's still missing, and **Subscribers**, which lists anything that needs your attention. Check the **Postal address** and the **Started at** time too.
+
+## If your repository belongs to an organisation
+
+Connect GitHub makes apps for personal accounts. For a repository that belongs to an organisation, make the app by hand instead of step 2:
+
+1. In GitHub, open the organisation's **Settings** → **Developer settings** → **GitHub Apps** → **New GitHub App**.
+2. Fill in the form:
+
+    | Setting | Value |
+    | --- | --- |
+    | GitHub App name | Your site's name and `CMS`, such as `Field Notes CMS`. GitHub needs a name nobody else uses |
+    | Homepage URL | Your site's address from step 1 |
+    | Callback URL | Your site's address followed by `/oauth/callback` |
+    | Expire user authorization tokens | Off |
+    | Request user authorization (OAuth) during installation | Off |
+    | Enable Device Flow | Off |
+    | Webhook → Active | Off |
+    | Repository permissions | **Contents:** Read and write. **Pull requests:** Read and write. **Metadata:** Read-only. Leave everything else at No access |
+    | Where can this GitHub App be installed? | Only on this account |
+
+3. Press **Create GitHub App**, copy the **Client ID**, then press **Generate a new client secret** and copy it straight away: GitHub shows it only once.
+4. Install the app: **Install App**, the organisation, **Only select repositories**, your site's repository, **Install**.
+5. In Cloudflare, open **Workers & Pages**, your Worker, then **Settings** → **Variables and Secrets**, and add two values of type **Secret**: `GITHUB_CLIENT_ID` with the Client ID, and `GITHUB_CLIENT_SECRET` with the client secret. Save and deploy.
+6. For scheduled posts, in the Worker's **Settings** → **Builds** → **Deploy Hooks**, create a hook for the branch `live`, and add its address as the secret `DEPLOY_HOOK_URL`. Keep it private: anyone with it can make your site rebuild.
+
+Next: [Writing](writer.md) covers everything you do day to day.

@@ -1,0 +1,16 @@
+/*
+ * Math (Theme and visuals tab, Code highlighting and math). A long formula scrolls inside itself on a
+ * phone, with the scroll shadows tables use (prose.css). KaTeX sets its formulas at 1.21em to match
+ * the x-height of its own font against a Times-like text; inside a sentence that sits a size larger
+ * than core's body faces, so inline math's drawing is scaled to 1.1em. The rule styles .katex-html,
+ * which KaTeX's stylesheet sizes nowhere, so the two never compete.
+ */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.25em;
+}
+
+.shell-prose .katex:not(.katex-display > .katex) > .katex-html {
+  font-size: 0.91em;
+}

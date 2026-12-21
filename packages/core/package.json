@@ -1,0 +1,67 @@
+{
+  "name": "@shinuchi/core",
+  "version": "1.0.0-rc.1",
+  "description": "The Shinuchi Astro integration: content schemas, routes, the default theme, feeds, social cards, email rendering and the CMS configuration.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shinuchihq/shinuchi.git",
+    "directory": "packages/core"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./content": {
+      "types": "./dist/content/collections.d.ts",
+      "default": "./dist/content/collections.js"
+    },
+    "./internal": {
+      "types": "./dist/internal.d.ts",
+      "default": "./dist/internal.js"
+    },
+    "./cli": {
+      "types": "./dist/cli.d.ts",
+      "default": "./dist/cli.js"
+    },
+    "./components/*": "./src/components/*",
+    "./routes/*": "./src/routes/*",
+    "./styles/*": "./src/styles/*"
+  },
+  "files": [
+    "dist",
+    "src/cms/browser",
+    "src/components",
+    "src/routes",
+    "src/styles",
+    "fonts"
+  ],
+  "dependencies": {
+    "@astrojs/markdown-remark": "7.3.9",
+    "@sveltia/cms": "0.269.0",
+    "@tailwindcss/vite": "4.3.5",
+    "github-slugger": "2.0.0",
+    "katex": "0.19.1",
+    "lightningcss": "1.33.0",
+    "rehype-katex": "7.0.1",
+    "rehype-raw": "7.0.0",
+    "remark-math": "6.0.0",
+    "satori": "0.63.2",
+    "sharp": "0.35.5",
+    "tailwindcss": "4.3.5",
+    "unist-util-visit": "5.2.0",
+    "yaml": "2.9.1"
+  },
+  "peerDependencies": {
+    "astro": "^7.4.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@types/hast": "3.0.5",
+    "@types/mdast": "4.0.4",
+    "@types/unist": "3.0.3",
+    "astro": "7.4.12"
+  }
+}

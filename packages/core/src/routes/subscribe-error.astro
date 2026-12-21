@@ -1,0 +1,44 @@
+---
+// /subscribe/error/ (Build tab, Pages: Error messages). The Worker redirects here with the code as the
+// fragment; each message is a section shown while its id is the target, so no script is needed.
+import Result from './Result.astro';
+import { settings } from '@shinuchi/core/internal';
+
+const contact = settings.site.contactEmail || 'the site owner';
+const messages: [string, string][] = [
+  ['invalid_email', 'That doesn’t look like an email address. Go back and check it for typos.'],
+  [
+    'rate_limited',
+    'There have been too many tries from your connection. Please wait an hour and try again.',
+  ],
+  [
+    'token_invalid',
+    'This link isn’t valid. Your email app may have cut it short. Subscribe again to get a fresh link.',
+  ],
+  [
+    'token_expired',
+    'This link has expired, because confirmation links work for 7 days. Subscribe again to get a fresh one.',
+  ],
+  ['not_allowed', `That isn’t allowed. If you think it should be, write to ${contact}.`],
+  ['provider_error', 'Our email service didn’t answer. Please try again in a few minutes.'],
+  ['unavailable', 'Sign-ups aren’t open right now. Please try again tomorrow.'],
+];
+---
+
+<Result title="We couldn’t do that" path="/subscribe/error/" tone="error">
+  <div class="shell-errors">
+    {messages.map(([code, text]) => (
+      <section class="shell-error" id={code}>
+        <p>{text}</p>
+      </section>
+    ))}
+    <section class="shell-error shell-error-default">
+      <p>Something went wrong. Please try again, or write to {contact}.</p>
+    </section>
+  </div>
+  <p>
+    <a class="shell-button" href="/subscribe/">
+      Back to Subscribe
+    </a>
+  </p>
+</Result>

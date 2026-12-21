@@ -1,0 +1,99 @@
+---
+// /privacy/ (Build tab, Pages: Privacy page), generated from the settings so it describes the site as
+// it runs now. Unlike the result pages it is indexed.
+import Layout from '../components/Layout.astro';
+import {
+  consentNoticeHtml,
+  moduleOrigins,
+  noticeVersion,
+  settings,
+  simpleHead,
+} from '@shinuchi/core/internal';
+
+const { site, newsletter } = settings;
+const provider =
+  newsletter.provider === 'kit'
+    ? { name: 'Kit', url: 'https://kit.com/privacy' }
+    : { name: 'Resend', url: 'https://resend.com/legal/privacy-policy' };
+const version = newsletter.enabled ? await noticeVersion(newsletter.consentNotice) : '';
+---
+
+<Layout head={simpleHead('Privacy', '/privacy/')}>
+  <article class="shell-column">
+    <h1 class="shell-page-title">Privacy</h1>
+    <div class="shell-page-body shell-prose">
+      <h2>Who runs this site</h2>
+      <p>
+        {site.title}.
+        {site.contactEmail && (
+          <>
+            {' '}
+            You can write to <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.
+          </>
+        )}
+      </p>
+      {site.postalAddress && <p class="shell-address">{site.postalAddress}</p>}
+
+      <h2>Reading this site</h2>
+      <p>
+        Pages set no cookies, run no scripts and load nothing from other sites. Cloudflare, which
+        hosts the site, handles your IP address to deliver pages and protect the site, and counts
+        visits without identifying you.
+      </p>
+      {Object.entries(moduleOrigins)
+        .filter(([, origins]) => origins.length > 0)
+        .map(([name, origins]) => (
+          <p>
+            The {name} feature loads content from {origins.join(', ')}.
+          </p>
+        ))}
+
+      {newsletter.enabled && (
+        <>
+          <h2>Subscribing by email</h2>
+          <p>
+            When you subscribe, the site keeps your address, its status, when you signed up and
+            confirmed, the page you signed up on, and a record of your consent with the version of
+            the notice you saw. It uses them only to send you new posts.
+          </p>
+          <p>
+            Sign-ups that are never confirmed are deleted after 7 days. After you unsubscribe, your
+            address is kept only so that it is never mailed again, until you ask for it to be
+            erased.
+          </p>
+          <p>
+            Every email has an unsubscribe link. To have your data erased, write to{' '}
+            {site.contactEmail || 'the site owner'}. If you're in India, you can also complain to
+            the Data Protection Board of India.
+          </p>
+          <p>The notice shown beside the subscribe form (version {version}):</p>
+          <blockquote set:html={consentNoticeHtml()} />
+        </>
+      )}
+
+      <h2>Services this site uses</h2>
+      <ul>
+        <li>
+          Cloudflare hosts the site and its subscriber database (
+          <a href="https://www.cloudflare.com/privacypolicy/">privacy policy</a>).
+        </li>
+        <li>
+          GitHub stores the site's content and signs in its writers (
+          <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">
+            privacy statement
+          </a>
+          ).
+        </li>
+        {newsletter.enabled && (
+          <li>
+            {provider.name} sends the emails (<a href={provider.url}>privacy policy</a>).
+          </li>
+        )}
+      </ul>
+
+      <p>
+        This page is generated from the site's settings, so it describes the site as it runs now.
+      </p>
+    </div>
+  </article>
+</Layout>

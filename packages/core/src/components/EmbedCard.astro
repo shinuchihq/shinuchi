@@ -1,0 +1,23 @@
+---
+// EmbedCard (Interfaces tab, Overridable components). A video link as a card, with no player and no
+// request to the video site. The title and thumbnail come from oEmbed at build (Build tab, Body
+// rendering); when the provider can't be reached, the card names the provider.
+import type { ImageRef } from '@shinuchi/core';
+import { imgTag, SIZES } from '@shinuchi/core/internal';
+
+interface Props {
+  provider: 'youtube' | 'vimeo';
+  url: string;
+  title: string;
+  thumbnail?: ImageRef;
+  class?: string;
+}
+
+const { provider, url, title, thumbnail, class: className } = Astro.props;
+---
+
+<a class:list={['shell-embed', className]} href={url}>
+  {thumbnail && <Fragment set:html={imgTag(thumbnail, SIZES.narrow)} />}
+  <span class="shell-embed-title">{title}</span>
+  <span class="shell-embed-provider">Watch on {provider === 'youtube' ? 'YouTube' : 'Vimeo'}</span>
+</a>

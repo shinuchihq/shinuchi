@@ -1,0 +1,43 @@
+---
+// /tags/ (Build tab, Pages): h1 Tags, then every tag with its post count, by count and then by name,
+// each named by its entry's title when it has one (CP-0009), with the entry's description under it.
+import Layout from '../components/Layout.astro';
+import {
+  getTags,
+  inlineMarkdown,
+  livePublicPosts,
+  simpleHead,
+  tagCounts,
+  tagTitleIn,
+} from '@shinuchi/core/internal';
+
+const tags = tagCounts(await livePublicPosts());
+const entries = await getTags();
+const titleOf = tagTitleIn(entries);
+---
+
+<Layout head={simpleHead('Tags', '/tags/')}>
+  <div class="shell-column">
+    <h1 class="shell-page-title">Tags</h1>
+    {tags.length > 0 ? (
+      <ul class="shell-tag-index">
+        {tags.map((tag) => (
+          <li>
+            <a href={`/tags/${tag.slug}/`}>{titleOf(tag.slug)}</a>{' '}
+            <span class="shell-count">
+              {tag.count} {tag.count === 1 ? 'post' : 'posts'}
+            </span>
+            {entries.get(tag.slug)?.data.description && (
+              <p
+                class="shell-tag-note"
+                set:html={inlineMarkdown(entries.get(tag.slug)?.data.description ?? '')}
+              />
+            )}
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p>No tags yet.</p>
+    )}
+  </div>
+</Layout>

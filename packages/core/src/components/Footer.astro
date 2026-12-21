@@ -1,0 +1,55 @@
+---
+// Footer (Interfaces tab, Overridable components; Theme and visuals tab, Layouts): the footer links
+// and the social links on one row, the site's own on the left and elsewhere on the right, then the
+// note and the copyright line.
+import type { NavItem } from '@shinuchi/core';
+import { inlineMarkdown } from '@shinuchi/core/internal';
+
+interface Props {
+  siteTitle: string;
+  nav: NavItem[];
+  social: { label: string; url: string }[];
+  footerNote?: string;
+  year: number;
+  class?: string;
+}
+
+const { siteTitle, nav, social, footerNote, year, class: className } = Astro.props;
+---
+
+<footer class:list={['shell-footer', className]}>
+  <div class="shell-wide">
+    {(nav.length > 0 || social.length > 0) && (
+      <div class="shell-footer-links">
+        {nav.length > 0 && (
+          <nav aria-label="Footer">
+            <ul>
+              {nav.map((item) => (
+                <li>
+                  <a href={item.url} aria-current={item.current ? 'page' : undefined}>
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+        {social.length > 0 && (
+          <ul aria-label="Elsewhere">
+            {social.map((link) => (
+              <li>
+                <a href={link.url} rel="me">
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    )}
+    {footerNote && <p set:html={inlineMarkdown(footerNote)} />}
+    <p>
+      © {year} {siteTitle}
+    </p>
+  </div>
+</footer>

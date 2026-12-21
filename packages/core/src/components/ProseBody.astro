@@ -1,0 +1,74 @@
+---
+// ProseBody (internal; Build tab, Body rendering). Takes the stored HTML, resolves its images, and
+// renders it split at its top-level placeholders: each shell-figure through Figure, each shell-embed
+// through EmbedCard and each shell-callout through Callout, so overrides restyle body content too.
+import Callout from 'virtual:shell/components/Callout';
+import EmbedCard from 'virtual:shell/components/EmbedCard';
+import Figure from 'virtual:shell/components/Figure';
+import { embedCard, resolveBodyImages, splitBody } from '@shinuchi/core/internal';
+
+interface Props {
+  html: string;
+  /** The post's folder, or null for a page. */
+  folder: string | null;
+  sizes: string;
+}
+
+const { html, folder, sizes } = Astro.props;
+const resolved = await resolveBodyImages(html, folder, sizes);
+const segments = splitBody(resolved.html);
+const embeds = new Map(
+  await Promise.all(
+    segments.flatMap((segment) =>
+      segment.type === 'embed'
+        ? [embedCard(segment.provider, segment.url).then((card) => [segment.url, card] as const)]
+        : [],
+    ),
+  ),
+);
+const calloutKind = (kind: string) =>
+  (['note', 'tip', 'important', 'warning', 'caution'].includes(kind) ? kind : 'note') as
+    'note' | 'tip' | 'important' | 'warning' | 'caution';
+---
+
+<div class="shell-prose">
+  {segments.map((segment) => {
+    if (segment.type === 'html') return <Fragment set:html={segment.html} />;
+    if (segment.type === 'figure') {
+      const image = resolved.figures.get(segment.image.raw);
+      if (image === undefined || image.kind === 'link') {
+        return (
+          <p>
+            <a href={segment.image.src}>Image: {segment.image.alt}</a>
+          </p>
+        );
+      }
+      return (
+        <Figure
+          image={image.ref}
+          {...(segment.image.caption === null ? {} : { caption: segment.image.caption })}
+          eager={false}
+          sizes={sizes}
+        />
+      );
+    }
+    if (segment.type === 'embed') {
+      const card = embeds.get(segment.url);
+      return (
+        <EmbedCard
+          provider={segment.provider}
+          url={segment.url}
+          title={
+            card?.title ?? (segment.provider === 'youtube' ? 'Video on YouTube' : 'Video on Vimeo')
+          }
+          {...(card?.thumbnail === undefined ? {} : { thumbnail: card.thumbnail })}
+        />
+      );
+    }
+    return (
+      <Callout kind={calloutKind(segment.kind)} title={segment.title}>
+        <Fragment set:html={segment.html} />
+      </Callout>
+    );
+  })}
+</div>

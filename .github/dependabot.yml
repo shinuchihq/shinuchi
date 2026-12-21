@@ -1,0 +1,43 @@
+# Weekly updates (Tooling and release tab, Package manager, versions and supply chain). The
+# 7-day cooldown matches pnpm's minimumReleaseAge, so no update asks for a release pnpm refuses.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    ignore:
+      # The types follow the Node major in .node-version (24), not the newest Node.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # 0.16 brings Lighthouse 13, which depends on sentry under FSL-1.1, not an open-source
+      # licence, so the licence gate refuses it (Tooling and release tab, Licences).
+      - dependency-name: '@lhci/cli'
+        versions: ['>=0.16.0']
+    groups:
+      astro:
+        patterns: ['astro', '@astrojs/*']
+      testing:
+        patterns: [
+            'vitest',
+            '@vitest/*',
+            '@playwright/test',
+            # Moves with @playwright/test, so one installed browser serves both.
+            'playwright-core',
+            '@axe-core/*',
+            '@lhci/*',
+          ]
+      lint:
+        patterns:
+          [
+            'eslint',
+            '@eslint/*',
+            'typescript-eslint',
+            'eslint-plugin-*',
+            'prettier',
+            'prettier-plugin-*',
+          ]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }

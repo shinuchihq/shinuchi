@@ -1,0 +1,64 @@
+/* The subscriber tools' layout (Writer and CMS tab). admin-page.css gives the type and colours. */
+section {
+  margin-block: 2rem;
+}
+#tools > section:first-child {
+  margin-top: 0;
+}
+#counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 0.75rem;
+}
+#counts div {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  background: var(--panel);
+}
+#counts dt {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+#counts dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+meter,
+progress {
+  width: 100%;
+}
+#notices {
+  padding-left: 1.25rem;
+}
+#notices time {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+table {
+  border-collapse: collapse;
+  margin-block: 1rem;
+}
+th,
+td {
+  border: 1px solid var(--line);
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+}
+input[type='email'] {
+  min-width: 16rem;
+}
+#erase-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.warning {
+  border-left: 4px solid var(--accent);
+  padding: 0.5rem 0.75rem;
+  background: var(--panel);
+}

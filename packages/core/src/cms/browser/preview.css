@@ -1,0 +1,47 @@
+/* The CMS preview's own lines (Writer and CMS tab, Preview pane): notes the published page doesn't
+   have, set apart from the site's design so nobody mistakes them for part of it. */
+.shell-preview-notes,
+.shell-preview-note {
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+  margin-block: 1rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px dashed #6b6b6b;
+  border-radius: 6px;
+  background-color: #fff8db;
+  color: #1f1f1f;
+}
+
+.shell-preview-notes section + section {
+  margin-block-start: 0.6rem;
+}
+
+.shell-preview-notes h2 {
+  font:
+    600 14px/1.45 system-ui,
+    sans-serif;
+  margin: 0;
+}
+
+.shell-preview-notes ul {
+  margin: 0.2rem 0 0;
+  padding-inline-start: 1.2rem;
+}
+
+.shell-preview-notes-error h2 {
+  color: #9b1c1c;
+}
+
+@media (prefers-color-scheme: dark) {
+  .shell-preview-notes,
+  .shell-preview-note {
+    border-color: #9a9a9a;
+    background-color: #2e2810;
+    color: #f4f0e2;
+  }
+
+  .shell-preview-notes-error h2 {
+    color: #ffb4b4;
+  }
+}

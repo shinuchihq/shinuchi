@@ -1,0 +1,287 @@
+/* The admin page's own CSS (Writer and CMS tab, Admin page): the status line above the editor, the
+   Connect GitHub panel, and a few changes to Sveltia's screens.
+
+   Colours follow the editor's theme. Sveltia sets data-theme="light" or "dark" on <html> from its
+   Appearance setting, which may differ from the system's; before it has started, or when it never
+   starts, the system's setting decides. Type is Sveltia's own, from its --sui-font-family-default.
+   color-scheme sets the page's own background to match: before Sveltia paints one (the Connect
+   GitHub panel is shown without it), light text would otherwise sit on the browser's white. */
+:root {
+  color-scheme: light;
+  --shell-status-height: 28px; /* status.ts sets the measured height when the line wraps */
+  --shell-font: var(--sui-font-family-default, system-ui, -apple-system, 'Segoe UI', sans-serif);
+  --shell-plain-fg: #2b2d30;
+  --shell-plain-bg: #eceef0;
+  --shell-line: #b9bdc2;
+  --shell-good-fg: #0d4a1f;
+  --shell-good-bg: #dcf2e1;
+  --shell-warn-fg: #5c3b00;
+  --shell-warn-bg: #fbecc8;
+  --shell-bad-fg: #7a0d14;
+  --shell-bad-bg: #fbe0e0;
+  --shell-panel-fg: #1c1d1f;
+  --shell-button-fg: #fff;
+  --shell-button-bg: #1c1d1f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --shell-plain-fg: #e6e8ea;
+    --shell-plain-bg: #1d2023;
+    --shell-line: #4a4f55;
+    --shell-good-fg: #c6f0d0;
+    --shell-good-bg: #12331c;
+    --shell-warn-fg: #fbe3a8;
+    --shell-warn-bg: #3d2c06;
+    --shell-bad-fg: #ffd2d2;
+    --shell-bad-bg: #4a1216;
+    --shell-panel-fg: #ecedef;
+    --shell-button-fg: #151617;
+    --shell-button-bg: #ecedef;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --shell-plain-fg: #e6e8ea;
+  --shell-plain-bg: #1d2023;
+  --shell-line: #4a4f55;
+  --shell-good-fg: #c6f0d0;
+  --shell-good-bg: #12331c;
+  --shell-warn-fg: #fbe3a8;
+  --shell-warn-bg: #3d2c06;
+  --shell-bad-fg: #ffd2d2;
+  --shell-bad-bg: #4a1216;
+  --shell-panel-fg: #ecedef;
+  --shell-button-fg: #151617;
+  --shell-button-bg: #ecedef;
+}
+
+/* The status line. It wraps rather than cut off its end, which holds the link to a notice; the
+   editor below it starts at its measured height. */
+#shell-status {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  min-height: 28px;
+  box-sizing: border-box;
+  padding: 4px 12px;
+  font: 13px/20px var(--shell-font);
+  color: var(--shell-plain-fg);
+  background: var(--shell-plain-bg);
+  border-bottom: 1px solid var(--shell-line);
+}
+
+#shell-status[data-tone='good'] {
+  color: var(--shell-good-fg);
+  background: var(--shell-good-bg);
+}
+
+#shell-status[data-tone='warn'] {
+  color: var(--shell-warn-fg);
+  background: var(--shell-warn-bg);
+}
+
+#shell-status[data-tone='bad'] {
+  color: var(--shell-bad-fg);
+  background: var(--shell-bad-bg);
+}
+
+#shell-status a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+#nc-root {
+  position: fixed;
+  top: var(--shell-status-height);
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+/* Connect GitHub (CP-0004), shown instead of the editor until the site has a GitHub App. */
+#shell-connect {
+  max-width: 34rem;
+  margin: 12vh auto 0;
+  padding: 0 1.5rem;
+  font: 1.0625rem/1.6 var(--shell-font);
+  color: var(--shell-panel-fg);
+}
+#shell-connect h1 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+.shell-connect-button {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.65rem 1.1rem;
+  border-radius: 6px;
+  background: var(--shell-button-bg);
+  color: var(--shell-button-fg);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* ---- Changes to Sveltia's own screens (M5.9) --------------------------------------------------
+   These hold on to Sveltia's markup, which can change in any release, so tests/e2e/admin-nav.spec.ts
+   checks each one and fails loudly when Sveltia's markup moves (Writer and CMS tab, Admin page).
+   Each selector starts with :root: Sveltia adds its own CSS after this file, so a rule of equal
+   weight would lose to it. */
+
+/* The page buttons (Contents, Assets, Get started, Subscribers) carry their names only as
+   aria-label (Sveltia's page-switcher.svelte). Show the names: ::after repeats the aria-label, so
+   Sveltia's own pages are named in its language. On a laptop the names sit beside the icons, and
+   the search box gives up the room they need; in the phone's bottom bar they sit under the icons. */
+:root [role='radiogroup'][aria-controls='page-container'] [role='radio'][aria-label]::after {
+  content: attr(aria-label);
+  font-size: var(--sui-font-size-default, 14px);
+  white-space: nowrap;
+}
+
+@media (width >= 768px) {
+  :root [role='radiogroup'][aria-controls='page-container'] [role='radio'][aria-label] {
+    width: auto;
+    gap: 6px;
+    padding-inline: 8px 12px;
+  }
+  :root .sui.toolbar:has([role='radiogroup'][aria-controls='page-container']) .buttons {
+    flex: none;
+    width: auto;
+  }
+  /* New and the account menu stay at the right, also on pages without the search box. */
+  :root .sui.toolbar:has([role='radiogroup'][aria-controls='page-container']) .buttons:last-child {
+    margin-inline-start: auto;
+  }
+  :root
+    .sui.toolbar:has([role='radiogroup'][aria-controls='page-container'])
+    .wrapper:has(.search-bar) {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+  }
+  :root .sui.toolbar:has([role='radiogroup'][aria-controls='page-container']) .sui.search-bar {
+    flex: 0 1 560px;
+    width: auto;
+    max-width: none;
+    min-width: 120px;
+    margin-inline: 16px;
+  }
+}
+
+@media (width < 768px) {
+  :root [role='radiogroup'][aria-controls='page-container'] [role='radio'][aria-label] {
+    flex-direction: column;
+    width: auto;
+    min-width: 64px;
+    height: auto;
+    padding-block: 4px;
+    gap: 0;
+  }
+  :root [role='radiogroup'][aria-controls='page-container'] [role='radio'][aria-label]::after {
+    font-size: 11px;
+    line-height: 14px;
+  }
+}
+
+/* The + at the top right opens a menu of what can be made: a post, a page, an author, a tag, or an
+   upload. Name it Create, a word its accessible name already holds (English only: the aria-label it
+   matches is Sveltia's English one; in another language it stays a plain +). */
+:root button[aria-haspopup='menu'][aria-label='Create Entry or Assets'] {
+  width: auto;
+  gap: 4px;
+  padding-inline: 8px 12px;
+}
+:root button[aria-haspopup='menu'][aria-label='Create Entry or Assets']::after {
+  content: 'Create';
+  font-size: var(--sui-font-size-default, 14px);
+}
+
+/* The collection's New button names what it makes, New Post and so on: nav.ts sets data-shell-label
+   and a matching aria-label, and this draws the name in place of Sveltia's own text. */
+:root button[data-shell-label] > .label {
+  display: none;
+}
+:root button[data-shell-label]::after {
+  content: attr(data-shell-label);
+}
+
+/* The entry list's Show Assets switch, beside the list and grid buttons, opens a pane of the files
+   in the collection's media folder: for posts, the images beside each post, which the Assets page
+   already lists. It confused more than it helped, so it is hidden with the line before it. */
+:root
+  .sui.toolbar:has([role='radiogroup'][aria-controls='entry-list'])
+  [role='separator'][aria-orientation='vertical'],
+:root
+  .sui.toolbar:has([role='radiogroup'][aria-controls='entry-list'])
+  [role='separator'][aria-orientation='vertical']
+  + button {
+  display: none;
+}
+
+/* Sveltia's Settings dialog (the account menu): AI keys serve only machine translation, for sites in
+   several languages, and stock photo keys need services the admin policy blocks, so both panels are
+   hidden. Their tabs name their panels in aria-controls (Sveltia's settings-dialog.svelte). */
+:root [role='tab'][aria-controls='prefs-tab-ai'],
+:root [role='tab'][aria-controls='prefs-tab-media'] {
+  display: none;
+}
+
+/* A post's ID is set once by the editor and means nothing to a writer, so its read-only box is
+   hidden. Sveltia documents data-key-path and data-field-type for styling fields
+   (sveltiacms.app/en/docs/customization#styling-fields). */
+:root [data-field-type='uuid'][data-key-path='id'] {
+  display: none;
+}
+
+/* Sveltia's grid of entries pins each card's checkbox to the top-left corner over the cover image.
+   A post with no cover has nothing under it, so its title slid beneath the checkbox. Start the
+   title past the checkbox on those cards only (Sveltia 0.262; its own fix may come later). */
+:root .grid-view .grid-row:not(:has(.image img)) .title .label {
+  margin-inline-start: 44px;
+}
+
+/* A writing-focused post form (CP-0018 A4): post-form.ts sets data-shell-writing while the post's
+   settings are folded away, and adds the Post settings button after the body. Only top-level fields
+   are hidden (no dot in the key path), never one showing an error, so a refused save shows why. */
+:root[data-shell-writing]
+  section.field[data-key-path]:not([data-key-path*='.']):not([data-key-path='title']):not(
+    [data-key-path='subtitle']
+  ):not([data-key-path='body']):not(:has([aria-invalid='true'])) {
+  display: none;
+}
+:root button.shell-post-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  width: 100%;
+  margin: 0;
+  padding: 12px 16px;
+  border: 0;
+  border-block: 1px solid var(--sui-primary-border-color, #b4b9be);
+  background: var(--sui-secondary-background-color, #eef0f1);
+  color: var(--sui-primary-foreground-color, #2b2d30);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+:root button.shell-post-settings::before {
+  /* The arrow is drawn, not read: empty alternative text keeps it out of the button's name. */
+  content: '▸' / '';
+}
+:root button.shell-post-settings[aria-expanded='true']::before {
+  content: '▾' / '';
+}
+:root button.shell-post-settings .detail {
+  font-weight: 400;
+  color: var(--sui-secondary-foreground-color, #4d5156);
+}
+:root button.shell-post-settings:focus-visible {
+  outline: 2px solid var(--sui-focus-ring-color, #0062cc);
+  outline-offset: -2px;
+}

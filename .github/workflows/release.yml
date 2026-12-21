@@ -1,0 +1,97 @@
+# Upstream release (Tooling and release tab, Workflows; §6.1, §16.4), on a pushed v* tag:
+# 1. every check, 2. the template against the packed packages, 3. publish those same tarballs
+# with npm trusted publishing (provenance, no stored token), 4. the GitHub release from
+# CHANGELOG.md, 5. point template/ at the new version, so the Deploy button copies a template
+# whose packages exist. A pre-release tag such as v1.0.0-rc.1 publishes under npm's next tag, makes
+# a GitHub pre-release, and moves template/ only while it has no stable release (release.mjs).
+# Actions are pinned to full commit SHAs.
+#
+# npm trusted publishing needs npm 11.5.1 or later (Node 24.22's npm is 11.19) and a trusted
+# publisher set on each package at npmjs.com: this repository and release.yml
+# (https://docs.npmjs.com/trusted-publishers). Provenance needs a public repository.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Check, publish and release
+    # Only the public repository publishes: provenance needs it, and a v* tag that reaches the
+    # private one must not try.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write # the GitHub release, and the template's commit on main
+      id-token: write # npm trusted publishing
+    env:
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - name: The tag matches the four packages' version
+        run: node scripts/release.mjs check "${VERSION#v}"
+      - name: Release notes from CHANGELOG.md
+        run: node scripts/release.mjs notes "${VERSION#v}" > "$RUNNER_TEMP/notes.md"
+      - run: pnpm install --frozen-lockfile
+      - name: Chromium for the end-to-end tests
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm run check
+      - name: Lighthouse CI on the kitchen-sink (§10.4)
+        run: pnpm --filter kitchen-sink exec shinuchi check --only lighthouse
+      - name: Licence scan (G5, D26)
+        run: pnpm run licence-scan
+      - name: T-CMS-1 against the GitHub test repository (tcms-nightly.yml)
+        env:
+          TCMS_TOKEN: ${{ secrets.TCMS_TOKEN }}
+          TCMS_REPO: ${{ vars.TCMS_REPO }}
+        run: |
+          [ -n "$TCMS_TOKEN" ] && [ -n "$TCMS_REPO" ] || { echo "::error::TCMS_TOKEN and TCMS_REPO are needed to release"; exit 1; }
+          pnpm exec playwright test --grep @github --workers 1
+      - name: The template against the packed packages (§6.1)
+        run: node scripts/template-check.mjs --packs "$RUNNER_TEMP/packs"
+      - name: Publish the tested tarballs and GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs publish "${VERSION#v}" "$RUNNER_TEMP/packs" "$RUNNER_TEMP/notes.md"
+      - name: Point template/ at the new version, on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          git checkout -B main origin/main
+          # Only the template that passed above may be pinned: if main's template, or the helper
+          # that pins it, changed after the tag, hold the pin until a release tests that template.
+          if ! git diff --quiet "$GITHUB_SHA" HEAD -- template scripts/release.mjs; then
+            echo "::warning::template/ changed on main after $VERSION was tagged, so it stays on its current version. The next release, which tests it, pins it."
+            exit 0
+          fi
+          # The registry can take a minute to serve a version it has just accepted.
+          for attempt in 1 2 3 4 5; do
+            node scripts/release.mjs pin-template "${VERSION#v}" && break
+            [ "$attempt" = 5 ] && exit 1
+            sleep 30
+          done
+          if git diff --quiet -- template; then exit 0; fi # a pre-release after a stable one
+          git add template/package.json template/pnpm-lock.yaml
+          git commit -s -m "chore(template): depend on @shinuchi/* ${VERSION#v} (§6.1)"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" main

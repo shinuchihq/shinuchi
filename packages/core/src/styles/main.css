@@ -1,0 +1,16 @@
+/*
+ * @shinuchi/core: the Tailwind entry, then core's own CSS (Theme and visuals tab). Core's rules sit
+ * in cascade layers, so theme styles, module styles and custom.css (loaded after, unlayered) win.
+ * Automatic source detection is off: Tailwind scans core's components and routes only, so words in
+ * posts never become CSS.
+ */
+@import 'tailwindcss' source(none);
+@source '../components';
+@source '../routes';
+
+@import './base.css' layer(base);
+@import './pages.css' layer(components);
+@import './prose.css' layer(components);
+@import './code.css' layer(components);
+@import './math.css' layer(components);
+@import './print.css' layer(components);

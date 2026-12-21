@@ -1,0 +1,24 @@
+---
+// TagList (Interfaces tab, Overridable components; Theme and visuals tab, Post page): tags as small
+// labels, each linking to its tag page, named by its entry's title when it has one, or else by the
+// slug with spaces for hyphens.
+import type { TagRef } from '@shinuchi/core';
+import { tagName } from '@shinuchi/core/internal';
+
+interface Props {
+  tags: TagRef[];
+  class?: string;
+}
+
+const { tags, class: className } = Astro.props;
+---
+
+{tags.length > 0 && (
+  <ul class:list={['shell-tags', className]} aria-label="Tags">
+    {tags.map((tag) => (
+      <li>
+        <a href={tag.url}>{tag.title ?? tagName(tag.slug)}</a>
+      </li>
+    ))}
+  </ul>
+)}

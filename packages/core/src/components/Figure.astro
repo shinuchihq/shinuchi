@@ -1,0 +1,21 @@
+---
+// Figure (Interfaces tab, Overridable components). Every <img> has width, height, alt and
+// decoding="async"; a post's cover is eager with fetchpriority="high", every other image lazy.
+import type { ImageRef } from '@shinuchi/core';
+import { imgTag } from '@shinuchi/core/internal';
+
+interface Props {
+  image: ImageRef;
+  caption?: string;
+  eager: boolean;
+  sizes: string;
+  class?: string;
+}
+
+const { image, caption, eager, sizes, class: className } = Astro.props;
+---
+
+<figure class:list={['shell-figure', className]}>
+  <Fragment set:html={imgTag(image, sizes, eager)} />
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

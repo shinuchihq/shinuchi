@@ -1,0 +1,10 @@
+{
+  "name": "Ada Writer",
+  "bio": "Writes the kitchen-sink posts.",
+  "links": [
+    {
+      "label": "Website",
+      "url": "https://example.com"
+    }
+  ]
+}

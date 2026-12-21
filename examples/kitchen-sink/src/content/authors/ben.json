@@ -1,0 +1,10 @@
+{
+  "name": "Ben Reader",
+  "bio": "Co-writes one kitchen-sink post, so bylines with two authors get tested.",
+  "links": [
+    {
+      "label": "Website",
+      "url": "https://example.com/ben"
+    }
+  ]
+}

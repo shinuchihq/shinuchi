@@ -1,0 +1,118 @@
+---
+// /<slug>/ (Build tab, Pages): a live post (public or unlisted) or a live page; posts and pages share
+// one namespace (§8.1). Under astro dev, drafts and scheduled posts get pages too, with a banner;
+// astro build never builds them.
+import Layout from '../components/Layout.astro';
+import ProseBody from '../components/ProseBody.astro';
+import Figure from 'virtual:shell/components/Figure';
+import PostHeader from 'virtual:shell/components/PostHeader';
+import PostFooter from 'virtual:shell/components/PostFooter';
+import {
+  formatDate,
+  getAuthors,
+  getPages,
+  getPosts,
+  publicPostIndex,
+  pageTitle,
+  postJsonLd,
+  settings,
+  siteImage,
+  sizesFor,
+  socialImage,
+  toSummary,
+  type PageView,
+  type PostView,
+} from '@shinuchi/core/internal';
+
+export async function getStaticPaths() {
+  const dev = import.meta.env.DEV;
+  const posts = (await getPosts()).filter((post) => post.live || dev);
+  const pages = (await getPages()).filter((page) => page.live || dev);
+  return [
+    ...posts.map((post) => ({ params: { slug: post.shell.slug }, props: { post, page: null } })),
+    ...pages.map((page) => ({ params: { slug: page.shell.slug }, props: { post: null, page } })),
+  ];
+}
+
+interface Props {
+  post: PostView | null;
+  page: PageView | null;
+}
+
+const { post, page } = Astro.props;
+const { design } = settings;
+const authors = await getAuthors();
+
+const summary = post ? await toSummary(post, authors) : null;
+const around = post ? (await publicPostIndex()).neighbours(post.id) : null;
+const previous = around?.previous ? await toSummary(around.previous, authors) : undefined;
+const next = around?.next ? await toSummary(around.next, authors) : undefined;
+const image = post ? await socialImage(post) : siteImage();
+const width = post ? design.postWidth : page?.front.layout === 'wide' ? 'wide' : 'narrow';
+const sizes = sizesFor(width);
+const banner = post?.front.draft
+  ? 'Draft: not public'
+  : post?.scheduled
+    ? `Scheduled for ${formatDate(post.shell.date)}`
+    : page?.front.draft
+      ? 'Draft: not public'
+      : null;
+
+const head = post
+  ? {
+      title: pageTitle(post.front.title),
+      description: post.shell.description,
+      canonical: post.front.canonical ?? post.url,
+      image,
+      type: 'article' as const,
+      noindex: post.front.visibility === 'unlisted' || !post.live,
+      publishedTime: post.shell.date,
+      ...(post.shell.updated ? { modifiedTime: post.shell.updated } : {}),
+      jsonLd: [postJsonLd(post, image, authors)],
+      tags: post.front.tags,
+    }
+  : {
+      title: pageTitle(page?.front.title ?? ''),
+      description: page?.shell.description ?? '',
+      canonical: page?.url ?? '',
+      image,
+      type: 'website' as const,
+      noindex: page?.live === false,
+      jsonLd: [],
+    };
+---
+
+<Layout
+  head={head}
+  bare={page?.front.layout === 'bare'}
+  hasMath={(post ?? page)?.shell.hasMath ?? false}
+>
+  <article class={width === 'wide' ? 'shell-wide' : 'shell-column'}>
+    {banner && <p class="shell-banner">{banner}</p>}
+    {post && summary && (
+      <>
+        <PostHeader post={summary} />
+        {summary.cover && (
+          <Figure class="shell-post-cover" image={summary.cover} eager={true} sizes={sizes} />
+        )}
+        <div class="shell-post-body">
+          <ProseBody html={post.html} folder={post.shell.folder} sizes={sizes} />
+        </div>
+        <PostFooter
+          post={summary}
+          {...(previous ? { previous } : {})}
+          {...(next ? { next } : {})}
+          showSubscribe={settings.newsletter.enabled && post.front.visibility === 'public'}
+        />
+      </>
+    )}
+    {page && (
+      <>
+        <h1 class="shell-page-title">{page.front.title}</h1>
+        <div class="shell-page-body">
+          <ProseBody html={page.html} folder={null} sizes={sizes} />
+        </div>
+      </>
+    )}
+  </article>
+</Layout>

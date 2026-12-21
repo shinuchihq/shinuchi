@@ -1,0 +1,34 @@
+{
+  "name": "shinuchi-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.17.0",
+  "scripts": {
+    "check": "tsc -b && pnpm run check:astro && eslint . && prettier --check . && vitest run && pnpm run check:layouts && pnpm run build:example && pnpm --filter kitchen-sink exec shinuchi check --only links,feed,headers-csp,platform-limits,draft-privacy,email,contrast,url-guard,accessibility,page-weight && pnpm run check:docs-site && pnpm run test:e2e",
+    "check:astro": "pnpm --filter @shinuchi/core exec astro check --tsconfig tsconfig.astro.json && pnpm --filter kitchen-sink exec astro check",
+    "build": "tsc -b",
+    "build:example": "pnpm --filter kitchen-sink build",
+    "check:layouts": "node scripts/check-layouts.mjs",
+    "check:docs-site": "pnpm --filter shinuchi-dev build && pnpm --filter shinuchi-dev exec shinuchi check --only links,feed,headers-csp,platform-limits,draft-privacy,contrast",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "licence-scan": "node scripts/licence-scan.mjs",
+    "dco-check": "node scripts/dco-check.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.2",
+    "eslint": "10.15.0",
+    "eslint-plugin-astro": "3.2.1",
+    "prettier": "3.10.1",
+    "prettier-plugin-astro": "1.1.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.73.0",
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
+  }
+}

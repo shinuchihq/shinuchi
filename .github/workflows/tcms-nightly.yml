@@ -1,0 +1,45 @@
+# T-CMS-1's nightly layer (§17.2; Tooling and release tab, Tests and Workflows): Sveltia's GitHub
+# backend saves the dialect fixture and custom.css to a dedicated test repository, and the tests
+# read the committed files back through GitHub's API. release.yml runs the same tests before it
+# publishes. It needs the repository variable TCMS_REPO (owner/name) and the secret TCMS_TOKEN, a
+# fine-grained token for that repository alone with read and write access to its contents; without
+# the variable, the job is skipped. Actions are pinned to full commit SHAs.
+name: T-CMS-1 nightly
+
+on:
+  schedule:
+    - cron: '17 21 * * *' # 02:47 in India
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tcms
+  cancel-in-progress: false
+
+jobs:
+  github:
+    name: The editor saves to GitHub unchanged
+    if: vars.TCMS_REPO != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm run build && pnpm run build:example
+      - name: Save to the test repository and read it back
+        env:
+          TCMS_TOKEN: ${{ secrets.TCMS_TOKEN }}
+          TCMS_REPO: ${{ vars.TCMS_REPO }}
+        run: |
+          [ -n "$TCMS_TOKEN" ] || { echo "::error::TCMS_TOKEN is not set"; exit 1; }
+          pnpm exec playwright test --grep @github --workers 1

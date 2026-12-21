@@ -1,0 +1,14 @@
+# The Worker's secrets. The Deploy to Cloudflare button asks for the one below, which
+# package.json describes under cloudflare.bindings. In production, secrets live in the Cloudflare
+# dashboard (Workers → this Worker → Settings → Variables and Secrets), never in this repository.
+# For wrangler dev, copy this file to .dev.vars, which is git-ignored, and fill it in.
+ADMIN_LOGINS=
+
+# Optional. The editor's Connect GitHub and Get started pages set up sign-in, email and scheduling
+# without these; a secret set here wins over what they keep.
+# GITHUB_CLIENT_ID=          a GitHub App made by hand, as for an organisation's repository
+# GITHUB_CLIENT_SECRET=
+# RESEND_API_KEY=            or KIT_API_KEY=
+# PROVIDER_WEBHOOK_SECRET=   with a Resend webhook made by hand
+# DEPLOY_HOOK_URL=           a Workers Builds deploy hook, in place of the app's rebuild commit
+# TOKEN_SECRET=              the Worker makes one on first use

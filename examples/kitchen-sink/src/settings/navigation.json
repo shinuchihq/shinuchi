@@ -1,0 +1,30 @@
+{
+  "header": [
+    {
+      "label": "Archive",
+      "url": "/archive/"
+    },
+    {
+      "label": "About",
+      "url": "/about/"
+    },
+    {
+      "label": "Subscribe",
+      "url": "/subscribe/"
+    }
+  ],
+  "footer": [
+    {
+      "label": "Colophon",
+      "url": "/colophon/"
+    },
+    {
+      "label": "Privacy",
+      "url": "/privacy/"
+    },
+    {
+      "label": "RSS",
+      "url": "/feed.xml"
+    }
+  ]
+}

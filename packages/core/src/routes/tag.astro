@@ -1,0 +1,80 @@
+---
+// /tags/<tag>/ (Build tab, Pages): the tag's live public posts. A tag with an entry in
+// src/content/tags/ (CP-0009) is headed by a Tag label and its title, shows its cover and
+// description, and lists its posts in its order, oldest first for a series read in order; without
+// one, h1 Posts tagged <tag>, the slug with spaces, and the newest first. A line under the heading
+// gives the count, and the order when it is oldest first.
+import Layout from '../components/Layout.astro';
+import PostList from './PostList.astro';
+import {
+  getAuthors,
+  getTags,
+  imgTag,
+  inlineMarkdown,
+  mediaImage,
+  publicPostIndex,
+  simpleHead,
+  SIZES,
+  tagName,
+  toSummary,
+  type PostView,
+  type TagView,
+} from '@shinuchi/core/internal';
+
+export async function getStaticPaths() {
+  const posts = await publicPostIndex();
+  const tags = await getTags();
+  return posts.tags().map(({ slug, posts }) => ({
+    params: { tag: slug },
+    props: {
+      tag: slug,
+      entry: tags.get(slug) ?? null,
+      posts,
+    },
+  }));
+}
+
+interface Props {
+  tag: string;
+  entry: TagView | null;
+  posts: PostView[];
+}
+
+const { tag, entry, posts } = Astro.props;
+const authors = await getAuthors();
+const ordered = entry?.data.order === 'oldest' ? [...posts].reverse() : posts;
+const summaries = await Promise.all(ordered.map((p) => toSummary(p, authors)));
+const title = entry?.data.title ?? `Posts tagged ${tagName(tag)}`;
+const oldestFirst = entry?.data.order === 'oldest' && posts.length > 1;
+const description = entry?.data.description;
+const cover =
+  entry?.data.cover === undefined ? null : mediaImage(entry.data.cover, entry.data.coverAlt ?? '');
+const head = simpleHead(title, `/tags/${tag}/`);
+if (description !== undefined) {
+  // The meta description is plain text: links keep their words, and emphasis marks go.
+  head.description = description
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\*\*|(^|\W)[*_]|[*_](?=\W|$)/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+const note = (text: string) =>
+  text
+    .split(/\n{2,}/)
+    .map((paragraph) => `<p>${inlineMarkdown(paragraph.trim())}</p>`)
+    .join('');
+---
+
+<Layout head={head}>
+  <div class="shell-column">
+    {entry && <p class="shell-page-kicker">Tag</p>}
+    <h1 class="shell-page-title">{title}</h1>
+    {cover && <Fragment set:html={imgTag(cover, SIZES.narrow, true)} />}
+    {description && <div class="shell-tag-description" set:html={note(description)} />}
+    <p class="shell-tag-meta">
+      {posts.length} {posts.length === 1 ? 'post' : 'posts'}
+      {oldestFirst ? ', oldest first' : ''}
+    </p>
+    <PostList posts={summaries} />
+  </div>
+</Layout>

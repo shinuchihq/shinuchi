@@ -1,0 +1,20 @@
+packages:
+  - 'packages/*'
+  - 'examples/*'
+
+# The same supply-chain settings as the template's copy (Tooling and release tab, §5, §15.1).
+minimumReleaseAge: 10080 # minutes: a new release waits 7 days before install
+minimumReleaseAgeExclude:
+  - '@shinuchi/*' # the project's own releases, published with provenance
+blockExoticSubdeps: true # no git or tarball URLs deep in the tree
+saveExact: true # every dependency is an exact version
+allowBuilds: # only these may run install scripts
+  sharp: true
+  esbuild: true
+  workerd: true
+overrides:
+  katex: 0.19.1 # rehype-katex 7.0 asks for 0.16 (§5)
+  # @astrojs/check's language server takes @emnapi/runtime as a peer that also admits 2.0 betas; a
+  # fresh install picked 2.0.0-beta.2, which doesn't match its @emnapi/core and breaks astro check
+  # (found by the template check, 14 Nov 2026). Drop this once a release pins the two together.
+  '@emnapi/runtime': 1.11.3

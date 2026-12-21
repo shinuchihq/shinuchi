@@ -1,0 +1,53 @@
+---
+// AuthorCard (Interfaces tab, Overridable components): the top of an author's page, so the name is
+// the page's h1. CP-0011: the banner across the column, the round photo overlapping its lower edge,
+// then the name, the bio and the links. A picture that is shown but was never uploaded is drawn from
+// the theme's colours: the author's initials on the accent, and a band of the accent mixed into the
+// background. Either can be switched off; with both off the header is the name, the bio and the links.
+// Both pictures are decorative here, since the name follows them.
+import type { AuthorRef } from '@shinuchi/core';
+import { imgTag, initialsOf, settings, SIZES } from '@shinuchi/core/internal';
+
+interface Props {
+  author: AuthorRef;
+  class?: string;
+}
+
+const { author, class: className } = Astro.props;
+const showBanner = author.showBanner !== false;
+const showPhoto = author.showPhoto !== false;
+---
+
+<header class:list={['shell-author', className]}>
+  {showBanner &&
+    (author.banner ? (
+      <div class="shell-author-banner">
+        <Fragment set:html={imgTag(author.banner, SIZES.narrow, true)} />
+      </div>
+    ) : (
+      <div class="shell-author-banner shell-author-banner-default" aria-hidden="true" />
+    ))}
+  {showPhoto &&
+    (author.avatar ? (
+      <div class="shell-author-photo">
+        <Fragment set:html={imgTag(author.avatar, '112px', true)} />
+      </div>
+    ) : (
+      <div class="shell-author-photo shell-author-initials" aria-hidden="true">
+        {initialsOf(author.name, settings.site.language)}
+      </div>
+    ))}
+  <div class="shell-author-text">
+    <h1 class="shell-page-title">{author.name}</h1>
+    {author.bio && <p class="shell-author-bio">{author.bio}</p>}
+    {author.links.length > 0 && (
+      <ul class="shell-author-links">
+        {author.links.map((link) => (
+          <li>
+            <a href={link.url}>{link.label}</a>
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+</header>

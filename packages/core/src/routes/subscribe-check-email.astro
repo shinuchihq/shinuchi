@@ -1,0 +1,19 @@
+---
+// /subscribe/check-email/ (Build tab, Pages). The wording never says whether the address was already
+// on the list (§12.4). With Kit the link is Kit's own, so the page doesn't promise how long it works
+// (CP-0018 B3).
+import Result from './Result.astro';
+import { settings } from '@shinuchi/core/internal';
+
+const lasts = settings.newsletter.provider === 'kit' ? '' : ' The link works for 7 days.';
+---
+
+<Result title="Check your email" path="/subscribe/check-email/" tone="sent">
+  <p>
+    If this address isn’t subscribed yet, we’ve sent it a link to confirm.{lasts} If nothing
+    arrives, look in your spam folder.
+  </p>
+  <p>
+    <a href="/">Back to the home page</a>
+  </p>
+</Result>

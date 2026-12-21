@@ -1,0 +1,33 @@
+---
+// PostHeader (Interfaces tab, Overridable components): a label naming the post's first tag, the
+// title as h1, the subtitle and the byline (Theme and visuals tab, Post page).
+import type { PostSummary } from '@shinuchi/core';
+import Byline from 'virtual:shell/components/Byline';
+import { settings, tagName } from '@shinuchi/core/internal';
+
+interface Props {
+  post: PostSummary;
+  class?: string;
+}
+
+const { post, class: className } = Astro.props;
+const lead = post.tags[0];
+---
+
+<header class:list={['shell-post-header', className]}>
+  {lead && (
+    <p class="shell-post-kicker">
+      <a href={lead.url}>{lead.title ?? tagName(lead.slug)}</a>
+    </p>
+  )}
+  <h1 class="shell-post-title">{post.title}</h1>
+  {post.subtitle && <p class="shell-post-subtitle">{post.subtitle}</p>}
+  <Byline
+    authors={post.authors}
+    date={post.date}
+    {...(post.updated ? { updated: post.updated } : {})}
+    readingMinutes={post.readingMinutes}
+    timezone={settings.site.timezone}
+    language={settings.site.language}
+  />
+</header>

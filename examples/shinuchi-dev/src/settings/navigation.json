@@ -1,0 +1,13 @@
+{
+  "header": [
+    { "label": "Set up", "url": "/setup/" },
+    { "label": "Writing", "url": "/writer/" },
+    { "label": "Substack", "url": "/substack/" },
+    { "label": "Code", "url": "/forker/" },
+    { "label": "Upgrading", "url": "/upgrading/" }
+  ],
+  "footer": [
+    { "label": "Privacy", "url": "/privacy/" },
+    { "label": "GitHub", "url": "https://github.com/shinuchihq/shinuchi" }
+  ]
+}

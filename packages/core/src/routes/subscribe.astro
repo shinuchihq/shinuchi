@@ -1,0 +1,48 @@
+---
+// /subscribe/ (Build tab, Pages): the writer's subscribe heading as the h1 (CP-0010), by default
+// Subscribe to {site}; their text under it, or else the site's tagline; the frequency line,
+// SubscribeForm (variant page) and a link to /privacy/. With the newsletter off, h1 Subscribe and a
+// pointer to the feed instead.
+import Layout from '../components/Layout.astro';
+import SubscribeForm from 'virtual:shell/components/SubscribeForm';
+import {
+  consentNoticeHtml,
+  frequencyLine,
+  livePublicPosts,
+  settings,
+  simpleHead,
+  subscribeWords,
+} from '@shinuchi/core/internal';
+
+const on = settings.newsletter.enabled;
+const line = frequencyLine(await livePublicPosts());
+const words = subscribeWords();
+---
+
+<Layout head={simpleHead('Subscribe', '/subscribe/')}>
+  <div class="shell-column">
+    <h1 class="shell-page-title">{on ? words.heading : 'Subscribe'}</h1>
+    {on && words.textHtml !== '' && <p class="shell-subscribe-lead" set:html={words.textHtml} />}
+    {(!on || words.textHtml === '') && settings.site.tagline && (
+      <p class="shell-subscribe-lead">{settings.site.tagline}</p>
+    )}
+    {on ? (
+      <>
+        <p>{line}</p>
+        <SubscribeForm
+          source="/subscribe/"
+          variant="page"
+          consentNoticeHtml={consentNoticeHtml()}
+          enabled={true}
+        />
+        <p>
+          <a href="/privacy/">How your address is handled</a>
+        </p>
+      </>
+    ) : (
+      <p>
+        This site doesn’t send email yet. You can follow it by <a href="/feed.xml">RSS</a>.
+      </p>
+    )}
+  </div>
+</Layout>

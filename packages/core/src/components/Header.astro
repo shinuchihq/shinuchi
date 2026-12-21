@@ -1,0 +1,43 @@
+---
+// Header (Interfaces tab, Overridable components; Theme and visuals tab, Layouts).
+import type { ImageRef, NavItem } from '@shinuchi/core';
+
+interface Props {
+  siteTitle: string;
+  tagline?: string;
+  logo?: ImageRef;
+  nav: NavItem[];
+  class?: string;
+}
+
+const { siteTitle, logo, nav, class: className } = Astro.props;
+---
+
+<header class:list={['shell-header', className]}>
+  <div class="shell-wide shell-header-inner">
+    <a class="shell-site-title" href="/">
+      {logo && (
+        <img
+          src={logo.src}
+          width={logo.width || undefined}
+          height={logo.height || undefined}
+          alt={siteTitle}
+        />
+      )}
+      {!logo && siteTitle}
+    </a>
+    {nav.length > 0 && (
+      <nav aria-label="Main">
+        <ul class="shell-nav">
+          {nav.map((item) => (
+            <li>
+              <a href={item.url} aria-current={item.current ? 'page' : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
+  </div>
+</header>

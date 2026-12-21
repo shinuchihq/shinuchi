@@ -1,0 +1,82 @@
+/*
+ * Print (Theme and visuals tab, Layouts): the header links, the footer, the post footer (tags, the
+ * subscribe box, previous and next), subscribe forms and footnote back arrows are hidden, since paper
+ * can't follow them; links print in the text colour with their address after them, except a bare
+ * address, which is its own text; colours fall back to black on white. Nothing scrolls on paper, so
+ * code wraps and a long formula breaks between its terms, and figures, callouts, cards, code and
+ * table rows stay whole on one page.
+ */
+@media print {
+  .shell-nav,
+  .shell-footer,
+  .shell-post-footer,
+  .shell-subscribe,
+  .shell-skip,
+  .shell-prose [data-footnote-backref] {
+    display: none;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  .shell-prose a {
+    color: inherit;
+  }
+
+  .shell-prose a[href^='http']:not(.shell-bare-link, .shell-embed)::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.875em;
+    overflow-wrap: anywhere;
+  }
+
+  /* A video card prints its address as a line at its foot, in place of the play mark. */
+  .shell-prose .shell-embed::after,
+  .shell-prose .shell-embed:has(> img)::after {
+    content: attr(href);
+    position: static;
+    aspect-ratio: auto;
+    background: none;
+    font-size: 0.875em;
+    overflow-wrap: anywhere;
+  }
+
+  pre.astro-code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background-image: none;
+  }
+
+  .shell-table,
+  .katex-display {
+    overflow: visible;
+    background-image: none;
+  }
+
+  .katex-display .katex-html {
+    white-space: normal;
+  }
+
+  .shell-prose :is(figure, pre, blockquote, details, .shell-callout, .shell-embed, .katex-display),
+  .shell-table tr,
+  .shell-post-cover {
+    break-inside: avoid;
+  }
+
+  .shell-prose :is(h2, h3, h4) {
+    break-after: avoid;
+  }
+
+  /* A closed details box prints its contents, where the browser allows it. */
+  .shell-prose details::details-content {
+    content-visibility: visible;
+  }
+
+  /* The marks and ticks are backgrounds, which browsers leave out of print unless asked. */
+  .shell-callout-title::before,
+  .shell-prose .task-list-item input[type='checkbox'],
+  .shell-prose .task-list-item input[type='checkbox']::before {
+    print-color-adjust: exact;
+  }
+}

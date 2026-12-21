@@ -1,0 +1,17 @@
+{
+  "title": "Kitchen sink",
+  "tagline": "Every Shinuchi feature, switched on",
+  "url": "https://shinuchi-kitchen-sink.gk01.workers.dev",
+  "language": "en",
+  "timezone": "Asia/Kolkata",
+  "author": "ada",
+  "footerNote": "Built with Shinuchi. Words are *examples*, not advice.",
+  "contactEmail": "hello@example.com",
+  "postalAddress": "1 Example Street\nExample City 00000",
+  "social": [
+    {
+      "label": "Mastodon",
+      "url": "https://example.com/@ada"
+    }
+  ]
+}

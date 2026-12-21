@@ -1,0 +1,32 @@
+---
+// The post list of a tag or author page (Build tab, Pages): the first 50 posts as PostCard, the rest
+// as a compact list of title and date, which keeps the page inside its 30 KB budget without new URLs.
+// Internal, not an overridable component.
+import type { PostSummary } from '@shinuchi/core';
+import PostCard from 'virtual:shell/components/PostCard';
+import { formatDate, isoSeconds } from '@shinuchi/core/internal';
+
+interface Props {
+  posts: PostSummary[];
+  /** 3 under a section heading, as on author pages; 2 when the page's title heads the list. */
+  headingLevel?: 2 | 3;
+}
+
+const { posts, headingLevel = 2 } = Astro.props;
+---
+
+<div class="shell-list shell-list-list">
+  {posts.slice(0, 50).map((post) => (
+    <PostCard post={post} layout="list" headingLevel={headingLevel} eager={false} />
+  ))}
+</div>
+{posts.length > 50 && (
+  <ul class="shell-archive-list shell-more-posts" aria-label="Older posts">
+    {posts.slice(50).map((post) => (
+      <li>
+        <time datetime={isoSeconds(post.date)}>{formatDate(post.date)}</time>
+        <a href={post.url}>{post.title}</a>
+      </li>
+    ))}
+  </ul>
+)}

@@ -1,0 +1,12 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "..",
+    "outDir": "../../../node_modules/.cache/tsc/providers-test",
+    "types": []
+  },
+  "include": ["**/*.ts", "../../worker/worker-runtime.d.ts"],
+  "references": [{ "path": ".." }]
+}

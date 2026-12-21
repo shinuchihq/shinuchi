@@ -1,0 +1,5 @@
+/* The kitchen-sink's custom.css (§6.2): loaded after core's CSS, so this rule wins. */
+.shell-prose details {
+  border-inline-start: 2px solid var(--shell-color-border);
+  padding-inline-start: var(--shell-space-4);
+}

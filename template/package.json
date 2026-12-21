@@ -1,0 +1,32 @@
+{
+  "name": "my-site",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.17.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "dev:worker": "astro build && wrangler d1 migrations apply DB --local && wrangler dev",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy && node scripts/ping.mjs",
+    "check": "astro check && astro build && shinuchi check"
+  },
+  "dependencies": {
+    "@shinuchi/core": "0.0.0",
+    "@shinuchi/worker": "0.0.0",
+    "@shinuchi/providers": "0.0.0",
+    "astro": "7.4.7"
+  },
+  "devDependencies": {
+    "@shinuchi/cli": "0.0.0",
+    "wrangler": "4.158.0",
+    "@astrojs/check": "0.9.12",
+    "typescript": "6.0.3"
+  },
+  "cloudflare": {
+    "bindings": {
+      "ADMIN_LOGINS": {
+        "description": "Your GitHub username, such as `octocat`. Your editor's Connect GitHub accepts a GitHub App made by this account only, and only the accounts listed here can use the subscriber tools; separate several with commas."
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+// Used only to generate the runtime types (wrangler types). Sites have their own wrangler.jsonc (§13.2).
+{
+  "name": "shinuchi-worker-types",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+}

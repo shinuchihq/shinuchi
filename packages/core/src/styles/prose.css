@@ -1,0 +1,397 @@
+/*
+ * The body of posts and pages (Theme and visuals tab, Type and spacing scales: prose rhythm). Spacing
+ * is in em, so it follows the text size. Rules are the border colour mixed 55% into the background,
+ * as on the home page's posts (M5.7); panels are the surface colour.
+ */
+
+.shell-prose > :first-child {
+  margin-top: 0;
+}
+
+.shell-prose p,
+.shell-prose ul,
+.shell-prose ol,
+.shell-prose dl {
+  margin: 0 0 1em;
+}
+
+.shell-prose ul {
+  list-style: disc;
+  padding-left: 1.5em;
+}
+
+.shell-prose ol {
+  list-style: decimal;
+  padding-left: 1.5em;
+}
+
+.shell-prose li + li,
+.shell-prose li > ul,
+.shell-prose li > ol {
+  margin-top: 0.25em;
+}
+
+.shell-prose li > ul,
+.shell-prose li > ol {
+  margin-bottom: 0;
+}
+
+/* Headings step down from the post's title (step 4), so the title leads and a page with several
+   headings stays calm. */
+.shell-prose h2 {
+  margin: 2em 0 0.6em;
+  font-size: var(--shell-step-2);
+  line-height: 1.25;
+}
+
+.shell-prose h3 {
+  margin: 1.6em 0 0.5em;
+  font-size: var(--shell-step-1);
+  line-height: 1.3;
+}
+
+.shell-prose h4 {
+  margin: 1.4em 0 0.4em;
+  font-size: var(--shell-step-0);
+  line-height: 1.4;
+}
+
+.shell-prose blockquote {
+  margin: 1.5em 0;
+  padding-left: 1em;
+  border-left: 3px solid var(--shell-color-border);
+}
+
+.shell-prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.shell-prose hr {
+  width: 30%;
+  margin: 2.5em auto;
+  border: 0;
+  border-top: 1px solid var(--shell-color-border);
+}
+
+.shell-prose figure,
+.shell-figure {
+  margin: 2em 0;
+}
+
+.shell-figure img {
+  display: block;
+  border-radius: var(--shell-radius);
+}
+
+.shell-figure figcaption,
+.shell-prose figcaption {
+  margin-top: var(--shell-space-2);
+  color: var(--shell-color-muted);
+  font-size: var(--shell-step--1);
+  line-height: 1.5;
+}
+
+/* A box that scrolls sideways (a table here, code and formulas in their own files) shows a soft
+   shadow at the edge that has more to see. The covers scroll with the content and hide each shadow
+   at its end, so nothing shows when everything fits (CSS only; the shadows are backgrounds, under
+   the text). */
+.shell-table,
+.katex-display {
+  --_cover: var(--shell-color-background);
+  --_shade: color-mix(in srgb, var(--shell-color-text) 16%, transparent);
+  background-image:
+    linear-gradient(to right, var(--_cover) 30%, transparent),
+    linear-gradient(to left, var(--_cover) 30%, transparent),
+    linear-gradient(to right, var(--_shade), transparent),
+    linear-gradient(to left, var(--_shade), transparent);
+  background-position:
+    left center,
+    right center,
+    left center,
+    right center;
+  background-repeat: no-repeat;
+  background-size:
+    2.5rem 100%,
+    2.5rem 100%,
+    0.75rem 100%,
+    0.75rem 100%;
+  background-attachment: local, local, scroll, scroll;
+}
+
+/* Tables scroll inside their wrapper, which keyboards can reach (§10.3). Rows are ruled, the header
+   sits on a 2 px rule, and each column keeps the alignment the writer gave it in Markdown. */
+.shell-table {
+  margin: 2em 0;
+  overflow-x: auto;
+}
+
+.shell-table table {
+  border-collapse: collapse;
+  min-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.shell-table th,
+.shell-table td {
+  padding: 0.55em 0.75em;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--shell-color-border) 55%, var(--shell-color-background));
+  vertical-align: top;
+}
+
+.shell-table :is(th, td):not([align]) {
+  text-align: start;
+}
+
+.shell-table :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+
+.shell-table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.shell-table th {
+  font-family: var(--shell-font-heading);
+  font-weight: 700;
+}
+
+.shell-table thead th {
+  border-bottom: 2px solid var(--shell-color-text);
+  font-size: var(--shell-step--1);
+  line-height: 1.35;
+  vertical-align: bottom;
+}
+
+.shell-prose :not(pre) > code {
+  padding: 0.1em 0.3em;
+  border-radius: var(--shell-radius);
+  background-color: color-mix(in srgb, var(--shell-color-text) 5%, var(--shell-color-background));
+  font-family: var(--shell-font-mono);
+  font-size: 0.875em;
+}
+
+/* Task lists: a box per item, ticked in the accent colour when done, with the done item's words in
+   muted, so a reader sees at a glance what is finished. The boxes are the post's own record, so they
+   don't change when clicked. */
+.shell-prose .contains-task-list {
+  list-style: none;
+  padding-left: 0;
+}
+
+.shell-prose .task-list-item input[type='checkbox'] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 1.15em;
+  height: 1.15em;
+  margin: 0 0.55em 0 0;
+  border: 2px solid var(--shell-color-border);
+  border-radius: min(var(--shell-radius), 0.3em);
+  background-color: var(--shell-color-background);
+  vertical-align: -0.2em;
+  opacity: 1;
+  cursor: default;
+}
+
+.shell-prose .task-list-item input[type='checkbox']:checked {
+  border-color: var(--shell-color-accent);
+  background-color: var(--shell-color-accent);
+}
+
+.shell-prose .task-list-item input[type='checkbox']:checked::before {
+  content: '';
+  width: 0.65em;
+  height: 0.65em;
+  background-color: var(--shell-color-background);
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0, 43% 62%);
+}
+
+.shell-prose .task-list-item:has(> input:checked) {
+  color: var(--shell-color-muted);
+}
+
+/* Callouts: a panel tinted with the kind's colour, a bar on the left in that colour, and the kind's
+   mark beside its title. Each kind's colour is worked out from the accent: its lightness and chroma
+   at a fixed hue (blue Note, green Tip, violet Important, amber Warning, red Caution), so a kind
+   keeps its meaning whatever the accent, follows dark mode, and keeps about the accent's contrast,
+   which the contrast check holds to 4.5 : 1 (M5.8). Browsers without relative colours show muted for
+   Note and Tip, text for Important and the accent for Warning and Caution. The marks are masks
+   filled with the kind's colour; titles stay in the text colour. */
+.shell-callout {
+  --_callout: var(--shell-color-muted);
+  margin: 1.5em 0;
+  padding: var(--shell-space-4) var(--shell-space-5);
+  border-left: 3px solid var(--_callout);
+  border-radius: 0 var(--shell-radius) var(--shell-radius) 0;
+  background-color: color-mix(in srgb, var(--_callout) 7%, var(--shell-color-background));
+}
+
+.shell-callout-note {
+  --_mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 .75a7.25 7.25 0 1 0 0 14.5A7.25 7.25 0 0 0 8 .75Zm0 1.5a5.75 5.75 0 1 1 0 11.5 5.75 5.75 0 0 1 0-11.5ZM7.2 7h1.6v4.75H7.2Zm0-2.75h1.6v1.6H7.2Z'/%3E%3C/svg%3E");
+}
+
+.shell-callout-tip {
+  --_mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1a4.75 4.75 0 0 1 2.75 8.62V11.5h-5.5V9.62A4.75 4.75 0 0 1 8 1ZM5.75 12.5h4.5V14h-4.5Z'/%3E%3C/svg%3E");
+}
+
+.shell-callout-important {
+  --_callout: var(--shell-color-text);
+  --_mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M2.5 1.5h11a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H7l-3.5 3v-3h-1a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1ZM7.25 3.5h1.5v4.25h-1.5Zm0 5.25h1.5v1.5h-1.5Z'/%3E%3C/svg%3E");
+}
+
+.shell-callout-warning {
+  --_callout: var(--shell-color-accent);
+  --_mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 1.25 15.25 14.5H.75ZM7.25 6h1.5v4.25h-1.5Zm0 5.25h1.5v1.5h-1.5Z'/%3E%3C/svg%3E");
+}
+
+.shell-callout-caution {
+  --_callout: var(--shell-color-accent);
+  --_mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M5.2 1h5.6L15 5.2v5.6L10.8 15H5.2L1 10.8V5.2ZM7.25 4.25h1.5v4.5h-1.5Zm0 5.5h1.5v1.5h-1.5Z'/%3E%3C/svg%3E");
+}
+
+@supports (color: oklch(from red l c h)) {
+  .shell-callout-note {
+    --_callout: oklch(from var(--shell-color-accent) l c 250);
+  }
+
+  .shell-callout-tip {
+    --_callout: oklch(from var(--shell-color-accent) l c 145);
+  }
+
+  .shell-callout-important {
+    --_callout: oklch(from var(--shell-color-accent) l c 305);
+  }
+
+  .shell-callout-warning {
+    --_callout: oklch(from var(--shell-color-accent) l c 75);
+  }
+
+  .shell-callout-caution {
+    --_callout: oklch(from var(--shell-color-accent) l c 27);
+  }
+}
+
+.shell-callout-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  margin: 0 0 0.4em;
+  font-family: var(--shell-font-heading);
+  font-weight: 700;
+}
+
+.shell-callout-title::before {
+  content: '';
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  background-color: var(--_callout);
+  mask: var(--_mark) center / contain no-repeat;
+}
+
+.shell-callout > :last-child {
+  margin-bottom: 0;
+}
+
+/* Video cards: the outline of the home page's cards, and a play mark over the picture. The mark is
+   white on a dark disc, fixed rather than theme colours, so it shows on any picture. */
+.shell-embed {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--shell-space-1);
+  margin: 2em 0;
+  padding: var(--shell-space-4);
+  border: 1px solid color-mix(in srgb, var(--shell-color-border) 55%, var(--shell-color-background));
+  border-radius: var(--shell-radius);
+  color: var(--shell-color-text);
+  text-decoration: none;
+}
+
+.shell-embed:hover {
+  border-color: var(--shell-color-border);
+}
+
+.shell-embed img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--shell-radius);
+}
+
+.shell-embed:has(> img)::after {
+  content: '';
+  position: absolute;
+  top: var(--shell-space-4);
+  right: var(--shell-space-4);
+  left: var(--shell-space-4);
+  aspect-ratio: 16 / 9;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='rgb(0 0 0 / 0.72)'/%3E%3Cpath d='M26 20v24l20-12Z' fill='%23fff'/%3E%3C/svg%3E")
+    center / 4rem no-repeat;
+  pointer-events: none;
+}
+
+.shell-embed-title {
+  font-family: var(--shell-font-heading);
+  font-weight: 700;
+}
+
+.shell-embed:hover .shell-embed-title {
+  text-decoration: underline;
+}
+
+.shell-embed-provider {
+  color: var(--shell-color-muted);
+  font-size: var(--shell-step--1);
+}
+
+/* A details box written as raw HTML: an outlined box whose summary reads as something to open. */
+.shell-prose details {
+  margin: 1.5em 0;
+  padding: 0 var(--shell-space-4);
+  border: 1px solid color-mix(in srgb, var(--shell-color-border) 55%, var(--shell-color-background));
+  border-radius: var(--shell-radius);
+}
+
+.shell-prose summary {
+  padding-block: 0.6em;
+  font-family: var(--shell-font-heading);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.shell-prose summary::marker {
+  color: var(--shell-color-accent);
+}
+
+.shell-prose details[open] > summary {
+  margin-bottom: 0.75em;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--shell-color-border) 55%, var(--shell-color-background));
+}
+
+.shell-prose details > :last-child:not(summary) {
+  margin-bottom: 1em;
+}
+
+/* Footnotes: references link to a final section, headed by a small label in the home page's label
+   style. The heading is the one the Markdown step writes for screen readers, shown (pipeline.ts). */
+.shell-prose .footnotes {
+  margin-top: 3em;
+  font-size: var(--shell-step--1);
+  line-height: 1.5;
+}
+
+.shell-prose .shell-footnotes-title {
+  margin: 0 0 0.75em;
+  color: var(--shell-color-muted);
+  font-size: var(--shell-step--1);
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.shell-prose sup {
+  line-height: 0;
+}

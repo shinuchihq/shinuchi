@@ -1,0 +1,16 @@
+# The lockfile is written by pnpm.
+pnpm-lock.yaml
+
+# The design documents keep the formatting of their export (§1).
+docs/
+worker-runtime.d.ts
+
+# Content and settings are written by the CMS, whose spelling is canonical (§7.3); Prettier would
+# fight the editor over quotes and table padding.
+examples/*/src/content/
+examples/*/src/settings/
+template/src/content/
+template/src/settings/
+
+# Snapshot files are compared byte for byte.
+**/__snapshots__/

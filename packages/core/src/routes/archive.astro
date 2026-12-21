@@ -1,0 +1,23 @@
+---
+// /archive/ (Build tab, Pages): h1 Archive, then ArchiveList, grouped by year in site.timezone, newest
+// first. Live public posts only.
+import Layout from '../components/Layout.astro';
+import ArchiveList from 'virtual:shell/components/ArchiveList';
+import {
+  archiveGroups,
+  getAuthors,
+  livePublicPosts,
+  simpleHead,
+  toSummary,
+} from '@shinuchi/core/internal';
+
+const authors = await getAuthors();
+const posts = await Promise.all((await livePublicPosts()).map((p) => toSummary(p, authors)));
+---
+
+<Layout head={simpleHead('Archive', '/archive/')}>
+  <div class="shell-column">
+    <h1 class="shell-page-title">Archive</h1>
+    {posts.length > 0 ? <ArchiveList groups={archiveGroups(posts)} /> : <p>No posts yet.</p>}
+  </div>
+</Layout>

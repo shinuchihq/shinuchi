@@ -1,0 +1,12 @@
+---
+// /unsubscribed/ (Build tab, Pages).
+import Result from './Result.astro';
+import { settings } from '@shinuchi/core/internal';
+---
+
+<Result title="You’re unsubscribed" path="/unsubscribed/" tone="done">
+  <p>
+    You won’t get more emails from {settings.site.title}. Changed your mind?{' '}
+    <a href="/subscribe/">Subscribe again</a>.
+  </p>
+</Result>

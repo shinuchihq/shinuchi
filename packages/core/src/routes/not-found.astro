@@ -1,0 +1,32 @@
+---
+// /404.html (Build tab, Pages), served by not_found_handling: "404-page". Under the message, the five
+// newest posts, so a reader who followed an old link still finds something to read.
+import Result from './Result.astro';
+import { formatDate, isoSeconds, livePublicPosts } from '@shinuchi/core/internal';
+
+const recent = (await livePublicPosts()).slice(0, 5);
+---
+
+<Result title="Page not found" path="/404.html" tone="missing">
+  <p>The page may have moved or been unpublished.</p>
+  <p>
+    <a href="/">Home page</a> · <a href="/archive/">Archive</a>
+  </p>
+  {recent.length > 0 && (
+    <section class="shell-result-recent" aria-labelledby="shell-recent">
+      <h2 class="shell-section-heading" id="shell-recent">
+        Recent posts
+      </h2>
+      <ul class="shell-archive-list">
+        {recent.map((post) => (
+          <li>
+            <time datetime={isoSeconds(post.shell.date)}>
+              {formatDate(post.shell.date, 'short')}
+            </time>
+            <a href={post.url}>{post.front.title}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+</Result>

@@ -1,0 +1,9 @@
+{
+  "rules": [
+    {
+      "from": "/old-reference/",
+      "to": "/reference-post/",
+      "status": 301
+    }
+  ]
+}

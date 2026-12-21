@@ -1,0 +1,22 @@
+---
+// A result page (Build tab, Pages): the text column with a mark that says what happened (done, sent,
+// an error, or a missing page), an h1, the message and links, marked noindex. Internal.
+import Layout from '../components/Layout.astro';
+import { simpleHead } from '@shinuchi/core/internal';
+
+interface Props {
+  title: string;
+  path: string;
+  tone: 'done' | 'sent' | 'error' | 'missing';
+}
+
+const { title, path, tone } = Astro.props;
+---
+
+<Layout head={simpleHead(title, path, true)}>
+  <div class:list={['shell-column', 'shell-result', `shell-result-${tone}`]}>
+    <span class="shell-result-mark" aria-hidden="true"></span>
+    <h1 class="shell-page-title">{title}</h1>
+    <slot />
+  </div>
+</Layout>

@@ -1,0 +1,76 @@
+---
+// BaseHead (Interfaces tab, Overridable components; Build tab, Page metadata).
+import { Font } from 'astro:assets';
+import {
+  absolute,
+  iconType,
+  isoSeconds,
+  jsonForScript,
+  mainSubset,
+  settings,
+} from '@shinuchi/core/internal';
+
+interface Props {
+  title: string;
+  description: string;
+  canonical: string;
+  image: { url: string; width: 1200; height: 630; alt: string };
+  type: 'website' | 'article';
+  noindex: boolean;
+  publishedTime?: Date;
+  modifiedTime?: Date;
+  jsonLd: object[];
+  class?: string;
+}
+
+const { title, description, canonical, image, type, noindex, publishedTime, modifiedTime, jsonLd } =
+  Astro.props;
+const { site, design } = settings;
+const ogTitle = title.endsWith(` – ${site.title}`)
+  ? title.slice(0, -` – ${site.title}`.length)
+  : title;
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical} />
+<meta name="color-scheme" content="light dark" />
+<meta
+  name="theme-color"
+  media="(prefers-color-scheme: light)"
+  content={design.colors.light.background}
+/>
+<meta
+  name="theme-color"
+  media="(prefers-color-scheme: dark)"
+  content={design.colors.dark.background}
+/>
+{/* Web fonts through Astro's fonts API. Only the body face is preloaded (§10.4): its regular,
+    upright file in the subset the site's language mostly uses. */}
+{design.fonts.body && (
+  <Font
+    cssVariable="--shell-font-body"
+    preload={[{ weight: 400, style: 'normal', subset: mainSubset(site.language) }]}
+  />
+)}
+{design.fonts.heading && <Font cssVariable="--shell-font-heading" />}
+<link rel="icon" href={site.favicon} type={iconType(site.favicon)} />
+<link rel="alternate" type="application/rss+xml" title={site.title} href={absolute('/feed.xml')} />
+{noindex && <meta name="robots" content="noindex" />}
+<meta property="og:type" content={type} />
+<meta property="og:site_name" content={site.title} />
+<meta property="og:title" content={ogTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={image.url} />
+<meta property="og:image:width" content={String(image.width)} />
+<meta property="og:image:height" content={String(image.height)} />
+<meta property="og:image:alt" content={image.alt} />
+{publishedTime && <meta property="article:published_time" content={isoSeconds(publishedTime)} />}
+{modifiedTime && <meta property="article:modified_time" content={isoSeconds(modifiedTime)} />}
+<meta name="twitter:card" content="summary_large_image" />
+{jsonLd.map((data) => (
+  <script type="application/ld+json" is:inline set:html={jsonForScript(data)} />
+))}

@@ -1,0 +1,31 @@
+// The <img> tag and the sizes values (Build tab, Images, fonts and social cards). Pure, so the CMS
+// preview draws images with the same code as the build (Writer and CMS tab, Preview pane).
+import type { ImageRef } from '../types.js';
+
+export const SIZES = {
+  narrow: '(min-width: 50rem) 45rem, calc(100vw - 2rem)',
+  wide: '(min-width: 60rem) 56rem, calc(100vw - 2rem)',
+  card: '(min-width: 50rem) 22rem, calc(100vw - 2rem)',
+  /** The featured post's image beside its text (CP-0009). */
+  featuredSide: '(min-width: 60rem) 34rem, calc(100vw - 2rem)',
+  /** A compact card's small square image (CP-0009). */
+  thumb: '6rem',
+} as const;
+
+export const escapeAttribute = (value: string): string =>
+  value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+export function imgTag(ref: ImageRef, sizes: string, eager = false): string {
+  const attributes = [
+    `src="${escapeAttribute(ref.src)}"`,
+    ...(ref.srcset === ''
+      ? []
+      : [`srcset="${escapeAttribute(ref.srcset)}"`, `sizes="${escapeAttribute(sizes)}"`]),
+    // An image without a measured size, such as a /media/ file the build couldn't read, gets none.
+    ...(ref.width > 0 ? [`width="${String(ref.width)}"`, `height="${String(ref.height)}"`] : []),
+    `alt="${escapeAttribute(ref.alt)}"`,
+    eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"',
+    'decoding="async"',
+  ];
+  return `<img ${attributes.join(' ')}>`;
+}

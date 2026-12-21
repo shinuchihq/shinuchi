@@ -1,0 +1,35 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "packages/core"
+    },
+    {
+      "path": "packages/core/src/cms/browser"
+    },
+    {
+      "path": "packages/core/test"
+    },
+    {
+      "path": "packages/worker"
+    },
+    {
+      "path": "packages/worker/test"
+    },
+    {
+      "path": "packages/providers"
+    },
+    {
+      "path": "packages/providers/test"
+    },
+    {
+      "path": "packages/cli"
+    },
+    {
+      "path": "packages/cli/test"
+    },
+    {
+      "path": "tsconfig.tools.json"
+    }
+  ]
+}
