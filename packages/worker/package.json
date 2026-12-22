@@ -1,6 +1,6 @@
 {
   "name": "@shinuchi/worker",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "description": "The Shinuchi Cloudflare Worker: subscriptions, CMS sign-in, webhooks, admin endpoints, the dispatcher and the D1 migrations.",
   "license": "Apache-2.0",
   "repository": {

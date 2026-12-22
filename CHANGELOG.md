@@ -4,6 +4,20 @@ Changes to the `@shinuchi/*` packages and the template, newest first. The four p
 version. Within 1.x, the content format, the settings, the URLs and the Worker's API don't change,
 so an upgrade never needs edits to your posts or settings.
 
+## 1.0.0-rc.2
+
+The second release candidate, for the field tests. It isn't meant for real sites yet.
+
+- **What changed.** The editor moves from Sveltia CMS 0.269.0 to 5.8.0, because Sveltia no longer
+  sends security fixes to its 0.x versions. The **Image** button now asks for the picture first, then
+  inserts it. Posts are saved in the same form as before.
+- **Site changes needed.** None. If your site changes the editor's configuration through
+  `shell({ cms: { extend } })`, check it for the options
+  [Sveltia 5.0 removed](https://github.com/sveltia/sveltia-cms/releases/tag/v5.0.0), such as
+  `slug_length`: they are now errors.
+- **Checks run.** The full test suite, the licence scan, the starter site built from the packed
+  packages, and posts and Custom CSS saved to GitHub through the editor.
+
 ## 1.0.0-rc.1
 
 The first release candidate of 1.0, published for the field tests. It isn't meant for real sites

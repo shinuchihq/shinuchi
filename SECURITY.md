@@ -18,7 +18,7 @@ problem and how to protect your site.
 | The previous major                | Security fixes for 6 months after the new major |
 | Anything older                    | No                                              |
 
-1.0.0-rc.1 is a release candidate for testing. No version is supported for real sites until 1.0.0.
+1.0.0-rc.2 is a release candidate for testing. No version is supported for real sites until 1.0.0.
 
 ## Scope
 
