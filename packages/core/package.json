@@ -40,7 +40,7 @@
   ],
   "dependencies": {
     "@astrojs/markdown-remark": "7.3.9",
-    "@sveltia/cms": "0.269.0",
+    "@sveltia/cms": "5.8.0",
     "@tailwindcss/vite": "4.3.5",
     "github-slugger": "2.0.0",
     "katex": "0.19.1",

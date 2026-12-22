@@ -2,7 +2,7 @@
 // left it, and the editor's options menu (top right) turns it on. Sveltia has no setting for this
 // default (sveltiacms.app/en/docs/ui/content-editor, User Settings). It keeps the menu's choices in
 // the browser, in the IndexedDB database named for the repository ("github:owner/repo"), store
-// "ui-settings", key "entry-view", and lays what it finds over its defaults (@sveltia/cms 0.269.0).
+// "ui-settings", key "entry-view", and lays what it finds over its defaults (@sveltia/cms 5.8.0).
 // So before the editor starts, this writes syncScrolling: false there, only when no choice is kept
 // yet: a writer who turned it on keeps it. Sveltia is pinned to an exact version; check this name
 // and shape again when it moves (editor-options.spec checks the write).

@@ -1238,7 +1238,7 @@ export function cmsConfig({
         },
       },
     },
-    // slug.maxlength replaces each collection's slug_length, which Sveltia 0.259 deprecates.
+    // slug.maxlength replaces each collection's slug_length, which Sveltia 5.0 removed.
     slug: { encoding: 'ascii', clean_accents: true, sanitize_replacement: '-', maxlength: 60 },
     output: { omit_empty_optional_fields: true },
     collections: [
