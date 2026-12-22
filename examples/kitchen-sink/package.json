@@ -18,6 +18,6 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@shinuchi/cli": "workspace:*",
-    "wrangler": "4.158.0"
+    "wrangler": "4.173.1"
   }
 }
