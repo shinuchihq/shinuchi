@@ -78,10 +78,11 @@ jobs:
             echo "::warning::template/ changed on main after $VERSION was tagged, so it stays on its current version. The next release, which tests it, pins it."
             exit 0
           fi
-          # The registry can take a minute to serve a version it has just accepted.
-          for attempt in 1 2 3 4 5; do
+          # The registry can take minutes to serve a version it has just accepted: core 1.0.0-rc.1,
+          # the largest package, took about five. Wait up to fifteen.
+          for attempt in $(seq 1 30); do
             node scripts/release.mjs pin-template "${VERSION#v}" && break
-            [ "$attempt" = 5 ] && exit 1
+            [ "$attempt" = 30 ] && exit 1
             sleep 30
           done
           if git diff --quiet -- template; then exit 0; fi # a pre-release after a stable one
