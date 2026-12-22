@@ -331,6 +331,21 @@ describe('a post from the editor', () => {
     ]);
   });
 
+  it('takes an upload that is not saved yet, in a post and in a page', async () => {
+    const src = 'blob:https://site.example/6f1c';
+    const body = { ...BODY, html: `<p><shell-img src="${src}" alt="A lake"></shell-img></p>` };
+    for (const kind of ['posts', 'pages'] as const) {
+      const out = await renderPreview(input({ kind, body, asset: (path) => path }));
+      expect(out.notes).toEqual([]);
+      expect(out.article).toContain(`<img src="${src}" alt="A lake"`);
+    }
+    // One whose file the editor no longer holds can't be saved.
+    const lost = await renderPreview(input({ body, asset: () => undefined }));
+    expect(lost.notes).toEqual([
+      { level: 'error', message: `the image ${src} is missing. Upload it again or remove it` },
+    ]);
+  });
+
   it('refuses an image outside the posts folder, as the build does', async () => {
     const body = {
       ...BODY,

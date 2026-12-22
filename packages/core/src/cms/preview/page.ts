@@ -266,10 +266,12 @@ export async function renderPreview(input: PreviewInput): Promise<PreviewOutput>
   const folder = isPost ? input.slug || 'new-post' : null;
   for (const image of findImages(body.html)) {
     if (image.alt.trim() === '') notes.push({ level: 'warning', message: IMAGE_MESSAGES.noAlt() });
-    const resolved = resolveImageSrc(image.src, folder);
-    if (resolved.kind === 'external') {
+    // An upload has a temporary address until the save names its file, so only its file is checked.
+    const unsaved = image.src.startsWith('blob:');
+    const resolved = unsaved ? null : resolveImageSrc(image.src, folder);
+    if (resolved?.kind === 'external') {
       notes.push({ level: 'warning', message: IMAGE_MESSAGES.external(image.src) });
-    } else if (resolved.kind === 'invalid') {
+    } else if (resolved?.kind === 'invalid') {
       notes.push({ level: 'error', message: resolved.message });
     } else if (asset(image.src) === undefined) {
       notes.push({ level: 'error', message: IMAGE_MESSAGES.missing(image.src) });

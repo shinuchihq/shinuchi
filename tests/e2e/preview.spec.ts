@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { bodyRaw, openNewPost, useTestRepo } from './admin.js';
+import { bodyRaw, openNewPost, scrollTo, useTestRepo } from './admin.js';
 
 // The repository root has no YAML parser of its own; core's is the one the build reads with.
 const { parse } = createRequire(join(process.cwd(), 'packages/core/package.json'))('yaml') as {
@@ -126,6 +126,25 @@ test.describe('in the editor', () => {
     // Typing redraws it.
     await page.locator('[data-key-path="title"] input').fill('A walk at dawn');
     await expect(frame.locator('.shell-post-title')).toHaveText('A walk at dawn');
+  });
+
+  test('shows an image that is uploaded but not saved yet, and asks only for its description', async ({
+    page,
+  }) => {
+    await openNewPost(page);
+    const body = await scrollTo(page, 'body');
+    await body.getByRole('button', { name: 'Image', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog
+      .locator('input[type=file]')
+      .first()
+      .setInputFiles(new URL('../fixtures/media/photo.png', import.meta.url).pathname);
+    await dialog.getByRole('button', { name: 'Insert', exact: true }).click();
+    const frame = page.locator('iframe').first().contentFrame();
+    await expect(frame.locator('.shell-prose img')).toHaveAttribute('src', /^blob:/);
+    await expect(frame.locator('.shell-preview-notes li')).toHaveText([
+      'An image has no description (alt text). Describe it in a sentence',
+    ]);
   });
 
   test('shows it full width behind Preview when the second pane is off', async ({ page }) => {

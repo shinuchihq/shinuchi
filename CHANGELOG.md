@@ -11,6 +11,8 @@ The second release candidate, for the field tests. It isn't meant for real sites
 - **What changed.** The editor moves from Sveltia CMS 0.269.0 to 5.8.0, because Sveltia no longer
   sends security fixes to its 0.x versions. The **Image** button now asks for the picture first, then
   inserts it. Posts are saved in the same form as before.
+- **Fixed.** The preview no longer says that the site won't update because of an image you have just
+  uploaded and not saved yet.
 - **Site changes needed.** None. If your site changes the editor's configuration through
   `shell({ cms: { extend } })`, check it for the options
   [Sveltia 5.0 removed](https://github.com/sveltia/sveltia-cms/releases/tag/v5.0.0), such as
