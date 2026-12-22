@@ -1,9 +1,9 @@
 # T-CMS-1's nightly layer (§17.2; Tooling and release tab, Tests and Workflows): Sveltia's GitHub
 # backend saves the dialect fixture and custom.css to a dedicated test repository, and the tests
-# read the committed files back through GitHub's API. release.yml runs the same tests before it
-# publishes. It needs the repository variable TCMS_REPO (owner/name) and the secret TCMS_TOKEN, a
-# fine-grained token for that repository alone with read and write access to its contents; without
-# the variable, the job is skipped. Actions are pinned to full commit SHAs.
+# read the committed files back through GitHub's API. release.yml does not run them, so a repository
+# that only releases needs no token. It needs the repository variable TCMS_REPO (owner/name) and the
+# secret TCMS_TOKEN, a fine-grained token for that repository alone with read and write access to
+# its contents; without the variable, the job is skipped. Actions are pinned to full commit SHAs.
 name: T-CMS-1 nightly
 
 on:

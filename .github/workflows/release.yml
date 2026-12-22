@@ -58,13 +58,6 @@ jobs:
         run: pnpm --filter kitchen-sink exec shinuchi check --only lighthouse
       - name: Licence scan (G5, D26)
         run: pnpm run licence-scan
-      - name: T-CMS-1 against the GitHub test repository (tcms-nightly.yml)
-        env:
-          TCMS_TOKEN: ${{ secrets.TCMS_TOKEN }}
-          TCMS_REPO: ${{ vars.TCMS_REPO }}
-        run: |
-          [ -n "$TCMS_TOKEN" ] && [ -n "$TCMS_REPO" ] || { echo "::error::TCMS_TOKEN and TCMS_REPO are needed to release"; exit 1; }
-          pnpm exec playwright test --grep @github --workers 1
       - name: The template against the packed packages (§6.1)
         run: node scripts/template-check.mjs --packs "$RUNNER_TEMP/packs"
       - name: Publish the tested tarballs and GitHub release
