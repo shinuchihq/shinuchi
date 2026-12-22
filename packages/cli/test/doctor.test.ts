@@ -8,6 +8,12 @@ import { parseJsonc } from '../src/jsonc.js';
 import { main } from '../src/main.js';
 
 const template = join(import.meta.dirname, '../../../template');
+/** The version template/ depends on: 0.0.0 before the first release, then the latest pin. */
+const pinned = (
+  JSON.parse(readFileSync(join(template, 'package.json'), 'utf8')) as {
+    dependencies: Record<string, string>;
+  }
+).dependencies['@shinuchi/core'];
 
 /** A copy of the template with each @shinuchi package "installed" at a version. */
 function site(versions: Partial<Record<string, string>> = {}) {
@@ -17,7 +23,7 @@ function site(versions: Partial<Record<string, string>> = {}) {
     filter: (source) => !['node_modules', 'dist', '.astro', '.shell'].includes(basename(source)),
   });
   for (const name of ['core', 'worker', 'providers', 'cli']) {
-    const version = name in versions ? versions[name] : '0.0.0';
+    const version = name in versions ? versions[name] : pinned;
     if (version === undefined) continue;
     mkdirSync(join(dir, 'node_modules/@shinuchi', name), { recursive: true });
     writeFileSync(
@@ -65,8 +71,8 @@ describe('shinuchi doctor', () => {
     const dir = site({ worker: '1.0.1', core: '1.0.0', providers: '1.0.0', cli: '1.0.0' });
     edit(dir, 'package.json', (t) =>
       t
-        .replace(/"@shinuchi\/(core|providers|cli)": "0\.0\.0"/g, '"@shinuchi/$1": "1.0.0"')
-        .replace('"@shinuchi/worker": "0.0.0"', '"@shinuchi/worker": "1.0.1"'),
+        .replace(/"@shinuchi\/(core|providers|cli)": "[^"]+"/g, '"@shinuchi/$1": "1.0.0"')
+        .replace(/"@shinuchi\/worker": "[^"]+"/, '"@shinuchi/worker": "1.0.1"'),
     );
     const found = (await problems(dir)).map((p) => p.problem);
     expect(found).toContain(
@@ -84,7 +90,7 @@ describe('shinuchi doctor', () => {
     ]);
     const stale = site({ core: '0.9.0', worker: '0.9.0', providers: '0.9.0', cli: '0.9.0' });
     expect((await problems(stale)).map((p) => p.problem)).toContain(
-      'package.json asks for @shinuchi/core 0.0.0, but 0.9.0 is installed',
+      `package.json asks for @shinuchi/core ${String(pinned)}, but 0.9.0 is installed`,
     );
   });
 
