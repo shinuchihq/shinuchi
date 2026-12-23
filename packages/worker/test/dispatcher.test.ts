@@ -5,6 +5,7 @@ import { mergeAlerts, MESSAGES, readAlerts, type Alert } from '../src/alerts.js'
 import { Budget } from '../src/budget.js';
 import { pingAllowsRun, runDispatcher, scheduleCheck } from '../src/dispatcher/run.js';
 import { createWorker, type Env } from '../src/index.js';
+import { VERSION } from '../src/version.js';
 import { sqliteD1 } from './sqlite-d1.js';
 
 const HOOK = 'https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/example';
@@ -253,7 +254,7 @@ describe('the Worker routes', () => {
     const { call } = worker(t);
     expect(await (await call('https://writer.example.com/api/health')).json()).toEqual({
       ok: true,
-      version: '0.0.0',
+      version: VERSION,
       lastDispatchAt: null,
       needsAttention: 0,
     });
@@ -263,7 +264,7 @@ describe('the Worker routes', () => {
     );
     expect(await (await call('https://writer.example.com/api/health')).json()).toEqual({
       ok: true,
-      version: '0.0.0',
+      version: VERSION,
       lastDispatchAt: '2026-11-12T10:00:00.000Z',
       needsAttention: 1,
     });

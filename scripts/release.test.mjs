@@ -11,6 +11,7 @@ import {
   pinShinuchi,
   publishRelease,
   shouldPinTemplate,
+  workerVersion,
 } from './release.mjs';
 import { pointAtTarballs } from './template-check.mjs';
 
@@ -81,6 +82,10 @@ describe('pre-releases', () => {
 describe('the packages', () => {
   it('share one version', () => {
     expect(new Set(Object.values(packageVersions())).size).toBe(1);
+  });
+
+  it('report that version from /api/health', () => {
+    expect(workerVersion()).toBe(packageVersions()['@shinuchi/worker']);
   });
 });
 

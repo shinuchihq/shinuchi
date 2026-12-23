@@ -20,6 +20,8 @@ import { join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..');
 export const PACKAGES = ['providers', 'core', 'worker', 'cli']; // the order they publish in
+/** The Worker has no package.json at run time, so /api/health reads its version from here. */
+const WORKER_VERSION = 'packages/worker/src/version.ts';
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
 /** @param {string} path */
@@ -92,6 +94,10 @@ export function packageVersions(root = ROOT) {
     ]),
   );
 }
+
+/** The version /api/health reports. @param {string} root */
+export const workerVersion = (root = ROOT) =>
+  /VERSION = '([^']*)'/.exec(readFileSync(join(root, WORKER_VERSION), 'utf8'))?.[1] ?? '';
 
 /** @param {string} command @param {string[]} args */
 function runReleaseCommand(command, args) {
@@ -188,10 +194,20 @@ export function main(argv) {
         const path = join(ROOT, 'packages', name, 'package.json');
         writeJson(path, { ...readJson(path), version });
       }
+      writeFileSync(
+        join(ROOT, WORKER_VERSION),
+        readFileSync(join(ROOT, WORKER_VERSION), 'utf8').replace(
+          /VERSION = '[^']*'/,
+          `VERSION = '${version}'`,
+        ),
+      );
       console.log(`The four packages are now at ${version}. Add its section to CHANGELOG.md.`);
       return;
     case 'check': {
-      const wrong = Object.entries(packageVersions()).filter(([, v]) => v !== version);
+      const wrong = Object.entries({
+        ...packageVersions(),
+        [WORKER_VERSION]: workerVersion(),
+      }).filter(([, v]) => v !== version);
       if (wrong.length > 0)
         throw new Error(
           `The tag is ${version}, but ${wrong.map(([n, v]) => `${n} is ${v}`).join(', ')}`,

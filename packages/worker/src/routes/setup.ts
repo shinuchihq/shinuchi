@@ -63,6 +63,9 @@ ${
 <p>Your editor saves your writing to your site's repository on GitHub. For that, your site makes
 its own small GitHub App, which may change that one repository and nothing else.</p>
 <ol>
+<li><a href="https://github.com/login" target="_blank" rel="noopener">Sign in to GitHub</a> as
+<b>${escapeHtml(logins.join(' or '))}</b>, if you aren't already: this site accepts an app made by
+that account only.</li>
 <li>Press <b>Create the app</b>. GitHub opens with everything filled in: press
 <b>Create GitHub App</b> there.</li>
 <li>Install the app on your site's repository. GitHub then brings you back to your editor.</li>
@@ -71,9 +74,9 @@ its own small GitHub App, which may change that one repository and nothing else.
 <input type="hidden" name="manifest" value="${escapeHtml(JSON.stringify(manifest))}">
 <button type="submit">Create the app</button>
 </form>
-<p class="note">Be signed in to GitHub as <b>${escapeHtml(logins.join(' or '))}</b>: this site accepts
-an app made by that account only. GitHub needs a name nobody else uses; if it says the name is
-taken, change the name there.</p>`,
+<p class="note">If GitHub asks you to sign in and then shows an empty form, come back to this page and
+press <b>Create the app</b> again. GitHub needs a name nobody else uses; if it says the name is taken,
+change the name there.</p>`,
     {
       formToGithub: true,
       headers: { 'Set-Cookie': cookie(STATE_COOKIE, state, `${STATE_ATTRIBUTES}; Max-Age=3600`) },

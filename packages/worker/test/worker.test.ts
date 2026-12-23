@@ -1,6 +1,7 @@
 // createWorker() at M1 (Worker and newsletter tab, Worker structure; Interfaces tab, Worker API).
 import { describe, expect, it } from 'vitest';
 import { createWorker, type Env } from '../src/index.js';
+import { VERSION } from '../src/version.js';
 import { sqliteD1 } from './sqlite-d1.js';
 
 const env = {
@@ -28,7 +29,7 @@ describe('createWorker', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       ok: true,
-      version: '0.0.0',
+      version: VERSION,
       lastDispatchAt: null,
       needsAttention: 0,
     });
