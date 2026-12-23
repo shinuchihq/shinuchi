@@ -4,20 +4,28 @@ Your site's code arrives as Shinuchi's packages, so an upgrade is one pull reque
 
 ## The weekly update
 
-Once a week, when there's a new Shinuchi release, GitHub's Dependabot opens a pull request in your repository, titled like **Bump the shinuchi group with 4 updates**. Your site's checks run on it by themselves.
+Once a week, when there's a new Shinuchi release, GitHub's Dependabot opens a pull request in your repository, titled like **Bump the shinuchi group with 4 updates**. If your repository has the checks (next section), they run on it by themselves.
 
-- **Checks passed** (a green tick): open the pull request and press **Merge pull request**. Then press **Publish Changes** in your editor: the new version is live about 2 minutes later, together with anything you've saved.
+- **Checks passed** (a green tick), or no checks: open the pull request and press **Merge pull request**. Then press **Publish Changes** in your editor: the new version is live about 2 minutes later, together with anything you've saved. If its build fails, your site stays as it was.
 - **Checks failed** (a red cross): don't merge. Wait for the next release, which usually fixes it, or ask for help with a link to the failed check.
 
 Updates within version 1 (1.0, 1.1, 1.2 and so on) never need changes in your site. If a release ever asks for one, its notes name the file and the exact change, and `shinuchi doctor` checks it.
 
 A site made before scheduled posts went live within minutes has `"crons": ["*/15 * * * *"]` in `wrangler.jsonc`. It keeps working, with scheduled posts up to 15 minutes late. To have them on time, change it to `"crons": ["* * * * *"]`.
 
-A site made before **Publish Changes** existed has no `.github/workflows/publish.yml`, so each save still goes live by itself. To save several changes and publish them together, copy that file from the template into your repository, and copy the template's `.github/workflows/ci.yml` too, so the site's checks run when you publish. Then follow [setup](setup.md) step 3. Until you finish it, each save keeps going live by itself.
+A site that Cloudflare still builds from `main` publishes each save by itself, and Get started shows **Publish from the live branch**. To save several changes and publish them together, follow [setup](setup.md) step 3. If you made a deploy hook for scheduled posts, make a new one for the branch `live` and replace `DEPLOY_HOOK_URL`.
 
-A site made before the `live` branch (version 1.0) builds from `main`. After you upgrade, each save goes live by itself again, and Get started shows **Publish from the live branch**. To have saves wait for Publish Changes, copy the template's `.github/workflows/publish.yml` into your repository, then follow [setup](setup.md) step 3. If you made a deploy hook for scheduled posts, make a new one for the branch `live` and replace `DEPLOY_HOOK_URL`.
+A site made with a release candidate may have `.github/workflows/publish.yml`. The editor now publishes by itself, so you can delete that file.
 
 Merging an update can't email your subscribers by itself: only posts send email, once each.
+
+## Add the checks
+
+The checks build your site and look for broken links, missing image descriptions and other mistakes, on each update and each time you publish. GitHub emails you when one fails. They run as a GitHub workflow, which the Deploy to Cloudflare button can't copy, so a site made with the button has none until you add it. It's optional, and you do it once:
+
+1. Open the template's [ci.yml](https://github.com/shinuchihq/shinuchi/blob/main/template/.github/workflows/ci.yml) and press **Copy raw file**, at the top right of the file.
+2. In your repository, press **Add file** → **Create new file**.
+3. Name it exactly `.github/workflows/ci.yml`, paste, and press **Commit changes**. Nothing on your site changes.
 
 ## Undo an upgrade
 

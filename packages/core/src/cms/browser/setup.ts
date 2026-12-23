@@ -4,6 +4,8 @@
 // Requests use the shell_admin cookie, falling back once to the writer's GitHub token, as the
 // subscriber tools do. Plain DOM, one script, no framework.
 
+import { publishLive } from './publish.js';
+
 export interface Facts {
   github: {
     connected: boolean;
@@ -70,7 +72,7 @@ const EDITOR = (path: string) => ({ href: `/admin/#/collections/settings/entries
 
 /**
  * Publish from the live branch (CP-0020): `live` when the live site was built from live, `other` when
- * a site with Publish Changes was built from another branch, null when neither applies or is known.
+ * a site that can publish from live was built from another branch, null when neither applies or is known.
  */
 export type Publishing = 'live' | 'other' | null;
 
@@ -698,13 +700,12 @@ const CHECK_EVERY_MS = 20_000;
 const CHECK_FOR_MS = 10 * 60_000;
 
 /**
- * Check publishing (CP-0020): asks for the same rebuild Publish Changes does, with the writer's
- * GitHub token (the event Sveltia sends, CP-0019), then watches build.json until the site reports
- * the branch live.
+ * Check publishing (CP-0020): publishes as Publish Changes does, with the writer's GitHub token,
+ * then watches build.json until the site reports the branch live.
  */
 async function checkPublishing(): Promise<void> {
   const id = 'check-publishing';
-  const repo = $('setup').dataset.repo;
+  const { repo, branch = 'main' } = $('setup').dataset;
   const githubToken = token();
   if (repo === undefined || githubToken === null) {
     note(id, 'Sign in to the editor first, then press Check publishing again.');
@@ -714,20 +715,15 @@ async function checkPublishing(): Promise<void> {
   if (button !== null) button.disabled = true;
   note(id, 'Asking your site to rebuild from live…');
   try {
-    const response = await fetch(`https://api.github.com/repos/${repo}/dispatches`, {
-      method: 'POST',
-      headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${githubToken}` },
-      body: JSON.stringify({ event_type: 'sveltia-cms-publish' }),
-    });
-    if (!response.ok) {
-      note(
-        id,
-        `GitHub refused (${String(response.status)}). Sign in to the editor again, then press Check publishing.`,
-      );
-      return;
-    }
-  } catch {
-    note(id, "GitHub didn't answer. Press Check publishing again in a minute.");
+    await publishLive(repo, branch, githubToken);
+  } catch (error) {
+    note(
+      id,
+      (error instanceof Error ? error.message : String(error)).replaceAll(
+        'Publish Changes',
+        'Check publishing',
+      ),
+    );
     return;
   } finally {
     if (button !== null) button.disabled = false;

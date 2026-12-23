@@ -24,11 +24,10 @@ export interface AdminInput {
     siteUrl: string;
     math: boolean;
     timezone: string;
-    /** Saves wait for Publish Changes (CP-0019): the repository has publish.yml and the site was
-     * built from live (CP-0020). */
+    /** Saves wait for Publish Changes (CP-0019): the site was built from live (CP-0020). */
     publishChanges?: boolean;
-    /** The repository has publish.yml, whichever branch the site was built from (CP-0020). */
-    publishWorkflow?: boolean;
+    /** The site can be set up to publish from live, or already is (CP-0020; publishMode). */
+    canPublish?: boolean;
     /** newsletter.defaultSend: what the editor fills into Send as email. */
     defaultSend?: boolean;
     /** Each preset's sections, for Settings → Layout's Start from a preset (CP-0009). */
@@ -156,7 +155,7 @@ export function setupPage(
   siteTitle: string,
   placeholderAuthors: readonly string[] = [],
   settingsDir: SettingsDir | null = null,
-  publishWorkflow = false,
+  canPublish = false,
 ): string {
   const settingsAttrs =
     settingsDir === null
@@ -175,7 +174,7 @@ export function setupPage(
 <script type="module" src="/admin/setup/setup.js"></script>
 </head>
 <body>
-<main id="setup"${placeholderAuthors.length === 0 ? '' : ` data-placeholder-authors="${escapeHtml(placeholderAuthors.join(' '))}"`}${settingsAttrs}${publishWorkflow ? ' data-publish="live"' : ''}>
+<main id="setup"${placeholderAuthors.length === 0 ? '' : ` data-placeholder-authors="${escapeHtml(placeholderAuthors.join(' '))}"`}${settingsAttrs}${canPublish ? ' data-publish="live"' : ''}>
 <h1>Get started</h1>
 <p id="message" role="alert" hidden></p>
 <div id="steps" hidden>
@@ -361,6 +360,11 @@ export async function writeAdmin(input: AdminInput): Promise<void> {
   writeFileSync(join(admin, 'config.yml'), input.configYaml);
   writeFileSync(join(admin, 'shell-admin.js'), adminScript(input.shell));
   writeFileSync(join(admin, 'status.js'), readFileSync(join(compiledDir, 'status.js')));
+  // Imported by status.js here and by setup.js in its own folder, each from beside itself.
+  for (const dir of [admin, join(admin, 'setup')]) {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'publish.js'), readFileSync(join(compiledDir, 'publish.js')));
+  }
   writeFileSync(join(admin, 'nav.js'), readFileSync(join(compiledDir, 'nav.js')));
   writeFileSync(join(admin, 'post-form.js'), readFileSync(join(compiledDir, 'post-form.js')));
   writeFileSync(
@@ -387,7 +391,7 @@ export async function writeAdmin(input: AdminInput): Promise<void> {
       input.siteTitle,
       input.placeholderAuthors ?? [],
       input.settingsDir ?? null,
-      input.shell.publishWorkflow === true || input.shell.publishChanges === true,
+      input.shell.canPublish === true || input.shell.publishChanges === true,
     ),
   );
   writeFileSync(join(setup, 'setup.js'), readFileSync(join(compiledDir, 'setup.js')));

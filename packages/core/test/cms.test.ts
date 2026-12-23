@@ -19,7 +19,7 @@ import {
   pendingFrom,
   publishing,
 } from '../src/cms/browser/status.js';
-import { hasPublishWorkflow, publishMode } from '../src/finish.js';
+import { publishMode } from '../src/finish.js';
 import { collectionOf } from '../src/cms/browser/nav.js';
 import { isPostEditor } from '../src/cms/browser/post-form.js';
 import {
@@ -370,35 +370,28 @@ describe('the CMS configuration follows the schemas (§9.2)', () => {
     expect(config({ repo: null }).backend.repo).toBe('');
   });
 
-  it('skips the build on save only when the repository has the Publish changes workflow (CP-0019)', () => {
+  it('skips the build on save only when saves wait for Publish Changes (CP-0019)', () => {
     expect(config({ publishChanges: true }).backend.skip_ci).toBe(true);
     expect(config().backend).not.toHaveProperty('skip_ci');
   });
 
-  it('finds the Publish changes workflow at the repository’s root', () => {
-    const repo = mkdtempSync(join(tmpdir(), 'shell-publish-'));
-    const site = join(repo, 'sites/blog');
-    mkdirSync(site, { recursive: true });
-    expect(hasPublishWorkflow(site, 'sites/blog/')).toBe(false);
-    mkdirSync(join(repo, '.github/workflows'), { recursive: true });
-    writeFileSync(join(repo, '.github/workflows/publish.yml'), 'name: Publish changes\n');
-    expect(hasPublishWorkflow(site, 'sites/blog/')).toBe(true);
-    expect(hasPublishWorkflow(repo, '')).toBe(true);
-    expect(hasPublishWorkflow(site, '')).toBe(false);
+  it('makes saves wait for Publish Changes only on a site built from live (CP-0020)', () => {
+    expect(publishMode('', 'live')).toEqual({ canPublish: true, publishChanges: true });
+    // Built from main before the set-up: each save builds by itself, and Get started offers it.
+    expect(publishMode('', 'main')).toEqual({ canPublish: true, publishChanges: false });
   });
 
-  it('makes saves wait for Publish Changes only on a site built from live (CP-0020)', () => {
-    const repo = mkdtempSync(join(tmpdir(), 'shell-publish-'));
-    expect(publishMode(repo, '', 'live')).toEqual({
-      publishWorkflow: false,
-      publishChanges: false,
-    });
-    mkdirSync(join(repo, '.github/workflows'), { recursive: true });
-    writeFileSync(join(repo, '.github/workflows/publish.yml'), 'name: Publish changes\n');
-    // Built from main before the set-up, or from an unknown branch: each save builds by itself.
-    expect(publishMode(repo, '', 'main')).toEqual({ publishWorkflow: true, publishChanges: false });
-    expect(publishMode(repo, '', null)).toEqual({ publishWorkflow: true, publishChanges: false });
-    expect(publishMode(repo, '', 'live')).toEqual({ publishWorkflow: true, publishChanges: true });
+  it('offers publishing from live to no other build, but follows one made by hand', () => {
+    const never = { canPublish: false, publishChanges: false };
+    expect(publishMode('', null)).toEqual(never);
+    expect(publishMode('', 'some-preview')).toEqual(never);
+    // live would carry the rest of a larger repository.
+    expect(publishMode('sites/blog/', 'main')).toEqual(never);
+    expect(publishMode('sites/blog/', 'live')).toEqual({ canPublish: true, publishChanges: true });
+  });
+
+  it('lists no stock photo service, since the admin policy blocks them', () => {
+    expect(config()).toMatchObject({ media_libraries: { stock_assets: false } });
   });
 
   it('offers UTC and the site zone in the time zone picker (CP-0002)', () => {
@@ -792,7 +785,7 @@ describe('the status line (§9.4)', () => {
     ],
     [
       { builtAt: t - 20 * minute, savedAt: t - 10 * minute },
-      "The site hasn't rebuilt since your change. Check the email from GitHub, or the build log in Cloudflare.",
+      "The site hasn't rebuilt since your change. Check the build log in Cloudflare.",
       'warn',
     ],
   ])('%j says %j', (state, text, tone) => {
@@ -809,7 +802,7 @@ describe('the status line (§9.4)', () => {
       publishAt: t - 10 * minute,
     };
     expect(status({ ...stale, fromLive: true }).text).toBe(
-      "The site hasn't rebuilt since your change. Check the email from GitHub, and in Cloudflare the build log and that Production branch is still live.",
+      "The site hasn't rebuilt since your change. In Cloudflare, check the build log, and that Production branch is still live.",
     );
   });
 
@@ -857,6 +850,7 @@ describe('the status line (§9.4)', () => {
     expect(status(saved)).toEqual({
       text: 'Saved. Select Publish Changes at the top to put your saved changes live.',
       tone: 'warn',
+      publish: true,
     });
     expect(publishing(saved)).toBe(false);
     // Published after the save, and built after that: live.
@@ -870,6 +864,7 @@ describe('the status line (§9.4)', () => {
     expect(status({ ...saved, pending: { count: 1, building: false } })).toEqual({
       text: '1 saved change not published yet. Select Publish Changes at the top to put it live together.',
       tone: 'warn',
+      publish: true,
     });
     const three = { ...saved, pending: { count: 3, building: false } };
     expect(status(three).text).toMatch(/^3 saved changes not published yet\./);

@@ -1,7 +1,8 @@
 // Connect GitHub and Get started in a real browser, under the admin policy (CP-0004; Writer and CMS
 // tab). The admin API is mocked for Get started; the Worker's own tests cover it.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { useTestRepo } from './admin.js';
 
 test('the editor offers Connect GitHub until the site has an app', async ({ page }) => {
   // The local Worker has no GitHub App and no secrets, as a site just made by the Deploy button.
@@ -259,13 +260,13 @@ test('On a site built from live, Turn on the newsletter waits for Publish Change
   const encode = (value: unknown) =>
     Buffer.from(`${JSON.stringify(value, null, 2)}\n`).toString('base64');
   const puts: Record<string, unknown>[] = [];
-  const dispatches: string[] = [];
+  const moved: string[] = [];
   await page.route('https://api.github.com/repos/**', async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
-    if (path.endsWith('/dispatches')) {
-      dispatches.push(path);
-      return route.fulfill({ status: 204 });
+    if (path.includes('/git/')) {
+      moved.push(path);
+      return route.fulfill({ json: {} });
     }
     if (request.method() === 'PUT') {
       puts.push(request.postDataJSON() as Record<string, unknown>);
@@ -280,7 +281,8 @@ test('On a site built from live, Turn on the newsletter waits for Publish Change
     localStorage.setItem('sveltia-cms.user', JSON.stringify({ token: 'ghu_test' }));
   });
   await page.goto('/admin/setup/');
-  // The kitchen-sink has no publish.yml, so mark the page as a site with Publish Changes would be.
+  // The kitchen-sink sits in a folder of this repository, which isn't offered publishing from live,
+  // so mark the page as a site of its own would be.
   await page.evaluate(`document.getElementById('setup').dataset.publish = 'live'`);
   await page.getByLabel('API key').fill('re_test_key');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
@@ -290,7 +292,106 @@ test('On a site built from live, Turn on the newsletter waits for Publish Change
   await expect(result).not.toContainText('The newsletter is on.');
   expect(puts).toHaveLength(1);
   expect(puts[0]).toMatchObject({ message: '[skip ci] Turn on the newsletter', sha: 'n1' });
-  expect(dispatches).toEqual([]);
+  expect(moved).toEqual([]);
+});
+
+/** GitHub's Git data API with main ahead of live, which holds only the last publish. */
+async function mockGit(page: Page): Promise<{ method: string; path: string; body: unknown }[]> {
+  const writes: { method: string; path: string; body: unknown }[] = [];
+  await page.route('https://api.github.com/repos/**', (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace(/^\/repos\/[^/]+\/[^/]+\//, '');
+    if (request.method() !== 'GET') {
+      writes.push({ method: request.method(), path, body: request.postDataJSON() });
+      return route.fulfill({ status: 201, json: { sha: 'published' } });
+    }
+    if (path === 'git/ref/heads/main') return route.fulfill({ json: { object: { sha: 'saved' } } });
+    if (path === 'git/ref/heads/live') return route.fulfill({ json: { object: { sha: 'live' } } });
+    if (path === 'git/commits/saved') return route.fulfill({ json: { tree: { sha: 'files' } } });
+    const commit = (sha: string, parent: string) => ({
+      sha,
+      commit: { tree: { sha: 'old-files' } },
+      parents: [{ sha: parent }],
+    });
+    if (path === 'compare/saved...live')
+      return route.fulfill({
+        json: {
+          ahead_by: 1,
+          behind_by: 1,
+          merge_base_commit: commit('before', 'first'),
+          commits: [commit('live', 'before')],
+        },
+      });
+    return route.fulfill({ status: 404, json: {} });
+  });
+  return writes;
+}
+
+const PUBLISHED = [
+  {
+    method: 'POST',
+    path: 'git/commits',
+    body: { message: 'Publish changes', tree: 'files', parents: ['saved'] },
+  },
+  { method: 'PATCH', path: 'git/refs/heads/live', body: { sha: 'published', force: true } },
+];
+
+test('Check publishing moves live itself, with no workflow in the repository (CP-0020)', async ({
+  page,
+}) => {
+  await page.route('**/api/admin/**', (route) => route.fulfill({ json: FACTS }));
+  await page.route('**/_shell/build.json', (route) => route.fulfill({ json: { branch: 'main' } }));
+  const writes = await mockGit(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('sveltia-cms.user', JSON.stringify({ token: 'ghu_test' }));
+  });
+  // A site of its own, built from main: the page is marked, and names the branch it saves to.
+  await page.route('**/admin/setup/', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(
+      '<main id="setup"',
+      '<main id="setup" data-publish="live"',
+    );
+    await route.fulfill({
+      response,
+      body: body.replace(/data-branch="[^"]*"/, 'data-branch="main"'),
+    });
+  });
+  await page.goto('/admin/setup/');
+  await page.getByRole('button', { name: 'Check publishing' }).click();
+  await expect(page.locator('#check-publishing-result')).toContainText('Rebuilding from live.');
+  expect(writes).toEqual(PUBLISHED);
+});
+
+test('Publish Changes in the editor moves live itself, under the admin policy (CP-0020)', async ({
+  page,
+}) => {
+  await useTestRepo(page);
+  const writes = await mockGit(page);
+  // A site built from live, whose editor saves to main.
+  await page.route('**/admin/shell-admin.js', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text())
+      .replace(/"repo":(null|"[^"]*")/, '"repo":"example/site"')
+      .replace(/"branch":(null|"[^"]*")/, '"branch":"main"')
+      .replace(/"publishChanges":\w+/, '"publishChanges":true');
+    await route.fulfill({ response, body });
+  });
+  await page.goto('/admin/');
+  await page.getByRole('button', { name: /Test Repository/ }).click();
+  await page.getByRole('button', { name: 'New Post' }).waitFor();
+  // The test backend has no Publish Changes button, so send what Sveltia's sends (5.8.0).
+  const status = await page.evaluate(async () => {
+    localStorage.setItem('sveltia-cms.user', JSON.stringify({ token: 'ghu_test' }));
+    const response = await fetch('https://api.github.com/repos/example/site/dispatches', {
+      method: 'POST',
+      body: JSON.stringify({ event_type: 'sveltia-cms-publish' }),
+    });
+    return response.status;
+  });
+  expect(status).toBe(204);
+  expect(writes).toEqual(PUBLISHED);
+  await expect(page.locator('#shell-status')).toContainText('Publishing…');
 });
 
 test('Send me a test asks the Worker to send one email and says where it went (CP-0018 A3)', async ({

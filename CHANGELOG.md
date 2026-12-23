@@ -4,6 +4,21 @@ Changes to the `@shinuchi/*` packages and the template, newest first. The four p
 version. Within 1.x, the content format, the settings, the URLs and the Worker's API don't change,
 so an upgrade never needs edits to your posts or settings.
 
+## Unreleased
+
+- **What changed.** The editor's **Publish Changes** now works by itself, without a workflow in your
+  repository. The Deploy to Cloudflare button leaves workflow files out, so sites made with it could
+  only publish each save separately. The template no longer has `publish.yml`. The upgrading guide
+  shows how to add the site's checks, and the Substack guide how to add the import.
+- **Fixed.**
+  - An image's description and title can be filled in without opening Post settings.
+  - **Save and Publish** publishes on a site built from the `live` branch.
+  - Changes waiting after a deletion or a merged update can be published from the editor's top line.
+  - The image picker no longer lists stock photo services that the editor can't reach.
+  - Connect GitHub asks you to sign in to GitHub first.
+  - `/api/health` reports the real version.
+- **Site changes needed.** None. You can delete `.github/workflows/publish.yml` if you have it.
+
 ## 1.0.0-rc.2
 
 The second release candidate, for the field tests. It isn't meant for real sites yet.

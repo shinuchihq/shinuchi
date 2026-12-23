@@ -20,9 +20,8 @@ export interface CmsConfigInput {
   /** The posts and tags Settings → Layout offers (CP-0009); empty when the build has none. */
   choices?: LayoutChoices;
   /**
-   * Whether saves wait for Publish Changes: the repository has the Publish changes workflow
-   * (CP-0019) and the site was built from live (CP-0020). Saves then skip the build, and the
-   * editor's Publish Changes button puts them live together.
+   * Whether saves wait for Publish Changes (CP-0019): the site was built from live (CP-0020). Saves
+   * then skip the build, and the editor's Publish Changes button puts them live together.
    */
   publishChanges?: boolean;
 }
@@ -1210,9 +1209,9 @@ export function cmsConfig({
       auth_endpoint: 'oauth/authorize',
       auth_methods: ['oauth', 'token'],
       // Each save's commit starts "[skip ci]", which Workers Builds skips (measured 16 Dec 2026), and
-      // which makes Sveltia show Publish Changes (sveltiacms.app/docs/deployments). That button sends
-      // repository_dispatch sveltia-cms-publish; the template's publish.yml puts one empty commit
-      // on the commit main had then and moves live there, and Workers Builds builds live (CP-0020).
+      // which makes Sveltia show Publish Changes (sveltiacms.app/docs/deployments). That button's
+      // request is answered in the page (publish.ts): one empty commit on main's newest commit, with
+      // live moved there, and Workers Builds builds live (CP-0020).
       ...(publishChanges ? { skip_ci: true } : {}),
     },
     publish_mode: 'simple',
@@ -1237,6 +1236,9 @@ export function cmsConfig({
           ),
         },
       },
+      // The admin policy blocks the stock photo services, so the image picker doesn't list them
+      // (sveltiacms.app/docs/integrations/stock-photos).
+      stock_assets: false,
     },
     // slug.maxlength replaces each collection's slug_length, which Sveltia 5.0 removed.
     slug: { encoding: 'ascii', clean_accents: true, sanitize_replacement: '-', maxlength: 60 },

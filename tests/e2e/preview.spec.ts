@@ -139,12 +139,22 @@ test.describe('in the editor', () => {
       .locator('input[type=file]')
       .first()
       .setInputFiles(new URL('../fixtures/media/photo.png', import.meta.url).pathname);
+    // The admin policy blocks the stock photo services, so the picker doesn't list them.
+    await expect(dialog.getByText(/Pexels|Pixabay|Unsplash|Picsum/)).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Insert', exact: true }).click();
     const frame = page.locator('iframe').first().contentFrame();
     await expect(frame.locator('.shell-prose img')).toHaveAttribute('src', /^blob:/);
     await expect(frame.locator('.shell-preview-notes li')).toHaveText([
       'An image has no description (alt text). Describe it in a sentence',
     ]);
+    // The box for it shows while the post's settings are folded away (F-DEPLOY, 23 Dec 2026).
+    await expect(page.getByRole('button', { name: /^Post settings/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await body.locator('[data-key-path$=":alt"] input').fill('A red rectangle');
+    await expect(frame.locator('.shell-preview-notes li')).toHaveCount(0);
+    await expect(frame.locator('.shell-prose img')).toHaveAttribute('alt', 'A red rectangle');
   });
 
   test('shows it full width behind Preview when the second pane is off', async ({ page }) => {

@@ -94,6 +94,22 @@
   text-decoration: underline;
 }
 
+/* Publish Changes in the line, for when Sveltia's own is off (status.ts). */
+#shell-status .shell-publish {
+  padding: 0 8px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+#shell-status .shell-publish:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
 #nc-root {
   position: fixed;
   top: var(--shell-status-height);
@@ -246,11 +262,13 @@
 
 /* A writing-focused post form (CP-0018 A4): post-form.ts sets data-shell-writing while the post's
    settings are folded away, and adds the Post settings button after the body. Only top-level fields
-   are hidden (no dot in the key path), never one showing an error, so a refused save shows why. */
+   are hidden, never one showing an error, so a refused save shows why. A field inside another has a
+   dot in its key path, or a colon inside a body component, as an image's Alt Text does
+   (body:c1:alt), and stays with the field that holds it. */
 :root[data-shell-writing]
-  section.field[data-key-path]:not([data-key-path*='.']):not([data-key-path='title']):not(
-    [data-key-path='subtitle']
-  ):not([data-key-path='body']):not(:has([aria-invalid='true'])) {
+  section.field[data-key-path]:not([data-key-path*='.']):not([data-key-path*=':']):not(
+    [data-key-path='title']
+  ):not([data-key-path='subtitle']):not([data-key-path='body']):not(:has([aria-invalid='true'])) {
   display: none;
 }
 :root button.shell-post-settings {

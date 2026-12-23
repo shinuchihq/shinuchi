@@ -5,7 +5,10 @@ it('ignores pre-save comparisons before and after the next poll starts', async (
   vi.useFakeTimers();
   try {
     const line = { dataset: {}, textContent: '' };
-    vi.stubGlobal('document', { getElementById: () => line, addEventListener: () => {} });
+    vi.stubGlobal('document', {
+      getElementById: () => line,
+      querySelectorAll: () => [{ disabled: false, textContent: 'Publish Changes' }],
+    });
     vi.stubGlobal('localStorage', { getItem: () => '{"token":"fixture"}' });
     const comparisons: ((response: Response) => void)[] = [];
     vi.stubGlobal('fetch', (path: string) => {

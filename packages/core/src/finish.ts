@@ -132,7 +132,7 @@ export async function finishBuild(input: {
   for (const warning of home.warnings) problems.warn(warning);
 
   // 7. The admin files.
-  const { publishWorkflow, publishChanges } = publishMode(root, build.prefix, build.branch);
+  const { canPublish, publishChanges } = publishMode(build.prefix, build.branch);
   const cms = extendCmsConfig(
     cmsConfig({
       settings,
@@ -159,7 +159,7 @@ export async function finishBuild(input: {
       math: settings.features.math,
       timezone: settings.site.timezone,
       publishChanges,
-      publishWorkflow,
+      canPublish,
       defaultSend: settings.newsletter.defaultSend,
       layoutPresets: presets,
       newLabels: newEntryLabels(cms),
@@ -274,29 +274,18 @@ function copyKatex(dist: string, version: string): void {
 }
 
 /**
- * Whether the repository has Publish Changes (CP-0019), and whether saves wait for it: only once the
- * site is built from live (CP-0020). Until then Cloudflare builds main, where a save marked
- * [skip ci] would never reach readers, so each save builds by itself and the set-up costs nothing
- * but the batching. A site built anywhere else, or from an unknown branch, never waits either.
+ * Whether saves wait for Publish Changes (CP-0019): only once the site is built from live (CP-0020).
+ * Until then Cloudflare builds main, where a save marked [skip ci] would never reach readers, so
+ * each save builds by itself and the set-up costs nothing but the batching.
+ *
+ * The editor moves live itself (cms/browser/publish.ts), so any site built from main can be set up,
+ * with no workflow in its repository. A site in a folder of a larger repository isn't offered it,
+ * since live would carry the rest of that repository too; building it from live by hand still works.
  */
 export function publishMode(
-  root: string,
   prefix: string,
   branch: string | null,
-): { publishWorkflow: boolean; publishChanges: boolean } {
-  const publishWorkflow = hasPublishWorkflow(root, prefix);
-  return { publishWorkflow, publishChanges: publishWorkflow && branch === LIVE_BRANCH };
-}
-
-/**
- * Whether the repository holds the Publish changes workflow (CP-0019). It sits at the repository's
- * root, which is the site's root less its prefix. A site upgraded without the file keeps saves that
- * go live by themselves, so no save waits on a button that does nothing.
- */
-export function hasPublishWorkflow(root: string, prefix: string): boolean {
-  const up = prefix
-    .split('/')
-    .filter((part) => part !== '')
-    .map(() => '..');
-  return existsSync(join(root, ...up, '.github/workflows/publish.yml'));
+): { canPublish: boolean; publishChanges: boolean } {
+  const publishChanges = branch === LIVE_BRANCH;
+  return { canPublish: publishChanges || (prefix === '' && branch === 'main'), publishChanges };
 }

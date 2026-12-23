@@ -14,14 +14,18 @@ Setup has two parts. **Start writing** takes about 10 minutes and gives you a li
 
 1. Open the [Shinuchi template](https://github.com/shinuchihq/shinuchi/tree/main/template) and press **Deploy to Cloudflare**.
 2. Sign in to Cloudflare, then connect your GitHub account when Cloudflare asks.
-3. Choose the names. The Worker's name becomes part of your site's first address, so pick something short, such as `my-site`. If Cloudflare lets you choose, make the repository **private**: in a public repository anyone can read your drafts.
-4. Cloudflare asks for one value, `ADMIN_LOGINS`: your GitHub username, such as `octocat`.
-5. Create and deploy. The first build takes a few minutes.
+3. Choose the names. The Worker's name becomes part of your site's first address, so pick something short, such as `my-site`.
+4. **Tick Create private Git repository.** Cloudflare leaves it unticked, and in a public repository anyone can read your drafts.
+5. Cloudflare asks for one value, `ADMIN_LOGINS`: your GitHub username, such as `octocat`.
+6. Create and deploy. The first build takes a few minutes.
 
 When it's done, Cloudflare shows your site's address, such as `https://my-site.yourname.workers.dev`. Open it: you'll see your site with a welcome post.
 
 > [!TIP]
 > Cloudflare may have named the middle part of that address after your email address. To change it before you share the address, go to **Workers & Pages** and choose **Change** next to **Your subdomain**.
+
+> [!TIP]
+> Already deployed with a public repository? On GitHub, open it and go to **Settings** → **General** → **Danger Zone** → **Change visibility**, and make it private. Your site keeps working.
 
 > [!NOTE]
 > **If you connect the repository yourself** instead of using the button (Cloudflare → **Workers & Pages** → **Create** → **Continue with GitHub**):
@@ -38,9 +42,10 @@ When it's done, Cloudflare shows your site's address, such as `https://my-site.y
 
 Your editor saves your writing to your site's repository on GitHub. For that, your site makes its own small GitHub App, which can change this one repository and nothing else.
 
-1. Open your site's address followed by `/admin`, such as `https://my-site.yourname.workers.dev/admin`, and press **Connect GitHub**.
-2. Press **Create the app**. GitHub opens with everything filled in: press **Create GitHub App**. If GitHub says the name is taken, change it there and press the button again.
-3. Press **Install on GitHub**, then **Install**. Choose **Only select repositories**, pick your site's repository, and press **Install**.
+1. Sign in to [GitHub](https://github.com/login) in the same browser.
+2. Open your site's address followed by `/admin`, such as `https://my-site.yourname.workers.dev/admin`, and press **Connect GitHub**.
+3. Press **Create the app**. GitHub opens with everything filled in: press **Create GitHub App**. If GitHub says the name is taken, change it there and press the button again. If the form is empty, you weren't signed in: go back and press **Create the app** again.
+4. Press **Install on GitHub**, then **Install**. Choose **Only select repositories**, pick your site's repository, and press **Install**.
 
 GitHub then brings you back to your editor.
 
@@ -141,7 +146,7 @@ A post you schedule goes live when your site rebuilds itself at its time. Your s
 ## If something goes wrong
 
 - **The editor shows Connect GitHub again, or can't sign you in:** check that your app is installed on your repository (GitHub → **Settings** → **Applications**), and that one of its Callback URLs matches the address you're signing in at.
-- **A change doesn't go live:** GitHub emails you when a build fails, naming the file and what to change. The build log is also in Cloudflare, under your Worker's **Deployments**.
+- **A change doesn't go live:** the build may have failed. In Cloudflare, open your Worker's **Deployments** and read the build log, which names the file and what to change. Your site stays as it was until a build works.
 - **No email arrives:** open **Get started**, which shows what's still missing, and **Subscribers**, which lists anything that needs your attention. Check the **Postal address** and the **Started at** time too.
 
 ## If your repository belongs to an organisation

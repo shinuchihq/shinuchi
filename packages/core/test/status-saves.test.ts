@@ -1,9 +1,19 @@
-import { afterEach, expect, it, vi } from 'vitest';
-import { GOES_LIVE, keepUnwritten, markSaved, start } from '../src/cms/browser/status.js';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 // The status line on a site with Publish Changes (CP-0019, CP-0020): a save says it is waiting,
 // never "Publishing…", and pressing Publish Changes outranks the note a save left (keepUnwritten).
 // Until the site is built from live, a save publishes by itself and the editor keeps live at main.
+
+// The line keeps its state in the module, as one page load does, so each test loads it afresh.
+type Status = typeof import('../src/cms/browser/status.js');
+let GOES_LIVE: Status['GOES_LIVE'];
+let keepUnwritten: Status['keepUnwritten'];
+let markSaved: Status['markSaved'];
+let start: Status['start'];
+beforeEach(async () => {
+  vi.resetModules();
+  ({ GOES_LIVE, keepUnwritten, markSaved, start } = await import('../src/cms/browser/status.js'));
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -26,43 +36,121 @@ class FakeMap {
   }
 }
 
-it('says a save is waiting for Publish Changes, then that pressing it publishes', async () => {
-  vi.useFakeTimers();
-  const line = { dataset: {}, textContent: '' };
-  let click: ((event: { target: unknown }) => void) | undefined;
+/** The status line's page: Sveltia's Publish Changes is there to press only when `offered`. */
+function stubPage(offered = true) {
+  const line = {
+    dataset: {} as Record<string, string>,
+    textContent: '',
+    added: [] as { textContent: string; className?: string; press?: () => void }[],
+    append: (...nodes: unknown[]) => {
+      for (const node of nodes) if (typeof node === 'object') line.added.push(node as never);
+    },
+  };
   vi.stubGlobal('document', {
     getElementById: () => line,
-    addEventListener: (_: string, listener: typeof click) => (click = listener),
+    activeElement: null,
+    querySelectorAll: () => [{ disabled: !offered, textContent: 'Publish Changes' }],
     dispatchEvent: () => true,
+    createElement: () => {
+      const node = {
+        textContent: '',
+        addEventListener: (_: string, listener: () => void) => (node.press = listener),
+        press: undefined as (() => void) | undefined,
+      };
+      return node;
+    },
   });
-  class FakeElement {
-    textContent = '';
-  }
-  vi.stubGlobal('Element', FakeElement);
-  vi.stubGlobal('localStorage', {
-    getItem: () => '{"token":"fixture"}',
-    setItem: () => {},
+  vi.stubGlobal('localStorage', { getItem: () => '{"token":"fixture"}', setItem: () => {} });
+  return line;
+}
+
+interface Asked {
+  url: string;
+  method: string;
+  body: string | undefined;
+}
+
+/**
+ * The site and GitHub: `saves` commits wait on main after the live build's, main is at MAIN, and
+ * live, when there is one, is an empty commit on main's parent.
+ */
+function stubNetwork(site: { branch: string; saves?: number; live?: string | null }) {
+  const asked: Asked[] = [];
+  const builtAt = new Date(Date.now() - 60_000).toISOString();
+  const empty = (sha: string, parent: string) => ({
+    sha,
+    commit: { tree: { sha: 'TREE' }, message: '' },
+    parents: [{ sha: parent }],
   });
-  vi.stubGlobal('fetch', (url: string) => {
-    if (url === '/_shell/build.json') {
-      return Promise.resolve(
-        Response.json({
-          builtAt: new Date(Date.now() - 60_000).toISOString(),
-          commit: 'aaaaaaaaaaaa',
-          branch: 'live',
-        }),
-      );
-    }
-    if (url === '/api/health') return Promise.resolve(Response.json({ needsAttention: 0 }));
-    if (url.includes('/contents/')) return Promise.resolve(new Response('---\ntitle: A\n---\n'));
-    if (url.includes('/compare/')) {
-      return Promise.resolve(Response.json({ status: 'identical', ahead_by: 0, commits: [] }));
-    }
-    return Promise.resolve(new Response(null, { status: 401 }));
+  vi.stubGlobal('fetch', (url: string, init: RequestInit = {}) => {
+    const method = init.method ?? 'GET';
+    asked.push({ url, method, body: init.body as string | undefined });
+    const answer = (): Response => {
+      if (url === '/_shell/build.json')
+        return Response.json({ builtAt, commit: 'aaaaaaaaaaaa', branch: site.branch });
+      if (url === '/api/health') return Response.json({ needsAttention: 0 });
+      if (url.includes('/contents/')) return new Response('---\ntitle: A\n---\n');
+      if (url.endsWith('/graphql')) return Response.json({ data: {} });
+      if (url.endsWith('/git/ref/heads/main')) return Response.json({ object: { sha: 'MAIN' } });
+      if (url.endsWith('/git/ref/heads/live'))
+        return (site.live ?? null) === null
+          ? new Response(null, { status: 404 })
+          : Response.json({ object: { sha: site.live } });
+      if (url.includes('/compare/MAIN...'))
+        return Response.json({
+          ahead_by: 1,
+          behind_by: 1,
+          merge_base_commit: empty('BASE', 'ROOT'),
+          commits: [empty(site.live ?? '', 'BASE')],
+        });
+      if (url.includes('/compare/')) {
+        const count = site.saves ?? 0;
+        return Response.json({
+          status: count === 0 ? 'identical' : 'ahead',
+          ahead_by: count,
+          commits: Array.from({ length: count }, () => ({ commit: { message: 'Delete Post' } })),
+        });
+      }
+      if (url.endsWith('/git/commits') && method === 'POST')
+        return Response.json({ sha: 'PUBLISHED' }, { status: 201 });
+      if (url.includes('/git/commits/')) return Response.json({ tree: { sha: 'TREE' } });
+      if (url.endsWith('/git/refs') || url.endsWith('/git/refs/heads/live')) {
+        site.live = 'PUBLISHED';
+        return Response.json({}, { status: 201 });
+      }
+      return new Response(null, { status: 401 });
+    };
+    return Promise.resolve(answer());
+  });
+  /** The requests that made or moved live. */
+  const moves = () =>
+    asked.filter((a) => a.method !== 'GET' && /\/git\/refs(\/heads\/live)?$/.test(a.url));
+  return { asked, moves };
+}
+
+const settle = () => vi.advanceTimersByTimeAsync(0);
+/** What Sveltia sends when its Publish Changes is pressed. */
+const pressPublish = () =>
+  fetch('https://api.github.com/repos/example/site/dispatches', {
+    method: 'POST',
+    body: JSON.stringify({ event_type: 'sveltia-cms-publish' }),
+  });
+/** What Sveltia sends for a save, whose commit is marked unless it publishes too. */
+const commit = (headline: string) =>
+  fetch('https://api.github.com/graphql', {
+    method: 'POST',
+    body: JSON.stringify({
+      query: 'mutation { createCommitOnBranch(input: $input) }',
+      variables: { input: { message: { headline } } },
+    }),
   });
 
+it('says a save is waiting for Publish Changes, then that pressing it publishes', async () => {
+  vi.useFakeTimers();
+  const line = stubPage();
+  const { asked, moves } = stubNetwork({ branch: 'live', live: 'LIVE' });
   start({ repo: 'example/site', branch: 'main', publishChanges: true });
-  await vi.advanceTimersByTimeAsync(0);
+  await settle();
   await keepUnwritten({ branch: 'main', defaultSend: true })({
     entry: new FakeMap({
       collection: 'posts',
@@ -73,140 +161,163 @@ it('says a save is waiting for Publish Changes, then that pressing it publishes'
   });
   markSaved();
   expect(line.textContent).toMatch(/^Saved with Send as email off/);
+  expect(moves()).toEqual([]);
 
-  // Publish Changes, found by its name: the note gives way to the publish.
-  const button = Object.assign(new FakeElement(), {
-    textContent: 'Publish Changes',
-    closest() {
-      return button;
-    },
-  });
-  click?.({ target: button });
+  // The note gives way to the publish, which moves live here: GitHub gets no event.
+  const answer = pressPublish();
   expect(line.textContent).toMatch(/^Publishing…/);
+  await settle();
+  expect((await answer).status).toBe(204);
+  expect(moves()).toEqual([
+    {
+      url: 'https://api.github.com/repos/example/site/git/refs/heads/live',
+      method: 'PATCH',
+      body: JSON.stringify({ sha: 'PUBLISHED', force: true }),
+    },
+  ]);
+  expect(asked.some((a) => a.url.endsWith('/dispatches'))).toBe(false);
+  expect(line.textContent).toMatch(/^Publishing…/);
+});
+
+it('says why a publish stopped, and Sveltia hears that it failed', async () => {
+  vi.useFakeTimers();
+  const line = stubPage();
+  const { moves } = stubNetwork({ branch: 'live', live: 'LIVE' });
+  const site = globalThis.fetch;
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+    url.endsWith('/git/commits')
+      ? Promise.resolve(new Response(null, { status: 403 }))
+      : site(url, init),
+  );
+  start({ repo: 'example/site', branch: 'main', publishChanges: true });
+  await settle();
+  const answer = pressPublish();
+  await settle();
+  expect((await answer).status).toBe(403);
+  expect(line.textContent).toMatch(/^GitHub refused to publish \(403\)/);
+  expect(line.dataset.tone).toBe('bad');
+  expect(moves()).toEqual([]);
 });
 
 it('counts a save as waiting at once, without a Publishing… flash', async () => {
   vi.useFakeTimers();
-  const line = { dataset: {}, textContent: '' };
-  vi.stubGlobal('document', { getElementById: () => line, addEventListener: () => {} });
-  vi.stubGlobal('localStorage', { getItem: () => '{"token":"fixture"}', setItem: () => {} });
-  vi.stubGlobal('fetch', (url: string) => {
-    if (url === '/_shell/build.json') {
-      return Promise.resolve(
-        Response.json({
-          builtAt: new Date(Date.now() - 60_000).toISOString(),
-          commit: 'aaaaaaaaaaaa',
-          branch: 'live',
-        }),
-      );
-    }
-    if (url === '/api/health') return Promise.resolve(Response.json({ needsAttention: 0 }));
-    if (url.includes('/compare/')) {
-      return Promise.resolve(Response.json({ status: 'identical', ahead_by: 0, commits: [] }));
-    }
-    return Promise.resolve(new Response(null, { status: 401 }));
-  });
+  const line = stubPage();
+  const { moves } = stubNetwork({ branch: 'live', live: 'LIVE' });
   start({ repo: 'example/site', branch: 'main', publishChanges: true });
-  await vi.advanceTimersByTimeAsync(0);
+  await settle();
+  await commit('[skip ci] Update Post “a”');
   markSaved();
   expect(line.textContent).toMatch(/^1 saved change not published yet/);
   markSaved();
   expect(line.textContent).toMatch(/^2 saved changes not published yet/);
+  // Sveltia's own button is there to press, so the line adds none.
+  expect(line.added).toEqual([]);
+  expect(moves()).toEqual([]);
+});
+
+it('publishes after Save and Publish, once, though a save can end in several events', async () => {
+  vi.useFakeTimers();
+  const line = stubPage(false);
+  const { moves } = stubNetwork({ branch: 'live', live: 'LIVE' });
+  start({ repo: 'example/site', branch: 'main', publishChanges: true });
+  await settle();
+  await commit('Update Post “a”');
+  markSaved();
+  expect(line.textContent).toMatch(/^Publishing…/);
+  await settle();
+  expect(moves()).toHaveLength(1);
+  await commit('[skip ci] Update Post “a”');
+  markSaved();
+  markSaved();
+  await settle();
+  expect(moves()).toHaveLength(1);
+});
+
+it('keeps the note a save left while Save and Publish publishes', async () => {
+  vi.useFakeTimers();
+  const line = stubPage(false);
+  const { moves } = stubNetwork({ branch: 'live', live: 'LIVE' });
+  start({ repo: 'example/site', branch: 'main', publishChanges: true });
+  await settle();
+  await keepUnwritten({ branch: 'main', defaultSend: true })({
+    entry: new FakeMap({
+      collection: 'posts',
+      path: 'src/content/posts/a/index.md',
+      newRecord: false,
+      data: new FakeMap({ draft: false, email: new FakeMap({ send: true }) }),
+    }),
+  });
+  await commit('Update Post “a”');
+  markSaved();
+  await settle();
+  expect(line.textContent).toMatch(/^Saved with Send as email off/);
+  expect(moves()).toHaveLength(1);
+});
+
+it('offers Publish Changes in the line when Sveltia’s own button is off, as after a deletion', async () => {
+  vi.useFakeTimers();
+  const line = stubPage(false);
+  const { moves } = stubNetwork({ branch: 'live', saves: 1, live: 'LIVE' });
+  start({ repo: 'example/site', branch: 'main', publishChanges: true });
+  await settle();
+  expect(line.textContent).toMatch(/^1 saved change not published yet/);
+  const button = line.added.at(-1);
+  expect(button).toMatchObject({ textContent: 'Publish Changes', className: 'shell-publish' });
+  button?.press?.();
+  expect(line.textContent).toMatch(/^Publishing…/);
+  await settle();
+  expect(moves()).toHaveLength(1);
 });
 
 it('lets a site still built from main publish each save, and keeps live at main', async () => {
   vi.useFakeTimers();
-  const line = { dataset: {}, textContent: '', append: vi.fn() };
-  vi.stubGlobal('document', {
-    getElementById: () => line,
-    addEventListener: () => {},
-    createElement: () => ({ href: '', textContent: '' }),
-  });
-  vi.stubGlobal('localStorage', { getItem: () => '{"token":"fixture"}', setItem: () => {} });
-  const asked: { url: string; method: string; body: string | undefined }[] = [];
-  const full = 'abcdef1234567890abcdef1234567890abcdef12';
-  const builtAt = new Date(Date.now() - 60_000).toISOString();
-  vi.stubGlobal('fetch', (url: string, init: RequestInit = {}) => {
-    asked.push({ url, method: init.method ?? 'GET', body: init.body as string | undefined });
-    if (url === '/_shell/build.json') {
-      return Promise.resolve(
-        Response.json({
-          builtAt,
-          commit: 'abcdef123456',
-          branch: 'main',
-        }),
-      );
-    }
-    if (url === '/api/health') return Promise.resolve(Response.json({ needsAttention: 0 }));
-    if (url.endsWith('/branches/live')) return Promise.resolve(new Response(null, { status: 404 }));
-    if (url.endsWith('/commits/abcdef123456')) return Promise.resolve(Response.json({ sha: full }));
-    if (url.includes('/compare/')) {
-      return Promise.resolve(Response.json({ status: 'identical', ahead_by: 0, commits: [] }));
-    }
-    return Promise.resolve(new Response(null, { status: 201 }));
-  });
-  // The build made from main turns the wait off (finish.ts), but the repository has publish.yml.
-  start({ repo: 'example/site', branch: 'main', publishChanges: false, publishWorkflow: true });
-  await vi.advanceTimersByTimeAsync(0);
+  const line = stubPage();
+  const { moves } = stubNetwork({ branch: 'main', live: null });
+  start({ repo: 'example/site', branch: 'main', publishChanges: false, canPublish: true });
+  await settle();
   expect(line.textContent).toMatch(/Site rebuilt 1 minute ago\. /);
   expect(line.textContent.endsWith(GOES_LIVE)).toBe(true);
-  expect(line.append).toHaveBeenCalled();
-  // live is made where the site is, before the event that moves it is sent.
-  const made = asked.findIndex((a) => a.url.endsWith('/git/refs'));
-  const dispatched = () => asked.filter((a) => a.url.endsWith('/dispatches'));
-  expect(asked[made]?.method).toBe('POST');
-  expect(JSON.parse(asked[made]?.body ?? '{}')).toEqual({ ref: 'refs/heads/live', sha: full });
-  expect(asked.findIndex((a) => a.url.endsWith('/dispatches'))).toBeGreaterThan(made);
-  expect(JSON.parse(dispatched()[0]?.body ?? '{}')).toEqual({ event_type: 'sveltia-cms-publish' });
-  // Asked once a session, not on every refresh.
+  expect(line.added.at(-1)?.textContent).toContain('finish Get started');
+  // live is made, so Cloudflare offers it as the production branch.
+  expect(moves().map((m) => [m.method, m.body])).toEqual([
+    ['POST', JSON.stringify({ ref: 'refs/heads/live', sha: 'PUBLISHED' })],
+  ]);
+  // Once a session, not on every refresh.
   await vi.advanceTimersByTimeAsync(60_000);
-  expect(asked.filter((a) => a.url.endsWith('/branches/live'))).toHaveLength(1);
-  expect(dispatched()).toHaveLength(1);
+  expect(moves()).toHaveLength(1);
   // A save builds by itself, and moves live up to it too.
+  await commit('Update Post “a”');
   markSaved();
   expect(line.textContent).toMatch(/^Publishing… usually about 2 minutes/);
-  await vi.advanceTimersByTimeAsync(0);
-  expect(dispatched()).toHaveLength(2);
+  await settle();
+  expect(moves().map((m) => m.method)).toEqual(['POST', 'PATCH']);
 });
 
-it('sends nothing from an editor left open while the site moved to live (CP-0020)', async () => {
+it('moves nothing from an editor left open while the site moved to live (CP-0020)', async () => {
   vi.useFakeTimers();
-  const line = { dataset: {}, textContent: '', append: vi.fn() };
-  vi.stubGlobal('document', {
-    getElementById: () => line,
-    addEventListener: () => {},
-    createElement: () => ({ href: '', textContent: '' }),
-  });
-  vi.stubGlobal('localStorage', { getItem: () => '{"token":"fixture"}', setItem: () => {} });
-  let branch = 'main';
-  const dispatched: string[] = [];
-  vi.stubGlobal('fetch', (url: string) => {
-    if (url === '/_shell/build.json') {
-      return Promise.resolve(
-        Response.json({
-          builtAt: new Date(Date.now() - 60_000).toISOString(),
-          commit: 'abcdef123456',
-          branch,
-        }),
-      );
-    }
-    if (url === '/api/health') return Promise.resolve(Response.json({ needsAttention: 0 }));
-    if (url.endsWith('/dispatches')) dispatched.push(url);
-    if (url.includes('/compare/')) {
-      return Promise.resolve(Response.json({ status: 'identical', ahead_by: 0, commits: [] }));
-    }
-    return Promise.resolve(new Response(null, { status: 200 }));
-  });
-  start({ repo: 'example/site', branch: 'main', publishChanges: false, publishWorkflow: true });
-  await vi.advanceTimersByTimeAsync(0);
+  stubPage();
+  const site = { branch: 'main', live: 'LIVE' };
+  const { moves } = stubNetwork(site);
+  start({ repo: 'example/site', branch: 'main', publishChanges: false, canPublish: true });
+  await settle();
   // While the site still builds from main, a save moves live up to it.
-  dispatched.length = 0;
   markSaved();
-  await vi.advanceTimersByTimeAsync(0);
-  expect(dispatched).toHaveLength(1);
+  await settle();
+  expect(moves()).toHaveLength(2);
   // The writer finishes the switch elsewhere; this editor hasn't refreshed since.
-  branch = 'live';
+  site.branch = 'live';
   markSaved();
-  await vi.advanceTimersByTimeAsync(0);
-  expect(dispatched).toHaveLength(1);
+  await settle();
+  expect(moves()).toHaveLength(2);
+});
+
+it('leaves the repository alone on a site that can’t publish from live', async () => {
+  vi.useFakeTimers();
+  stubPage();
+  const { moves } = stubNetwork({ branch: 'main', live: null });
+  start({ repo: 'example/site', branch: 'main', publishChanges: false, canPublish: false });
+  await settle();
+  markSaved();
+  await settle();
+  expect(moves()).toEqual([]);
 });
