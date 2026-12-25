@@ -809,7 +809,7 @@ describe('the daily work', () => {
     await t.run();
     const alerts = await readAlerts(t.db);
     expect(alerts.find((a) => a.kind === 'contact_limit')?.message).toBe(
-      "Your list has 905 contacts, 90% of Resend's free limit of 1,000. Plan the next step: Kit's free plan, or SES from version 1.1.",
+      "Your list has 905 contacts, 90% of Resend's free limit of 1,000. Plan the next step: Kit's free plan, or a paid plan at Resend.",
     );
     expect(t.db.query("SELECT value FROM state WHERE key = 'limit.resend'")[0]?.value).toBe(
       'notified',

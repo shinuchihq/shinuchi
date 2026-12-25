@@ -158,7 +158,7 @@ export const MESSAGES = {
   held_switch: (provider: string) =>
     `Newsletters are on hold until your subscribers have moved to ${provider}. Open Subscribers and press Move subscribers.`,
   contact_limit: (n: number, provider: string, limit: number) =>
-    `Your list has ${n.toLocaleString('en')} contacts, 90% of ${provider}'s free limit of ${limit.toLocaleString('en')}. Plan the next step: Kit's free plan, or SES from version 1.1.`,
+    `Your list has ${n.toLocaleString('en')} contacts, 90% of ${provider}'s free limit of ${limit.toLocaleString('en')}. Plan the next step: ${provider === 'Kit' ? '' : "Kit's free plan, or "}a paid plan at ${provider}.`,
   kit_webhooks_unavailable:
     "Kit's plan doesn't include webhooks, so changes made at Kit reach the site once a day.",
   removal_refused: (provider: string, ref: string) =>
