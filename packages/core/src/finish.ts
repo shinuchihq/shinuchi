@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync
 import { createRequire } from 'node:module';
 import { basename, dirname, isAbsolute, join } from 'node:path';
 import { bundledFonts, writeCards, writerFont } from './cards/card.js';
-import { editBranch, LIVE_BRANCH } from './build-info.js';
+import { editBranch, liveBranch } from './build-info.js';
 import { writeAdmin } from './cms/admin.js';
 import { cmsConfig, cmsConfigYaml, extendCmsConfig, newEntryLabels } from './cms/config.js';
 import { previewData } from './cms/preview/data.js';
@@ -133,11 +133,13 @@ export async function finishBuild(input: {
 
   // 7. The admin files.
   const { canPublish, publishChanges } = publishMode(build.prefix, build.branch);
+  const saveBranch = editBranch(build.branch, build.prefix);
+  const live = liveBranch(build.prefix, build.branch);
   const cms = extendCmsConfig(
     cmsConfig({
       settings,
       repo: build.repo,
-      branch: editBranch(build.branch),
+      branch: saveBranch,
       prefix: build.prefix,
       modules: plan.modulesOn,
       publishChanges,
@@ -154,7 +156,9 @@ export async function finishBuild(input: {
     configYaml: cmsConfigYaml(cms),
     shell: {
       repo: build.repo,
-      branch: editBranch(build.branch),
+      branch: saveBranch,
+      live,
+      folder: build.prefix,
       siteUrl: settings.site.url,
       math: settings.features.math,
       timezone: settings.site.timezone,
@@ -169,8 +173,9 @@ export async function finishBuild(input: {
         ? null
         : {
             repo: build.repo,
-            branch: editBranch(build.branch) ?? 'main',
+            branch: saveBranch ?? 'main',
             path: `${build.prefix}src/settings`,
+            folder: build.prefix,
           },
     placeholderAuthors: Object.entries(content.authors)
       .filter(([, name]) => name.trim() === PLACEHOLDER_AUTHOR)
@@ -279,13 +284,13 @@ function copyKatex(dist: string, version: string): void {
  * each save builds by itself and the set-up costs nothing but the batching.
  *
  * The editor moves live itself (cms/browser/publish.ts), so any site built from main can be set up,
- * with no workflow in its repository. A site in a folder of a larger repository isn't offered it,
- * since live would carry the rest of that repository too; building it from live by hand still works.
+ * with no workflow in its repository. A site in a folder of a larger repository publishes from a
+ * branch of its own (liveBranch, build-info.ts).
  */
 export function publishMode(
   prefix: string,
   branch: string | null,
 ): { canPublish: boolean; publishChanges: boolean } {
-  const publishChanges = branch === LIVE_BRANCH;
-  return { canPublish: publishChanges || (prefix === '' && branch === 'main'), publishChanges };
+  const publishChanges = branch === liveBranch(prefix, branch);
+  return { canPublish: publishChanges || branch === 'main', publishChanges };
 }

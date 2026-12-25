@@ -43,8 +43,10 @@ export interface State {
   nextScheduled?: { at: number; timeZone: string } | null;
   /** The site can publish from live but is still built from main (CP-0020). */
   publishSetup?: boolean;
-  /** The live build was made from the branch live (CP-0020). */
+  /** The live build was made from the site's live branch (CP-0020). */
   fromLive?: boolean;
+  /** That branch: live, or a folder site's own. */
+  live?: string;
 }
 
 /** Commits after the live build: how many, and whether one of them will be built (CP-0019). */
@@ -76,6 +78,10 @@ let publishAt: number | null = null;
 let siteRepo: string | null = null;
 /** The branch the editor saves to: main when the site is built from live (CP-0020). */
 let saveBranch: string | null = null;
+/** The branch the site publishes from: live, or its own in a folder of a larger repository. */
+let liveName = LIVE;
+/** The site's folder in its repository, such as `sites/blog/`, or '' at the root. */
+let folder = '';
 /** Saves wait for Publish Changes (CP-0019): each is marked [skip ci] and never builds by itself. */
 let publishChanges = false;
 /** The site can be set up to publish from live (CP-0020; finish.ts, publishMode). */
@@ -225,7 +231,7 @@ function describeBuild(state: State): Message {
     return {
       text:
         state.fromLive === true
-          ? "The site hasn't rebuilt since your change. In Cloudflare, check the build log, and that Production branch is still live."
+          ? `The site hasn't rebuilt since your change. In Cloudflare, check the build log, and that Production branch is still ${state.live ?? LIVE}.`
           : "The site hasn't rebuilt since your change. Check the build log in Cloudflare.",
       tone: 'warn',
     };
@@ -368,14 +374,15 @@ const render = (): void => {
       unseen,
       nextScheduled,
       publishSetup: publishSetup(),
-      fromLive: builtBranch === LIVE,
+      fromLive: builtBranch === liveName,
+      live: liveName,
     }),
   );
 };
 
 /** The site can publish from live, and the live build reports another branch (CP-0020). */
 function publishSetup(): boolean {
-  return canPublish && builtBranch !== null && builtBranch !== LIVE;
+  return canPublish && builtBranch !== null && builtBranch !== liveName;
 }
 
 /** One publish at a time in this tab, so two never race to move live. */
@@ -387,7 +394,9 @@ async function moveLive(): Promise<void> {
   const repo = siteRepo;
   if (repo === null || token === null)
     throw new PublishError('Sign in to the editor again, then press Publish Changes.', 401);
-  const run = moving.then(() => publishLive(repo, saveBranch ?? 'main', token));
+  const run = moving.then(() =>
+    publishLive(repo, { branch: saveBranch ?? 'main', live: liveName }, token),
+  );
   moving = run.catch(() => {});
   await run;
 }
@@ -425,9 +434,11 @@ let syncAsked = false;
  * it as the production branch. Then whichever branch Cloudflare builds holds every save: main
  * builds the save itself, and a writer who has set Production branch to live but not yet rebuilt
  * gets a build from live, which finishes the set-up. A failure is left to the next save or session.
+ * In a folder of a larger repository only Check publishing makes the branch, since the repository
+ * holds other work and may run checks on every new branch.
  */
 async function keepLiveAtMain(): Promise<void> {
-  if (siteRepo === null || githubToken() === null) return;
+  if (siteRepo === null || folder !== '' || githubToken() === null) return;
   syncAsked = true;
   try {
     // An editor left open while the site moved to live still thinks it builds from main. Publishing
@@ -435,7 +446,7 @@ async function keepLiveAtMain(): Promise<void> {
     // that is still built from another, known branch.
     const response = await fetch('/_shell/build.json', { cache: 'no-store' });
     const { branch } = response.ok ? ((await response.json()) as { branch?: unknown }) : {};
-    if (typeof branch !== 'string' || branch === LIVE) return;
+    if (typeof branch !== 'string' || branch === liveName) return;
     await moveLive();
   } catch {
     // The next save asks again.
@@ -537,7 +548,14 @@ async function refresh(): Promise<void> {
   render();
   timer = setTimeout(
     () => void refresh(),
-    publishing({ builtAt, savedAt, publishAt, pending, now: now(), fromLive: builtBranch === LIVE })
+    publishing({
+      builtAt,
+      savedAt,
+      publishAt,
+      pending,
+      now: now(),
+      fromLive: builtBranch === liveName,
+    })
       ? PUBLISHING_MS
       : REFRESH_MS,
   );
@@ -545,9 +563,14 @@ async function refresh(): Promise<void> {
 
 /**
  * What GitHub's compare answer says about the commits after the live build's, or null. On a site
- * built from live (CP-0020) no save builds by itself: only Publish Changes moves live.
+ * built from live (CP-0020) no save builds by itself: only Publish Changes moves live. `inFolder`
+ * names the commits that touch the site's folder, so the rest of a larger repository isn't counted.
  */
-export function pendingFrom(answer: unknown, fromLive = false): Pending | null {
+export function pendingFrom(
+  answer: unknown,
+  fromLive = false,
+  inFolder: ReadonlySet<string> | null = null,
+): Pending | null {
   if (answer === null || typeof answer !== 'object') return null;
   const {
     status,
@@ -561,11 +584,16 @@ export function pendingFrom(answer: unknown, fromLive = false): Pending | null {
   // live may hold a scheduled post's empty rebuild commit that main lacks: its saves still count.
   const known = status === 'ahead' || status === 'identical' || (fromLive && status === 'diverged');
   if (!known || typeof ahead !== 'number') return null;
-  const messages = (Array.isArray(commits) ? commits : []).map((c: unknown) => {
-    const commit = (c as { commit?: { message?: unknown } } | null)?.commit;
-    return typeof commit?.message === 'string' ? commit.message : '';
-  });
-  return { count: ahead, building: !fromLive && messages.some((m) => !SKIP.test(m)) };
+  const counted = (Array.isArray(commits) ? commits : [])
+    .map((c: unknown) => c as { sha?: unknown; commit?: { message?: unknown } } | null)
+    .filter((c) => inFolder === null || inFolder.has(String(c?.sha)));
+  const messages = counted.map((c) =>
+    typeof c?.commit?.message === 'string' ? c.commit.message : '',
+  );
+  return {
+    count: inFolder === null ? ahead : counted.length,
+    building: !fromLive && messages.some((m) => !SKIP.test(m)),
+  };
 }
 
 /**
@@ -575,17 +603,24 @@ export function pendingFrom(answer: unknown, fromLive = false): Pending | null {
 async function readPending(commit: string | null, branch: string | null): Promise<Pending | null> {
   const token = githubToken();
   if (siteRepo === null || token === null || commit === null) return null;
+  const saves = encodeURIComponent(saveBranch ?? branch ?? 'main');
+  const ask = async (path: string): Promise<unknown> => {
+    const response = await fetch(`https://api.github.com/repos/${siteRepo ?? ''}/${path}`, {
+      cache: 'no-store',
+      headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) throw new Error(String(response.status));
+    return response.json();
+  };
   try {
-    const response = await fetch(
-      `https://api.github.com/repos/${siteRepo}/compare/${commit}...${encodeURIComponent(saveBranch ?? branch ?? 'main')}`,
-      {
-        cache: 'no-store',
-        headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}` },
-      },
-    );
-    return response.ok
-      ? pendingFrom(await response.json(), branch !== null && branch !== (saveBranch ?? branch))
-      : null;
+    const answer = await ask(`compare/${commit}...${saves}`);
+    const fromLive = branch !== null && branch !== (saveBranch ?? branch);
+    const all = pendingFrom(answer, fromLive);
+    if (folder === '' || all === null || all.count === 0) return all;
+    const touching = (await ask(
+      `commits?sha=${saves}&path=${encodeURIComponent(folder.replace(/\/$/, ''))}&per_page=100`,
+    )) as { sha: string }[];
+    return pendingFrom(answer, fromLive, new Set(touching.map((c) => c.sha)));
   } catch {
     return null;
   }
@@ -597,6 +632,8 @@ export function start(
     timezone?: string;
     repo?: string | null;
     branch?: string | null;
+    live?: string;
+    folder?: string;
     publishChanges?: boolean;
     canPublish?: boolean;
   } = {},
@@ -604,6 +641,8 @@ export function start(
   siteZone = shell.timezone ?? 'UTC';
   siteRepo = shell.repo ?? null;
   saveBranch = shell.branch ?? null;
+  liveName = shell.live ?? LIVE;
+  folder = shell.folder ?? '';
   publishChanges = shell.publishChanges === true;
   canPublish = publishChanges || shell.canPublish === true;
   show({ text: 'Checking the site…', tone: 'plain' });

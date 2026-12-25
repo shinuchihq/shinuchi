@@ -5,6 +5,7 @@ import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { LIVE_BRANCH } from '../build-info.js';
 import { previewJson } from './preview/data.js';
 import type { PreviewData } from './preview/types.js';
 
@@ -12,6 +13,8 @@ const require = createRequire(import.meta.url);
 // status.js is compiled from src/cms/browser/status.ts beside this file; the CSS ships as source.
 const compiledDir = fileURLToPath(new URL('./browser/', import.meta.url));
 const sourceDir = fileURLToPath(new URL('../../src/cms/browser/', import.meta.url));
+/** Copies of the template's workflows, which the Deploy button leaves out (F-DEPLOY). */
+const workflowsDir = fileURLToPath(new URL('../../workflows/', import.meta.url));
 
 export interface AdminInput {
   dist: string;
@@ -21,6 +24,10 @@ export interface AdminInput {
     repo: string | null;
     /** The branch the editor saves to (CP-0020). */
     branch?: string | null;
+    /** The branch the site publishes from: live, or its own in a folder (build-info.ts). */
+    live?: string;
+    /** The site's folder in its repository, such as `sites/blog/`, or '' at the root. */
+    folder?: string;
     siteUrl: string;
     math: boolean;
     timezone: string;
@@ -41,6 +48,8 @@ export interface AdminInput {
   settingsDir?: SettingsDir | null;
   preview: PreviewData;
 }
+
+const GUIDES = 'https://github.com/shinuchihq/shinuchi/blob/main/docs/guides';
 
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
@@ -149,13 +158,49 @@ export interface SettingsDir {
   repo: string;
   branch: string;
   path: string;
+  /** The site's folder in its repository, or '' at the root. */
+  folder?: string;
+}
+
+/**
+ * GitHub's page for a new file, with its name and contents filled in, so the writer only presses
+ * Commit changes. GitHub refuses links of about 7,000 characters (measured 25 Dec 2026), which the
+ * workflows stay well below.
+ */
+export function workflowLink({ repo, branch }: SettingsDir, name: string): string {
+  const contents = readFileSync(join(workflowsDir, name), 'utf8');
+  return `https://github.com/${repo}/new/${encodeURIComponent(branch)}?filename=.github/workflows/${name}&value=${encodeURIComponent(contents)}`;
+}
+
+/**
+ * The two optional workflows the Deploy button can't copy. Each is one link and one press on GitHub.
+ * They run at the root of a repository, so a site in a folder isn't offered them.
+ */
+function extrasSection(dir: SettingsDir | null): string {
+  if (dir === null || (dir.folder ?? '') !== '') return '';
+  const item = (name: string, title: string, text: string, link: string) =>
+    `<li data-workflow="${name}">
+<h3>${title}</h3>
+<p>${text}</p>
+<a class="add" href="${escapeHtml(workflowLink(dir, name))}" target="_blank" rel="noopener">${link}</a>
+<p class="added" hidden>Added to your repository.</p>
+</li>`;
+  return `<section id="extras" aria-labelledby="extras-title">
+<h2 id="extras-title">Extras</h2>
+<p>Both are optional and run on GitHub. Each link opens GitHub with the file filled in: press Commit changes there, and again in the box that opens.</p>
+<ul>
+${item('ci.yml', 'Checks', 'Look for broken links, missing image descriptions and other mistakes on each update and each time you publish. GitHub emails you when one fails.', 'Add the checks')}
+${item('import-substack.yml', 'Import from Substack', `Brings your Substack posts over. After adding it, follow <a href="${GUIDES}/substack.md" target="_blank" rel="noopener">Moving from Substack</a>.`, 'Add the import')}
+</ul>
+</section>
+`;
 }
 
 export function setupPage(
   siteTitle: string,
   placeholderAuthors: readonly string[] = [],
   settingsDir: SettingsDir | null = null,
-  canPublish = false,
+  live: string | null = null,
 ): string {
   const settingsAttrs =
     settingsDir === null
@@ -174,7 +219,7 @@ export function setupPage(
 <script type="module" src="/admin/setup/setup.js"></script>
 </head>
 <body>
-<main id="setup"${placeholderAuthors.length === 0 ? '' : ` data-placeholder-authors="${escapeHtml(placeholderAuthors.join(' '))}"`}${settingsAttrs}${canPublish ? ' data-publish="live"' : ''}>
+<main id="setup"${placeholderAuthors.length === 0 ? '' : ` data-placeholder-authors="${escapeHtml(placeholderAuthors.join(' '))}"`}${settingsAttrs}${live === null ? '' : ` data-publish="${escapeHtml(live)}"`}>
 <h1>Get started</h1>
 <p id="message" role="alert" hidden></p>
 <div id="steps" hidden>
@@ -229,7 +274,7 @@ export function setupPage(
 <button type="button" id="dns-recheck">Check again</button>
 <p id="dns-checked" role="status"></p>
 </section>
-</div>
+${extrasSection(settingsDir)}</div>
 </main>
 </body>
 </html>
@@ -391,7 +436,9 @@ export async function writeAdmin(input: AdminInput): Promise<void> {
       input.siteTitle,
       input.placeholderAuthors ?? [],
       input.settingsDir ?? null,
-      input.shell.canPublish === true || input.shell.publishChanges === true,
+      input.shell.canPublish === true || input.shell.publishChanges === true
+        ? (input.shell.live ?? LIVE_BRANCH)
+        : null,
     ),
   );
   writeFileSync(join(setup, 'setup.js'), readFileSync(join(compiledDir, 'setup.js')));

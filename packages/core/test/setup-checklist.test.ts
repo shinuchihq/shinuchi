@@ -1,6 +1,7 @@
 // Get started's checklist and the admin page's Connect GitHub state (CP-0004; Writer and CMS tab).
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { adminScript, setupPage } from '../src/cms/admin.js';
+import { adminScript, setupPage, workflowLink } from '../src/cms/admin.js';
 import {
   newsletterPlan,
   planText,
@@ -286,7 +287,33 @@ describe('Publish from the live branch (CP-0020)', () => {
   });
 
   it('marks the page of a site with Publish Changes', () => {
-    expect(setupPage('Field Notes', [], null, true)).toContain(' data-publish="live">');
+    expect(setupPage('Field Notes', [], null, 'live')).toContain(' data-publish="live">');
     expect(setupPage('Field Notes')).not.toContain('data-publish');
+    const step = steps(DONE, [], 'other', 'live-sites-blog').find((s) => s.id === 'publishing');
+    expect(step?.text).toContain('Set Production branch to live-sites-blog and press Save.');
+  });
+});
+
+describe('Extras', () => {
+  const dir = { repo: 'example/site', branch: 'main', path: 'src/settings', folder: '' };
+  const template = (name: string) =>
+    readFileSync(new URL(`../../../template/.github/workflows/${name}`, import.meta.url), 'utf8');
+
+  it.each(['ci.yml', 'import-substack.yml'])('links to GitHub with %s filled in', (name) => {
+    const link = workflowLink(dir, name);
+    const url = new URL(link);
+    expect(url.origin + url.pathname).toBe('https://github.com/example/site/new/main');
+    expect(url.searchParams.get('filename')).toBe(`.github/workflows/${name}`);
+    // Core's copy is the template's file.
+    expect(url.searchParams.get('value')).toBe(template(name));
+    // GitHub answered 7,000 characters with an error (25 Dec 2026).
+    expect(link.length).toBeLessThan(5_000);
+    expect(setupPage('Field Notes', [], dir)).toContain(link.replaceAll('&', '&amp;'));
+  });
+
+  it('offers them only to a site at the root of a known repository', () => {
+    expect(setupPage('Field Notes')).not.toContain('id="extras"');
+    const inFolder = { ...dir, folder: 'sites/blog/' };
+    expect(setupPage('Field Notes', [], inFolder)).not.toContain('id="extras"');
   });
 });

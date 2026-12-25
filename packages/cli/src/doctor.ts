@@ -212,7 +212,7 @@ function checkFiles(root: string, pkg: Json, main: string | undefined): Problem[
   if (existsSync(join(root, '.git')))
     need(
       '.github/workflows/ci.yml',
-      "Copy the template's, which runs shinuchi check on every push; the Deploy button leaves it out",
+      "Press Add the checks in the editor's Get started; the Deploy button leaves this file out",
     );
   return problems;
 }

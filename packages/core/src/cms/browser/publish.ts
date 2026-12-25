@@ -9,7 +9,8 @@
 // commits of scheduled posts. Only empty commits are left behind when live moves. Anything else on
 // live that main lacks stops the publish, so no work is ever overwritten.
 
-/** The branch the site is built from once Publish Changes is set up (build-info.ts). */
+/** The branch a site is built from once Publish Changes is set up; a site in a folder of a larger
+ * repository has its own, such as live-sites-blog (build-info.ts, liveBranch). */
 export const LIVE = 'live';
 export const PUBLISH_MESSAGE = 'Publish changes';
 
@@ -84,13 +85,19 @@ function github(repo: string, token: string, fetcher: typeof fetch) {
   };
 }
 
+/** The branch the editor saves to, and the one the site is built from. */
+export interface Branches {
+  branch: string;
+  live: string;
+}
+
 /**
- * Puts everything on `branch` live and answers the new commit on live. With nothing saved since the
- * last publish, live is built again as it is. Throws PublishError, leaving live where it was.
+ * Puts everything on `branch` live and answers the new commit on `live`. With nothing saved since
+ * the last publish, live is built again as it is. Throws PublishError, leaving live where it was.
  */
 export async function publishLive(
   repo: string,
-  branch: string,
+  { branch, live: target }: Branches,
   token: string,
   fetcher: typeof fetch = (...args) => fetch(...args),
 ): Promise<string> {
@@ -103,7 +110,7 @@ export async function publishLive(
     shaOf(record(await ask(`git/commits/${sha}`)).tree);
 
   const head = string(await headOf(branch));
-  const live = await headOf(LIVE, true);
+  const live = await headOf(target, true);
   let base = head;
   let force = false;
   if (live !== null) {
@@ -118,7 +125,7 @@ export async function publishLive(
       // The count must match, so a partial list never passes.
       if (commits.length !== ahead)
         throw new PublishError(
-          "GitHub didn't list every commit on live. Press Publish Changes again.",
+          `GitHub didn't list every commit on ${target}. Press Publish Changes again.`,
         );
       const trees = new Map(commits.map((commit) => [commit.sha, commit.tree]));
       const common = listed(compared.merge_base_commit);
@@ -127,7 +134,7 @@ export async function publishLive(
         const parent = string(commit.parents[0]);
         if (commit.tree !== (trees.get(parent) ?? (await treeOf(parent))))
           throw new PublishError(
-            `The live branch holds a change ${branch} doesn't (${commit.sha.slice(0, 7)}). Move it to ${branch} on GitHub, then publish again.`,
+            `The branch ${target} holds a change ${branch} doesn't (${commit.sha.slice(0, 7)}). Move it to ${branch} on GitHub, then publish again.`,
           );
       }
       force = true;
@@ -140,12 +147,15 @@ export async function publishLive(
     }),
   );
   if (live === null) {
-    await ask('git/refs', { method: 'POST', body: { ref: `refs/heads/${LIVE}`, sha: commit } });
+    await ask('git/refs', { method: 'POST', body: { ref: `refs/heads/${target}`, sha: commit } });
   } else {
     // Move live only from the commit checked above.
-    if ((await headOf(LIVE)) !== live)
-      throw new PublishError('live changed while publishing. Press Publish Changes again.');
-    await ask(`git/refs/heads/${LIVE}`, { method: 'PATCH', body: { sha: commit, force } });
+    if ((await headOf(target)) !== live)
+      throw new PublishError(`${target} changed while publishing. Press Publish Changes again.`);
+    await ask(`git/refs/heads/${encodeURIComponent(target)}`, {
+      method: 'PATCH',
+      body: { sha: commit, force },
+    });
   }
   return commit;
 }

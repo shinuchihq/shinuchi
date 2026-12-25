@@ -4,7 +4,7 @@
 // Requests use the shell_admin cookie, falling back once to the writer's GitHub token, as the
 // subscriber tools do. Plain DOM, one script, no framework.
 
-import { publishLive } from './publish.js';
+import { LIVE, publishLive } from './publish.js';
 
 export interface Facts {
   github: {
@@ -81,6 +81,7 @@ export function steps(
   f: Facts,
   placeholderAuthors: readonly string[] = [],
   publishing: Publishing = null,
+  live = LIVE,
 ): Step[] {
   const out: Step[] = [];
   const name = NAMES[f.provider.id];
@@ -113,7 +114,7 @@ export function steps(
         : { link: { href: f.github.appUrl, text: "Open your app's settings" } }),
     });
   }
-  if (publishing !== null) out.push(publishingStep(publishing));
+  if (publishing !== null) out.push(publishingStep(publishing, live));
   const missing = [
     ...(f.site.titleSet ? [] : ['the title']),
     ...(f.site.urlSet ? [] : ['the address']),
@@ -250,19 +251,19 @@ export function steps(
  * default branch, and the site must be built from live, so that a save waits for Publish Changes.
  * Until then each save builds by itself (finish.ts), so skipping this step loses only the batching.
  */
-function publishingStep(publishing: 'live' | 'other'): Step {
+function publishingStep(publishing: 'live' | 'other', live: string): Step {
   return publishing === 'live'
     ? {
         id: 'publishing',
         state: 'done',
         title: 'Publish Changes',
-        text: 'Your site is built from the live branch: what you save goes live when you press Publish Changes.',
+        text: `Your site is built from the branch ${live}: what you save goes live when you press Publish Changes.`,
       }
     : {
         id: 'publishing',
         state: 'todo',
         title: 'Publish from the live branch',
-        text: "Your saves go live as you make them. To check them over and put them live together with Publish Changes, build your site from the live branch. In Cloudflare, open Workers & Pages, choose your Worker, then Settings → Builds. Set Production branch to live and press Save. If live isn't in the list, press Check publishing below, wait a minute and reload the Cloudflare page. Then select Previews Base beside Builds and turn off Builds for Preview branches. Last, press Check publishing: your site rebuilds from live, with anything you've saved, in about 2 minutes, and this step is ticked.",
+        text: `Your saves go live as you make them. To check them over and put them live together with Publish Changes, build your site from the branch ${live}. In Cloudflare, open Workers & Pages, choose your Worker, then Settings → Builds. Set Production branch to ${live} and press Save. If ${live} isn't in the list, press Check publishing below, wait a minute and reload the Cloudflare page. Then select Previews Base beside Builds and turn off Builds for Preview branches. Last, press Check publishing: your site rebuilds from ${live}, with anything you've saved, in about 2 minutes, and this step is ticked.`,
         button: { id: 'check-publishing', text: 'Check publishing' },
       };
 }
@@ -377,7 +378,7 @@ function render(f: Facts): void {
   const listEl = $('checklist');
   listEl.replaceChildren();
   const placeholders = ($('setup').dataset.placeholderAuthors ?? '').split(' ').filter(Boolean);
-  for (const step of steps(f, placeholders, publishing())) {
+  for (const step of steps(f, placeholders, publishing(), liveName())) {
     const item = el('li', undefined, { 'data-state': step.state, 'data-step': step.id });
     const head = el('p', undefined, { class: 'step-title' });
     head.append(
@@ -663,8 +664,38 @@ async function sendTest(): Promise<void> {
   }
 }
 
+let extrasRead = false;
+
+/** Says which of the optional workflows the repository already has, and hides their links. */
+async function markExtras(): Promise<void> {
+  const { repo, branch } = $('setup').dataset;
+  const bearer = token();
+  if (extrasRead || document.getElementById('extras') === null) return;
+  if (repo === undefined || branch === undefined || bearer === null) return;
+  extrasRead = true;
+  try {
+    const response = await fetch(
+      `https://api.github.com/repos/${repo}/contents/.github/workflows?ref=${encodeURIComponent(branch)}`,
+      {
+        cache: 'no-store',
+        headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${bearer}` },
+      },
+    );
+    if (!response.ok) return; // 404: the repository has none
+    const names = new Set(((await response.json()) as { name?: string }[]).map((f) => f.name));
+    for (const item of document.querySelectorAll<HTMLElement>('#extras [data-workflow]')) {
+      const has = names.has(item.dataset.workflow);
+      (item.querySelector('.add') as HTMLElement).hidden = has;
+      (item.querySelector('.added') as HTMLElement).hidden = !has;
+    }
+  } catch {
+    // Unknown: the links stay, and GitHub says so if the file is already there.
+  }
+}
+
 function showSetup(facts: Facts): void {
   render(facts);
+  void markExtras();
   $('steps').hidden = false;
   void offerNewsletter(facts);
   offerTest(facts);
@@ -685,9 +716,12 @@ let builtBranch: string | null = null;
 /** Status lines beside the checklist's buttons, by button id, kept across a re-render. */
 const notes: Record<string, string> = {};
 
+/** The branch this site publishes from: live, or its own in a folder of a larger repository. */
+const liveName = (): string => $('setup').dataset.publish ?? LIVE;
+
 function publishing(): Publishing {
-  if ($('setup').dataset.publish !== 'live' || builtBranch === null) return null;
-  return builtBranch === 'live' ? 'live' : 'other';
+  if ($('setup').dataset.publish === undefined || builtBranch === null) return null;
+  return builtBranch === liveName() ? 'live' : 'other';
 }
 
 function note(id: string, text: string): void {
@@ -706,6 +740,7 @@ const CHECK_FOR_MS = 10 * 60_000;
 async function checkPublishing(): Promise<void> {
   const id = 'check-publishing';
   const { repo, branch = 'main' } = $('setup').dataset;
+  const live = liveName();
   const githubToken = token();
   if (repo === undefined || githubToken === null) {
     note(id, 'Sign in to the editor first, then press Check publishing again.');
@@ -713,9 +748,9 @@ async function checkPublishing(): Promise<void> {
   }
   const button = document.getElementById(id) as HTMLButtonElement | null;
   if (button !== null) button.disabled = true;
-  note(id, 'Asking your site to rebuild from live…');
+  note(id, `Asking your site to rebuild from ${live}…`);
   try {
-    await publishLive(repo, branch, githubToken);
+    await publishLive(repo, { branch, live }, githubToken);
   } catch (error) {
     note(
       id,
@@ -730,13 +765,13 @@ async function checkPublishing(): Promise<void> {
   }
   note(
     id,
-    'Rebuilding from live. It takes about 2 minutes, and this step is ticked when it’s done.',
+    `Rebuilding from ${live}. It takes about 2 minutes, and this step is ticked when it’s done.`,
   );
   const until = Date.now() + CHECK_FOR_MS;
   while (Date.now() < until) {
     await new Promise((resolve) => setTimeout(resolve, CHECK_EVERY_MS));
     builtBranch = await readBuiltBranch();
-    if (builtBranch === 'live') {
+    if (builtBranch === live) {
       note(id, '');
       await load();
       return;
@@ -744,7 +779,7 @@ async function checkPublishing(): Promise<void> {
   }
   note(
     id,
-    "Your site hasn't rebuilt from live yet. In Cloudflare, check that Production branch is live and that the latest build finished, then press Check publishing again.",
+    `Your site hasn't rebuilt from ${live} yet. In Cloudflare, check that Production branch is ${live} and that the latest build finished, then press Check publishing again.`,
   );
 }
 
@@ -855,6 +890,11 @@ export async function init(): Promise<void> {
       return;
     }
     void connect(key);
+  });
+  // Back from GitHub's page in another tab, the file may be there now.
+  window.addEventListener('focus', () => {
+    extrasRead = false;
+    void markExtras();
   });
   $('provider-again').addEventListener('click', () => void connect(null));
   $('resend-connect').addEventListener('click', () => void connectResend());

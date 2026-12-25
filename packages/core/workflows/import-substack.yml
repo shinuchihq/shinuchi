@@ -1,0 +1,44 @@
+# Import from Substack. Run it by hand from the Actions
+# tab, with the tag of the draft release that holds Substack's posts ZIP. It turns the posts into
+# Markdown with their images and opens a pull request, whose preview you check before merging.
+# Then it deletes the draft release, so the export is gone from GitHub. It never commits a CSV.
+# The steps are in @shinuchi/cli, scripts/import-substack.sh, so they update with your site.
+# Actions are pinned to full commit SHAs.
+name: Import from Substack
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: The tag of the draft release that holds Substack's posts ZIP
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-substack
+  cancel-in-progress: false
+
+jobs:
+  import:
+    name: Import the posts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write # push the import branch and delete the draft release
+      pull-requests: write # open the pull request
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      REPO_PRIVATE: ${{ github.event.repository.private }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: bash node_modules/@shinuchi/cli/scripts/import-substack.sh

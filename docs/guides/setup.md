@@ -60,6 +60,8 @@ GitHub then brings you back to your editor.
 
 Until then each save goes live by itself, about 2 minutes later, and the line at the top of the editor links to Get started. If you set the production branch but forget **Check publishing**, your next save finishes the job.
 
+If your site is in a folder of a larger repository, its branch has the folder's name in it, such as `live-sites-blog`, and **Check publishing** makes it. **Get started** shows the name: use it wherever this guide says `live`.
+
 ### Step 4: Your settings
 
 1. Open **Site settings** → **Site** and fill in:

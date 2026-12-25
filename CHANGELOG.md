@@ -8,8 +8,11 @@ so an upgrade never needs edits to your posts or settings.
 
 - **What changed.** The editor's **Publish Changes** now works by itself, without a workflow in your
   repository. The Deploy to Cloudflare button leaves workflow files out, so sites made with it could
-  only publish each save separately. The template no longer has `publish.yml`. The upgrading guide
-  shows how to add the site's checks, and the Substack guide how to add the import.
+  only publish each save separately. The template no longer has `publish.yml`.
+  - Get started has **Extras**: the site's checks and the Substack import are each added with one
+    link, which opens GitHub with the file filled in.
+  - A site in a folder of a larger repository can use **Publish Changes** too. It publishes from a
+    branch of its own, so other sites in the repository aren't touched.
 - **Fixed.**
   - An image's description and title can be filled in without opening Post settings.
   - **Save and Publish** publishes on a site built from the `live` branch.

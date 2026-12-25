@@ -89,9 +89,20 @@ export function readBuildInfo(root: string, env: Env = process.env): BuildInfo {
  */
 export const LIVE_BRANCH = 'live';
 
+/**
+ * The branch a site publishes from. A site in a folder of a larger repository gets one of its own,
+ * such as live-sites-blog, so that publishing it leaves the repository's other sites as they are.
+ * One already built from live keeps it.
+ */
+export function liveBranch(prefix: string, built: string | null): string {
+  if (prefix === '' || built === LIVE_BRANCH) return LIVE_BRANCH;
+  const folder = prefix.replace(/[^A-Za-z0-9_]+/g, '-').replace(/^-|-$/g, '');
+  return `${LIVE_BRANCH}-${folder || 'site'}`;
+}
+
 /** The branch the editor saves to and counts pending saves on: main for a site built from live. */
-export function editBranch(built: string | null): string | null {
-  return built === LIVE_BRANCH ? 'main' : built;
+export function editBranch(built: string | null, prefix = ''): string | null {
+  return built === liveBranch(prefix, built) ? 'main' : built;
 }
 
 const OWNER_NAME = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;

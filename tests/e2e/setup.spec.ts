@@ -102,6 +102,8 @@ test('Get started lists what setup still needs, and connects Resend', async ({ p
     }
     return route.fulfill({ json: FACTS });
   });
+  // The branch this checkout is on decides whether the live-branch step shows, so leave it unknown.
+  await page.route('**/_shell/build.json', (route) => route.fulfill({ json: {} }));
   await page.goto('/admin/setup/');
   const steps = page.locator('#checklist > li');
   await expect(steps).toHaveCount(7);
@@ -348,14 +350,11 @@ test('Check publishing moves live itself, with no workflow in the repository (CP
   // A site of its own, built from main: the page is marked, and names the branch it saves to.
   await page.route('**/admin/setup/', async (route) => {
     const response = await route.fetch();
-    const body = (await response.text()).replace(
-      '<main id="setup"',
-      '<main id="setup" data-publish="live"',
-    );
-    await route.fulfill({
-      response,
-      body: body.replace(/data-branch="[^"]*"/, 'data-branch="main"'),
-    });
+    const body = (await response.text())
+      .replace(/ data-publish="[^"]*"/, '')
+      .replace('<main id="setup"', '<main id="setup" data-publish="live"')
+      .replace(/data-branch="[^"]*"/, 'data-branch="main"');
+    await route.fulfill({ response, body });
   });
   await page.goto('/admin/setup/');
   await page.getByRole('button', { name: 'Check publishing' }).click();
@@ -374,6 +373,7 @@ test('Publish Changes in the editor moves live itself, under the admin policy (C
     const body = (await response.text())
       .replace(/"repo":(null|"[^"]*")/, '"repo":"example/site"')
       .replace(/"branch":(null|"[^"]*")/, '"branch":"main"')
+      .replace(/"live":"[^"]*","folder":"[^"]*"/, '"live":"live","folder":""')
       .replace(/"publishChanges":\w+/, '"publishChanges":true');
     await route.fulfill({ response, body });
   });

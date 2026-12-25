@@ -96,12 +96,13 @@ class FakeGitHub {
       this.refs[body.ref.replace('refs/heads/', '')] = body.sha;
       return Response.json({}, { status: 201 });
     }
-    if (method === 'PATCH' && path === 'git/refs/heads/live') {
+    const [, moved] = /^git\/refs\/heads\/(live.*)$/.exec(path) ?? [];
+    if (method === 'PATCH' && moved !== undefined) {
       // GitHub refuses a move that isn't a fast-forward unless it is forced.
       this.forced.push(body.force);
-      if (!body.force && !this.history(body.sha).includes(this.refs.live ?? ''))
+      if (!body.force && !this.history(body.sha).includes(this.refs[moved] ?? ''))
         return new Response(null, { status: 422 });
-      this.refs.live = body.sha;
+      this.refs[moved] = body.sha;
       return Response.json({});
     }
     throw new Error(`unexpected: ${method} ${path}`);
@@ -112,7 +113,7 @@ let hub: FakeGitHub;
 beforeEach(() => {
   hub = new FakeGitHub();
 });
-const publish = () => publishLive('o/s', 'main', 'token', hub.fetch);
+const publish = (live = 'live') => publishLive('o/s', { branch: 'main', live }, 'token', hub.fetch);
 /** live's newest commit is an empty one, on this commit of main. */
 const liveIsOn = (sha: string) => {
   const top = hub.commits[hub.refs.live ?? ''];
@@ -125,6 +126,18 @@ describe('publishLive', () => {
     expect(await publish()).toBe(hub.refs.live);
     liveIsOn('M1');
     expect(hub.refs.main).toBe('M1');
+  });
+
+  it('publishes one site of a larger repository without moving another’s branch', async () => {
+    hub.commit('M1', 'main', 'T1');
+    await publish('live-sites-blog');
+    const blog = hub.refs['live-sites-blog'];
+    hub.commit('M2', 'main', 'T2');
+    await publish('live-sites-shop');
+    await publish('live-sites-shop');
+    expect(hub.refs['live-sites-blog']).toBe(blog);
+    expect(hub.commits[hub.refs['live-sites-shop'] ?? '']?.tree).toBe('T2');
+    expect(hub.refs).not.toHaveProperty('live');
   });
 
   it('puts the saves since the last publish live, leaving only its own empty commit behind', async () => {
@@ -160,7 +173,7 @@ describe('publishLive', () => {
   it("stops when live holds a change main doesn't", async () => {
     hub.branch('live', 'main').commit('abcdef1234', 'live', 'EDIT').commit('M1', 'main', 'T1');
     await expect(publish()).rejects.toThrow(
-      "The live branch holds a change main doesn't (abcdef1)",
+      "The branch live holds a change main doesn't (abcdef1)",
     );
     expect(hub.refs.live).toBe('abcdef1234');
   });

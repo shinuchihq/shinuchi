@@ -23,9 +23,8 @@ Merging an update can't email your subscribers by itself: only posts send email,
 
 The checks build your site and look for broken links, missing image descriptions and other mistakes, on each update and each time you publish. GitHub emails you when one fails. They run as a GitHub workflow, which the Deploy to Cloudflare button can't copy, so a site made with the button has none until you add it. It's optional, and you do it once:
 
-1. Open the template's [ci.yml](https://github.com/shinuchihq/shinuchi/blob/main/template/.github/workflows/ci.yml) and press **Copy raw file**, at the top right of the file.
-2. In your repository, press **Add file** → **Create new file**.
-3. Name it exactly `.github/workflows/ci.yml`, paste, and press **Commit changes**. Nothing on your site changes.
+1. In your editor, open **Get started**, and under **Extras** press **Add the checks**. GitHub opens with the file filled in.
+2. Press **Commit changes**, then **Commit changes** again in the box that opens. Nothing on your site changes.
 
 ## Undo an upgrade
 

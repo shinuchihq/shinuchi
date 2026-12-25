@@ -385,9 +385,16 @@ describe('the CMS configuration follows the schemas (§9.2)', () => {
     const never = { canPublish: false, publishChanges: false };
     expect(publishMode('', null)).toEqual(never);
     expect(publishMode('', 'some-preview')).toEqual(never);
-    // live would carry the rest of a larger repository.
-    expect(publishMode('sites/blog/', 'main')).toEqual(never);
+    expect(publishMode('sites/blog/', 'live-sites-shop')).toEqual(never);
     expect(publishMode('sites/blog/', 'live')).toEqual({ canPublish: true, publishChanges: true });
+  });
+
+  it('gives a site in a folder of a larger repository a branch of its own', () => {
+    expect(publishMode('sites/blog/', 'main')).toEqual({ canPublish: true, publishChanges: false });
+    expect(publishMode('sites/blog/', 'live-sites-blog')).toEqual({
+      canPublish: true,
+      publishChanges: true,
+    });
   });
 
   it('lists no stock photo service, since the admin policy blocks them', () => {

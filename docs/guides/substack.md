@@ -23,10 +23,9 @@ Keep both files private. The ZIP may hold your subscriber list too; the importer
 
 The import runs as a GitHub workflow. The Deploy to Cloudflare button can't copy workflows, so add this one yourself, once. If your repository's **Actions** tab already lists **Import from Substack**, skip to the last step.
 
-1. Open the template's [import-substack.yml](https://github.com/shinuchihq/shinuchi/blob/main/template/.github/workflows/import-substack.yml) and press **Copy raw file**, at the top right of the file.
-2. In your repository, press **Add file** → **Create new file**.
-3. Name it exactly `.github/workflows/import-substack.yml`, paste, and press **Commit changes**. Nothing on your site changes.
-4. GitHub doesn't let workflows open pull requests until you allow it. Open **Settings** → **Actions** → **General**, and under **Workflow permissions** turn on **Allow GitHub Actions to create and approve pull requests**. Save.
+1. In your editor, open **Get started**, and under **Extras** press **Add the import**. GitHub opens with the file filled in.
+2. Press **Commit changes**, then **Commit changes** again in the box that opens. Nothing on your site changes.
+3. GitHub doesn't let workflows open pull requests until you allow it. Open **Settings** → **Actions** → **General**, and under **Workflow permissions** turn on **Allow GitHub Actions to create and approve pull requests**. Save.
 
 ## 4. Run the import
 

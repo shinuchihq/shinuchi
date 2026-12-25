@@ -1,8 +1,9 @@
 # The site's checks, on every push and pull request. The editor saves with [skip ci], which skips
 # this too; Publish Changes then pushes a commit without the mark to the branch live, so the checks
 # run on what readers get. A failure emails whoever made the commit or pressed Publish Changes;
-# Workers Builds deploys content either way, because only a build error stops a deploy. The browser checks use the Google Chrome that GitHub's Ubuntu
-# runners come with, so nothing is downloaded for them. Actions are pinned to full commit SHAs.
+# Workers Builds deploys content either way, because only a build error stops a deploy. The browser
+# checks use the Google Chrome that GitHub's Ubuntu runners come with, so nothing is downloaded for
+# them. Actions are pinned to full commit SHAs.
 name: CI
 
 on:

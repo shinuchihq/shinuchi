@@ -74,7 +74,13 @@ interface Asked {
  * The site and GitHub: `saves` commits wait on main after the live build's, main is at MAIN, and
  * live, when there is one, is an empty commit on main's parent.
  */
-function stubNetwork(site: { branch: string; saves?: number; live?: string | null }) {
+function stubNetwork(site: {
+  branch: string;
+  saves?: number;
+  live?: string | null;
+  /** Which commits touch the site's folder, in a larger repository. */
+  inFolder?: string[];
+}) {
   const asked: Asked[] = [];
   const builtAt = new Date(Date.now() - 60_000).toISOString();
   const empty = (sha: string, parent: string) => ({
@@ -108,9 +114,14 @@ function stubNetwork(site: { branch: string; saves?: number; live?: string | nul
         return Response.json({
           status: count === 0 ? 'identical' : 'ahead',
           ahead_by: count,
-          commits: Array.from({ length: count }, () => ({ commit: { message: 'Delete Post' } })),
+          commits: Array.from({ length: count }, (_, n) => ({
+            sha: `S${String(n)}`,
+            commit: { message: 'Delete Post' },
+          })),
         });
       }
+      if (url.includes('/commits?'))
+        return Response.json((site.inFolder ?? []).map((sha) => ({ sha })));
       if (url.endsWith('/git/commits') && method === 'POST')
         return Response.json({ sha: 'PUBLISHED' }, { status: 201 });
       if (url.includes('/git/commits/')) return Response.json({ tree: { sha: 'TREE' } });
@@ -320,4 +331,31 @@ it('leaves the repository alone on a site that can’t publish from live', async
   markSaved();
   await settle();
   expect(moves()).toEqual([]);
+});
+
+it('counts only the saves in the site’s own folder of a larger repository', async () => {
+  vi.useFakeTimers();
+  const line = stubPage();
+  const site = { branch: 'live-sites-blog', saves: 3, inFolder: ['S1', 'OLD'] };
+  const { asked } = stubNetwork(site);
+  const shell = { repo: 'example/site', branch: 'main', live: 'live-sites-blog' };
+  start({ ...shell, folder: 'sites/blog/', publishChanges: true });
+  await settle();
+  expect(line.textContent).toMatch(/^1 saved change not published yet/);
+  expect(asked.map((a) => a.url)).toContain(
+    'https://api.github.com/repos/example/site/commits?sha=main&path=sites%2Fblog&per_page=100',
+  );
+});
+
+it('makes no branch in a larger repository until Check publishing is pressed', async () => {
+  vi.useFakeTimers();
+  const line = stubPage();
+  const { moves } = stubNetwork({ branch: 'main', live: null });
+  const shell = { repo: 'example/site', branch: 'main', live: 'live-sites-blog' };
+  start({ ...shell, folder: 'sites/blog/', canPublish: true });
+  await settle();
+  markSaved();
+  await settle();
+  expect(moves()).toEqual([]);
+  expect(line.added.at(-1)?.textContent).toContain('finish Get started');
 });
