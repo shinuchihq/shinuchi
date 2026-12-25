@@ -178,6 +178,26 @@ describe('the email stage', () => {
     expect(text).toBe('One.[1] Two.[2]\n\n## Notes\n\n1. First.\n2. Second.');
   });
 
+  it('says in the text part which words are crossed out', async () => {
+    const { html, text } = await body(
+      'Use the ~~north~~ south gate.\n\n- ~~Bring [a map](/map/)~~\n\n| Gate |\n| --- |\n| ~~East~~ |\n\nType `~~this~~`.\n',
+    );
+    expect(html).toContain('<del>north</del>');
+    expect(text).toBe(
+      'Use the [crossed out: north] south gate.\n\n- [crossed out: Bring a map (https://example.com/map/)]\n\nGate\n[crossed out: East]\n\nType ~~this~~.',
+    );
+  });
+
+  it('gives the address of every link in the text part, wherever the post writes it', async () => {
+    const { text } = await body(
+      'Read [the *map*][M], [plan][], [notes] and [https://example.org/][home].[^a]\n\n[m]: /map/\n[m]: /second/\n[home]: https://example.org/\n\n> [plan]: https://example.org/plan\n\n[notes]: #notes\n\n[^a]: From [the plan][plan].\n',
+    );
+    expect(text).toContain(
+      'Read the map (https://example.com/map/), plan (https://example.org/plan), notes (https://example.com/why-i-left/#notes) and https://example.org/.[1]',
+    );
+    expect(text).toContain('1. From the plan (https://example.org/plan).');
+  });
+
   it('shows math as its TeX, with a link to the web for display math', async () => {
     const { html, text } = await body('Inline $x^2$.\n\n$$\ny = mx + c\n$$\n');
     expect(html).toMatch(/<code style="[^"]*background-color:#f3f2ee[^"]*">x\^2<\/code>/);

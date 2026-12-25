@@ -1,10 +1,11 @@
 // The plain-text part (Build tab, Email rendering), built from the Markdown tree after core's remark
 // stage. Paragraphs are separated by blank lines and never hard-wrapped; headings keep their ## marks;
-// emphasis marks are dropped; a link is `text (url)`, or the URL alone when they match; an image is
-// `[Image: alt]` with any caption on the next line; lists use `- ` and `1. `, indented 4 spaces per
-// level; code blocks are indented 4 spaces; math is its TeX between $ signs; footnotes are `[1]` with
-// a Notes list at the end.
+// emphasis marks are dropped; struck text is `[crossed out: text]`; a link is `text (url)`, or the URL
+// alone when they match, wherever its address is written; an image is `[Image: alt]` with any caption
+// on the next line; lists use `- ` and `1. `, indented 4 spaces per level; code blocks are indented 4
+// spaces; math is its TeX between $ signs; footnotes are `[1]` with a Notes list at the end.
 import type { FootnoteDefinition, Nodes, Root, RootContent } from 'mdast';
+import { visit } from 'unist-util-visit';
 
 export interface TextOptions {
   postUrl: string;
@@ -34,6 +35,11 @@ export function emailText(tree: Root, options: TextOptions): string {
   for (const node of tree.children) {
     if (node.type === 'footnoteDefinition') definitions.set(node.identifier, node);
   }
+  // The addresses of links written as [text][name]. The first definition of a name counts.
+  const addresses = new Map<string, string>();
+  visit(tree, 'definition', (node) => {
+    if (!addresses.has(node.identifier)) addresses.set(node.identifier, node.url);
+  });
   const numbers = new Map<string, number>();
   const numberOf = (identifier: string): number => {
     let n = numbers.get(identifier);
@@ -42,6 +48,11 @@ export function emailText(tree: Root, options: TextOptions): string {
       numbers.set(identifier, n);
     }
     return n;
+  };
+
+  const linkText = (label: string, href: string): string => {
+    const url = absolute(href);
+    return label === url || label === href ? url : `${label} (${url})`;
   };
 
   const inline = (nodes: readonly Nodes[]): string => nodes.map(inlineOne).join('');
@@ -58,11 +69,15 @@ export function emailText(tree: Root, options: TextOptions): string {
         return node.value;
       case 'inlineMath':
         return `$${node.value}$`;
-      case 'link': {
+      case 'link':
+        return linkText(inline(node.children), node.url);
+      case 'linkReference': {
         const label = inline(node.children);
-        const url = absolute(node.url);
-        return label === url || label === node.url ? url : `${label} (${url})`;
+        const href = addresses.get(node.identifier);
+        return href === undefined ? label : linkText(label, href);
       }
+      case 'delete':
+        return `[crossed out: ${inline(node.children)}]`;
       case 'footnoteReference':
         return `[${String(numberOf(node.identifier))}]`;
       case 'html':
