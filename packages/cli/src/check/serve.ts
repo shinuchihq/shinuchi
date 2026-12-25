@@ -1,5 +1,5 @@
 // A small static server over dist/ for the browser checks: directory indexes, gzip when asked for,
-// and the 404 page, as Cloudflare's static assets serve them.
+// and the 404 page, as Cloudflare's static assets serve them. A build without one gets a plain 404.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { extname, isAbsolute, join, normalize, relative, sep } from 'node:path';
@@ -44,6 +44,10 @@ export function serveDist(dist: string): Promise<{ url: string; close: () => Pro
     if (file === null || !existsSync(file)) {
       status = 404;
       file = join(dist, '404.html');
+      if (!existsSync(file)) {
+        response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
+        return;
+      }
     }
     const ext = extname(file);
     let body = readFileSync(file);

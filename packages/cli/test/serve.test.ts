@@ -29,6 +29,19 @@ describe('the browser checks’ server', () => {
       await server.close();
     }
   });
+
+  it('answers a missing file with a plain 404 when the build has no 404 page', async () => {
+    const dist = mkdtempSync(join(tmpdir(), 'shinuchi-serve-'));
+    writeFileSync(join(dist, 'index.html'), 'home');
+    const server = await serveDist(dist);
+    try {
+      const missing = await fetch(`${server.url}/favicon.ico`);
+      expect([missing.status, await missing.text()]).toEqual([404, 'Not found']);
+      expect((await fetch(server.url)).status).toBe(200);
+    } finally {
+      await server.close();
+    }
+  });
 });
 
 describe('the browser', () => {
