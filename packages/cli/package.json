@@ -1,6 +1,6 @@
 {
   "name": "@shinuchi/cli",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0-rc.3",
   "description": "The shinuchi command: eject, doctor, check, import substack and migrate.",
   "license": "Apache-2.0",
   "repository": {

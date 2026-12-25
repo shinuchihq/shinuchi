@@ -4,7 +4,9 @@ Changes to the `@shinuchi/*` packages and the template, newest first. The four p
 version. Within 1.x, the content format, the settings, the URLs and the Worker's API don't change,
 so an upgrade never needs edits to your posts or settings.
 
-## Unreleased
+## 1.0.0-rc.3
+
+The third release candidate, for the field tests. It isn't meant for real sites yet.
 
 - **What changed.** The editor's **Publish Changes** now works by itself, without a workflow in your
   repository. The Deploy to Cloudflare button leaves workflow files out, so sites made with it could
@@ -21,6 +23,9 @@ so an upgrade never needs edits to your posts or settings.
   - Connect GitHub asks you to sign in to GitHub first.
   - `/api/health` reports the real version.
 - **Site changes needed.** None. You can delete `.github/workflows/publish.yml` if you have it.
+- **Checks run.** The full test suite, the licence scan, the starter site built from the packed
+  packages, and on a site made with the Deploy button: publishing from `live`, the checks and a
+  Substack import.
 
 ## 1.0.0-rc.2
 

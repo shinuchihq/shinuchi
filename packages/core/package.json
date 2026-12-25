@@ -1,6 +1,6 @@
 {
   "name": "@shinuchi/core",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0-rc.3",
   "description": "The Shinuchi Astro integration: content schemas, routes, the default theme, feeds, social cards, email rendering and the CMS configuration.",
   "license": "Apache-2.0",
   "repository": {
