@@ -46,6 +46,23 @@ too faint.
 
 When settings aren't enough, add your own CSS in the editor or replace any component in code.
 
+## Coming in 1.1: posts your readers can play with
+
+<img src=".github/images/blocks.webp" width="100%" alt="Four posts: a harbour at high and low tide with a divider between them, a graph of the tide with sliders, a bar chart of foggy mornings, and a bread recipe with a servings box">
+
+Drag a harbour from high tide to low. Change the servings and the ingredients follow. Pick a block from
+the **Insert** menu, fill in a form and see it in the preview. You write no code.
+
+<img src=".github/images/explorer.gif" width="100%" alt="Moving two sliders under a graph of the tide: the curve grows, shrinks and shifts as they move">
+
+There are also menus, events with a calendar link, places with opening hours, photo galleries,
+step-by-step guides, questions and answers, and simulations. If the one you need is missing, anyone can
+make a block from a single text file.
+
+Posts stay light. Most of these blocks need no JavaScript. The ones that move load a script of under
+3 KB, only on the posts that use them, and a simulation's own file waits until a reader presses Start.
+With JavaScript off, and in email, readers still get the photos, the recipe and the graph.
+
 ## What you control
 
 - **Your words** are Markdown files in your own GitHub repository, with every version kept.
@@ -59,6 +76,18 @@ There's no server to look after, either. Every page is built ahead of time, and 
 ## Ready for your busiest day
 
 We sent a million requests to one static post in under 19 hours. Hosting cost **$0**.
+
+<details>
+<summary>How we sent them</summary>
+
+<br>
+
+One computer asked for the same short post (1.8 KB compressed) 15 times a second, from 23 to
+24 November 2026, on Cloudflare's free plan. It took 18 hours 33 minutes. 999,991 requests got the page,
+and 9 failed on the network with no answer. Cloudflare's dashboard showed the million requests, no
+errors and nothing to pay. This tests a day's traffic and its cost, not a sudden rush.
+
+</details>
 
 Your readers get quick, quiet pages: no JavaScript, no trackers and no cookie banner. This is how a new
 Shinuchi site scores in [Lighthouse](https://developer.chrome.com/docs/lighthouse), Google's page test,
@@ -100,7 +129,10 @@ No domain yet? Start on a free `workers.dev` address, and add the domain when yo
 1. Press **Deploy to Cloudflare** and tick **Create private Git repository**, so your drafts stay
    private.
 2. Open your new site at `/admin` and connect GitHub.
-3. Write something.
+3. In Cloudflare, set your site's **Production branch** to `live`, as
+   [step 3 of the setup guide](docs/guides/setup.md#step-3-publish-from-the-live-branch) shows. Until
+   you do, every save goes live by itself.
+4. Write something, and press **Publish Changes**.
 
 <p>
   <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/shinuchihq/shinuchi/tree/main/template"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"></a>

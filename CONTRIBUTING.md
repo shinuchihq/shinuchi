@@ -14,6 +14,12 @@ change bigger than a fix starts with an issue.
 - Everything else is internal, and changes through an ordinary pull request that keeps
   `pnpm check` passing.
 
+## References in the code
+
+Comments and commit messages cite the design: `§9.4` is one of its sections, and `CP-0016` is a Change
+Proposal, a recorded decision. The design isn't public, so you can't look these up, and you don't need
+to: the comment itself should say what matters. If one doesn't, that's a bug, so ask in an issue.
+
 ## Setting up
 
 - Node 24, as `.node-version` says, and the pnpm version in `package.json` → `packageManager`.
