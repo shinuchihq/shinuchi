@@ -10,14 +10,28 @@ from the same post.
 There's no Shinuchi account. Your writing lives in your GitHub repository, and your site runs on your
 Cloudflare account. **If Shinuchi disappeared tomorrow, you could still publish your next issue.**
 
+## Start your site
+
+**[Open the setup guide](docs/guides/setup.md)** and keep it open in its own tab. It shows every step,
+all in your browser:
+
+1. **Make your site.** Press the button below. It puts your own copy of the starter site in your GitHub
+   account and runs it on your Cloudflare account. Both are free, and you can sign up on the way. Tick
+   **Create private Git repository**, so your drafts stay private.
+2. **Connect the editor.** Open your new site's address with `/admin` on the end, and press
+   **Connect GitHub**.
+3. **Choose when you publish.** Change
+   [one setting in Cloudflare](docs/guides/setup.md#step-3-publish-from-the-live-branch). Until you do,
+   every save goes live by itself.
+4. **Write something**, and press **Publish Changes**.
+
 <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/shinuchihq/shinuchi/tree/main/template"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"></a>
 
-**[Moving from Substack?](docs/guides/substack.md)** · [Setup guide](docs/guides/setup.md) ·
-[Writing guide](docs/guides/writer.md)
-
-Your site and editor are live in about 10 minutes. Allow another 15 for your domain and newsletter.
+That takes about 10 minutes. Allow another 15 for your domain and newsletter, whenever you're ready.
 Hosting is $0 on Cloudflare's free plan, and the newsletter is free up to 1,000 subscribers with Resend
 or 10,000 with Kit.
+
+**[Moving from Substack?](docs/guides/substack.md)** · [Writing guide](docs/guides/writer.md)
 
 > [!NOTE]
 > This is 1.0.0-rc.3, a release candidate. Try it today, and wait for 1.0 before you move a real
@@ -124,24 +138,11 @@ fails.
 
 No domain yet? Start on a free `workers.dev` address, and add the domain when you want the newsletter.
 
-## Start your site
+**[Start your site](#start-your-site)**
 
-1. Press **Deploy to Cloudflare** and tick **Create private Git repository**, so your drafts stay
-   private.
-2. Open your new site at `/admin` and connect GitHub.
-3. In Cloudflare, set your site's **Production branch** to `live`, as
-   [step 3 of the setup guide](docs/guides/setup.md#step-3-publish-from-the-live-branch) shows. Until
-   you do, every save goes live by itself.
-4. Write something, and press **Publish Changes**.
+## Guides
 
-<p>
-  <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/shinuchihq/shinuchi/tree/main/template"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"></a>
-</p>
-
-Your domain and newsletter take about 15 minutes more. The [setup guide](docs/guides/setup.md) walks
-you through every step.
-
-**Guides:** [Setting up](docs/guides/setup.md) · [Writing](docs/guides/writer.md) ·
+[Setting up](docs/guides/setup.md) · [Writing](docs/guides/writer.md) ·
 [Moving from Substack](docs/guides/substack.md) · [Changing the code](docs/guides/forker.md) ·
 [Upgrading](docs/guides/upgrading.md) · [Changelog](CHANGELOG.md)
 

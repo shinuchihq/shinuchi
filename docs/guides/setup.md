@@ -12,7 +12,7 @@ Setup has two parts. **Start writing** takes about 10 minutes and gives you a li
 
 ### Step 1: Deploy
 
-1. Open the [Shinuchi template](https://github.com/shinuchihq/shinuchi/tree/main/template) and press **Deploy to Cloudflare**.
+1. Keep this guide open, and open **[Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/shinuchihq/shinuchi/tree/main/template)** in a new tab. It makes your own copy of the starter site, in your own accounts.
 2. Sign in to Cloudflare, then connect your GitHub account when Cloudflare asks.
 3. Choose the names. The Worker's name becomes part of your site's first address, so pick something short, such as `my-site`.
 4. **Tick Create private Git repository.** Cloudflare leaves it unticked, and in a public repository anyone can read your drafts.
