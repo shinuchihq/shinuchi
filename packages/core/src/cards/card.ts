@@ -310,7 +310,10 @@ export async function renderCard(
     height: 630,
     fonts,
   });
-  return sharp(Buffer.from(svg)).png({ compressionLevel: 9, palette: true }).toBuffer();
+  // Choosing the palette is most of a card's cost. Flat colours look the same at the lowest effort;
+  // photos don't, so an author's pictures keep Sharp's default of 7.
+  const effort = pictures.photo === undefined && pictures.banner === undefined ? 1 : 7;
+  return sharp(Buffer.from(svg)).png({ compressionLevel: 9, palette: true, effort }).toBuffer();
 }
 
 /**
