@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import type { LoaderContext } from 'astro/loaders';
 import { expect, it, vi } from 'vitest';
@@ -54,10 +55,14 @@ it('reuses scoped Markdown renders while updating entries and replaying current 
     }),
   );
   const processor = coreMarkdown({ math: false, frameOrigins: [] });
-  const sync = (activeProcessor: { createRenderer: unknown } = processor) =>
+  const sync = (
+    activeProcessor: { createRenderer: unknown } = processor,
+    late?: 'posts' | 'pages',
+  ) =>
     Promise.all(
-      (['posts', 'pages'] as const).map((collection) =>
-        shellLoader(collection).load({
+      (['posts', 'pages'] as const).map(async (collection) => {
+        if (collection === late) await setTimeout(20);
+        return shellLoader(collection).load({
           collection,
           store: store(collection),
           config: {
@@ -68,8 +73,8 @@ it('reuses scoped Markdown renders while updating entries and replaying current 
           parseData: ({ data }: { data: unknown }) => Promise.resolve(data),
           generateDigest: JSON.stringify,
           renderMarkdown,
-        } as unknown as LoaderContext),
-      ),
+        } as unknown as LoaderContext);
+      }),
     );
 
   try {
@@ -106,6 +111,12 @@ it('reuses scoped Markdown renders while updating entries and replaying current 
     write('node_modules/.pnpm/lock.yaml', 'renderer dependencies upgraded');
     await sync();
     expect(renderMarkdown).toHaveBeenCalledTimes(4);
+
+    // Astro can start one loader well after the other; its renders are still reused.
+    await sync(processor, 'posts');
+    await sync(processor, 'pages');
+    expect(renderMarkdown).toHaveBeenCalledTimes(4);
+
     await sync({ ...processor, createRenderer: () => undefined });
     await sync({ ...processor, createRenderer: () => undefined });
     expect(renderMarkdown).toHaveBeenCalledTimes(8);

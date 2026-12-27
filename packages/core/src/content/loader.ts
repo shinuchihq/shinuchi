@@ -93,7 +93,7 @@ export function shellLoader(collection: CollectionName): Loader {
       const root = context.config.root.href;
       if (generation === null || generation.root !== root || generation.contexts.has(collection)) {
         const contexts = new Map<CollectionName, LoaderContext>();
-        // Astro starts collection loaders concurrently. Let each supply its own scoped store.
+        // Astro starts collection loaders concurrently, and each supplies its own scoped store.
         // Selective syncs still read all content for validation and can render without a store.
         const pending = setImmediate().then(() => loadContent(context, contexts));
         generation = { root, pending, contexts };
@@ -127,6 +127,18 @@ async function storeEntries(context: LoaderContext, entries: StoredEntry[]): Pro
   }
 }
 
+/**
+ * Waits until the posts and pages loaders have both supplied their stores. Astro readies each
+ * loader's context separately, so one can arrive several turns after the other, and a pass that
+ * starts without a store renders that whole collection afresh. The wait has a limit, for a site
+ * whose content config leaves one of the two out.
+ */
+async function storesReady(contexts: ReadonlyMap<CollectionName, LoaderContext>): Promise<void> {
+  const deadline = performance.now() + 1000;
+  while (!(contexts.has('posts') && contexts.has('pages')) && performance.now() < deadline)
+    await setImmediate();
+}
+
 async function loadContent(
   context: LoaderContext,
   contexts: ReadonlyMap<CollectionName, LoaderContext>,
@@ -139,10 +151,14 @@ async function loadContent(
   renders.reused = 0;
   const fingerprint =
     context.watcher === undefined ? markdownFingerprint(context.config, settings.features) : null;
+  // Without a fingerprint, as in dev, nothing is reused, so there is no store to wait for.
+  if (fingerprint !== null) await storesReady(contexts);
   const renderFor = (collection: 'posts' | 'pages'): Render => {
     const store = fingerprint === null ? undefined : contexts.get(collection)?.store;
     return async (body, file, id) => {
-      const key = store && context.generateDigest({ fingerprint, file, body });
+      // The key is kept even when the store is missing, so the next build can still reuse the render.
+      const key =
+        fingerprint === null ? undefined : context.generateDigest({ fingerprint, file, body });
       if (key !== undefined) {
         const cached = store?.get(id)?.rendered;
         if (cached?.metadata?.shellRenderKey === key) {
