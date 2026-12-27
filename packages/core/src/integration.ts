@@ -21,6 +21,7 @@ import { tokensCss } from './tokens/tokens.js';
 import type { FontChoice, ShellOptions } from './types.js';
 import { VIRTUAL_TYPES, virtualModules } from './vite/virtual-modules.js';
 import { markdownRenders } from './content/loader.js';
+import { refreshOnEdit } from './content/refresh.js';
 import { allWarnings, recordWarnings } from './warnings.js';
 
 const packageRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -161,6 +162,11 @@ export default function shell(rawOptions?: ShellOptions): AstroIntegration {
           ]);
         }
         injectTypes({ filename: 'shinuchi.d.ts', content: VIRTUAL_TYPES });
+      },
+
+      'astro:server:setup': ({ server, refreshContent, logger }) => {
+        if (built === null || refreshContent === undefined) return;
+        refreshOnEdit(built.plan.root, server.watcher, refreshContent, logger);
       },
 
       'astro:build:done': async ({ dir, logger }) => {
