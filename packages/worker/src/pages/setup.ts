@@ -17,6 +17,7 @@ code { font-size: 0.9em; }
   body { color: #ecebe8; background: #151413; }
   .button, button { color: #151413; background: #ecebe8; }
   .note { color: #a8a39c; }
+  a:not(.button) { color: #9ec1ff; }
 }
 `;
 
