@@ -45,7 +45,10 @@ for (const section of resolved.sections) {
   }
 }
 const summary = (id: string) => summaries.get(id) as PostSummary;
-const { firstImageAt, wide, hasIntro } = homeShape(resolved.sections);
+const { firstImage, wide, hasIntro } = homeShape(
+  resolved.sections,
+  (post) => summary(post.id).cover !== undefined,
+);
 // A subscribe section without words of its own shows the newsletter's (CP-0010) inside its box.
 const words = subscribeWords();
 const head = {
@@ -116,7 +119,7 @@ const head = {
                 style={section.style}
                 label={section.label}
                 labelId={id}
-                eager={index === firstImageAt}
+                eager={index === firstImage?.section}
               />
             </section>
           );
@@ -141,7 +144,7 @@ const head = {
                     layout={layout}
                     compact={section.style === 'compact'}
                     headingLevel={level}
-                    eager={index === firstImageAt && n === 0}
+                    eager={index === firstImage?.section && n === firstImage.post}
                   />
                 ))}
               </div>

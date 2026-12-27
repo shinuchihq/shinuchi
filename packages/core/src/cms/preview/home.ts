@@ -250,7 +250,10 @@ export function renderHomePreview(
   for (const warning of resolved.warnings)
     out.push({ level: 'warning', message: sectionMessage(warning) });
 
-  const { firstImageAt, wide, hasIntro } = homeShape(resolved.sections);
+  const { firstImage, wide, hasIntro } = homeShape(
+    resolved.sections,
+    (post) => post.cover !== undefined,
+  );
   const parts: string[] = [];
   if (!hasIntro) parts.push(`<h1 class="shell-home-title sr-only">${escapeHtml(home.title)}</h1>`);
   resolved.sections.forEach((section, index) => {
@@ -283,7 +286,7 @@ export function renderHomePreview(
       }
       case 'featured':
         parts.push(
-          `<section class="shell-section shell-section-featured" aria-labelledby="${id}">${featuredHtml(section.post, { style: section.style, label: section.label, labelId: id, eager: index === firstImageAt }, preview)}</section>`,
+          `<section class="shell-section shell-section-featured" aria-labelledby="${id}">${featuredHtml(section.post, { style: section.style, label: section.label, labelId: id, eager: index === firstImage?.section }, preview)}</section>`,
         );
         return;
       case 'posts': {
@@ -298,7 +301,7 @@ export function renderHomePreview(
                 layout,
                 compact: section.style === 'compact',
                 headingLevel: level,
-                eager: index === firstImageAt && n === 0,
+                eager: index === firstImage?.section && n === firstImage.post,
               },
               preview,
             ),

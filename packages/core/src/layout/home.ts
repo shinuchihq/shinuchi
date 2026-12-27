@@ -29,20 +29,34 @@ export function legacySections(homeLayout: 'list' | 'cards' | 'minimal'): HomeSe
   ];
 }
 
+/** How many posts without a cover the search for the first image passes: about a row of cards. */
+const COVERLESS = 3;
+
 /**
  * How the page around the sections is drawn: only the first image loads eagerly, the page takes
  * the wide column once a section lays posts out across it, and without an intro the site's title
- * is a hidden h1.
+ * is a hidden h1. The first image is the first cover, since a post without one draws no image. After
+ * a few posts with none, the next cover is likely below the first screen, so nothing is eager.
  */
-export function homeShape(sections: readonly ResolvedSection<unknown>[]): {
-  firstImageAt: number;
+export function homeShape<P>(
+  sections: readonly ResolvedSection<P>[],
+  hasCover: (post: P) => boolean,
+): {
+  /** The section and the post in it whose cover loads eagerly, or null. */
+  firstImage: { section: number; post: number } | null;
   wide: boolean;
   hasIntro: boolean;
 } {
+  const drawn = sections.flatMap((s, section) =>
+    s.type === 'featured'
+      ? [{ section, post: 0, cover: hasCover(s.post) }]
+      : s.type === 'posts' && s.style === 'cards'
+        ? s.posts.map((p, post) => ({ section, post, cover: hasCover(p) }))
+        : [],
+  );
+  const first = drawn.slice(0, COVERLESS + 1).find((d) => d.cover);
   return {
-    firstImageAt: sections.findIndex(
-      (s) => s.type === 'featured' || (s.type === 'posts' && s.style === 'cards'),
-    ),
+    firstImage: first === undefined ? null : { section: first.section, post: first.post },
     wide: sections.some(
       (s) =>
         s.type === 'featured' ||

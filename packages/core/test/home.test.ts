@@ -39,34 +39,56 @@ describe('the schema’s limits', () => {
 });
 
 describe('the page’s shape', () => {
+  // A post named with a capital C has a cover.
   type S = ResolvedSection<{ id: string }>;
   const intro: S = { type: 'intro', note: '' };
-  const posts = (style: 'list' | 'cards' | 'compact' | 'minimal'): S => ({
+  const posts = (style: 'list' | 'cards' | 'compact' | 'minimal', ids = ''): S => ({
     type: 'posts',
     style,
     heading: '',
-    posts: [],
+    posts: Array.from(ids, (id) => ({ id })),
     more: null,
   });
-  const featured: S = { type: 'featured', style: 'side', post: { id: 'a' }, label: 'Latest post' };
+  const featured = (id: string): S => ({
+    type: 'featured',
+    style: 'side',
+    post: { id },
+    label: 'Latest post',
+  });
+  const at = (section: number, post: number) => ({ section, post });
 
-  it.each([
-    ['a list', [intro, posts('list')], { firstImageAt: -1, wide: false, hasIntro: true }],
-    ['a minimal list', [posts('minimal')], { firstImageAt: -1, wide: false, hasIntro: false }],
-    ['compact rows', [posts('compact')], { firstImageAt: -1, wide: true, hasIntro: false }],
+  it.each<[string, S[], ReturnType<typeof homeShape>]>([
+    ['a list', [intro, posts('list', 'C')], { firstImage: null, wide: false, hasIntro: true }],
+    ['a minimal list', [posts('minimal')], { firstImage: null, wide: false, hasIntro: false }],
+    ['compact rows', [posts('compact', 'C')], { firstImage: null, wide: true, hasIntro: false }],
     [
       'cards after a list',
-      [posts('list'), posts('cards')],
-      { firstImageAt: 1, wide: true, hasIntro: false },
+      [posts('list', 'C'), posts('cards', 'C')],
+      { firstImage: at(1, 0), wide: true, hasIntro: false },
     ],
     [
       'a featured post',
-      [intro, featured, posts('cards')],
-      { firstImageAt: 1, wide: true, hasIntro: true },
+      [intro, featured('C'), posts('cards', 'C')],
+      { firstImage: at(1, 0), wide: true, hasIntro: true },
     ],
-    ['nothing', [], { firstImageAt: -1, wide: false, hasIntro: false }],
-  ] as [string, S[], ReturnType<typeof homeShape>][])('%s', (_, sections, shape) => {
-    expect(homeShape(sections)).toEqual(shape);
+    [
+      'cards whose first post has no cover',
+      [posts('cards', 'abCC')],
+      { firstImage: at(0, 2), wide: true, hasIntro: false },
+    ],
+    [
+      'a featured post without a cover, then cards',
+      [featured('a'), posts('cards', 'bC')],
+      { firstImage: at(1, 1), wide: true, hasIntro: false },
+    ],
+    [
+      'a cover far down the page',
+      [posts('cards', 'abcdC')],
+      { firstImage: null, wide: true, hasIntro: false },
+    ],
+    ['nothing', [], { firstImage: null, wide: false, hasIntro: false }],
+  ])('%s', (_, sections, shape) => {
+    expect(homeShape(sections, (post) => post.id === 'C')).toEqual(shape);
   });
 });
 
