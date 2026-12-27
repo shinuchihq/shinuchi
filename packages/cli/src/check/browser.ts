@@ -1,5 +1,6 @@
 // The browser checks of shinuchi check (Tooling and release tab, Tests): accessibility with axe on
 // every page type in light and dark, and page weight against §10.4.
+import { gzipSync } from 'node:zlib';
 import { AxeBuilder } from '@axe-core/playwright';
 import { chromium, type Browser as PwBrowser, type Response } from 'playwright-core';
 import { chromePath, NO_CHROME } from './chrome.js';
@@ -8,15 +9,28 @@ import { serveDist } from './serve.js';
 
 const KB = 1024;
 
+const path = (url: string | undefined) => (url === undefined ? undefined : new URL(url).pathname);
+
+/** The addresses of the public posts and of the pages, which the build's manifest lists. */
+function published(build: Build): { posts: string[]; pages: string[] } {
+  if (!build.files.has('/_shell/manifest.json')) return { posts: [], pages: [] };
+  const manifest = JSON.parse(build.read('/_shell/manifest.json')) as {
+    posts: { visibility: string; url?: string }[];
+    pages: string[];
+  };
+  const built = (p: string | undefined): p is string =>
+    p !== undefined && build.files.has(`${p}index.html`);
+  return {
+    posts: manifest.posts
+      .flatMap((p) => (p.visibility === 'public' ? [path(p.url)] : []))
+      .filter(built),
+    pages: manifest.pages.map(path).filter(built),
+  };
+}
+
 /** One page of each type, from the build's manifest and files. */
 export function pageTypes(build: Build): Record<string, string> {
-  const manifest = build.files.has('/_shell/manifest.json')
-    ? (JSON.parse(build.read('/_shell/manifest.json')) as {
-        posts: { visibility: string; url?: string }[];
-        pages: string[];
-      })
-    : { posts: [], pages: [] };
-  const path = (url: string | undefined) => (url === undefined ? undefined : new URL(url).pathname);
+  const { posts, pages } = published(build);
   const first = (prefix: string) =>
     [...build.files]
       .filter(
@@ -25,9 +39,6 @@ export function pageTypes(build: Build): Record<string, string> {
       .sort()[0]
       ?.replace(/index\.html$/, '');
   // The heaviest public post, so the budgets of §10.4 hold for every post, not only the newest.
-  const posts = manifest.posts
-    .flatMap((p) => (p.visibility === 'public' ? [path(p.url)] : []))
-    .filter((p): p is string => p !== undefined && build.files.has(`${p}index.html`));
   const size = (p: string) => build.read(`${p}index.html`).length;
   const heaviest = posts.reduce<string | undefined>(
     (best, p) => (best === undefined || size(p) > size(best) ? p : best),
@@ -36,7 +47,7 @@ export function pageTypes(build: Build): Record<string, string> {
   const candidates: Record<string, string | undefined> = {
     home: '/',
     post: heaviest,
-    page: path(manifest.pages[0]),
+    page: pages[0],
     archive: '/archive/',
     tags: '/tags/',
     tag: first('/tags/'),
@@ -107,8 +118,51 @@ export async function checkAccessibility(build: Build): Promise<string[]> {
   return typeof result === 'string' ? [result] : result;
 }
 
-/** Transferred bytes, gzipped, against §10.4: no JavaScript, HTML, one CSS file, fonts, and the post total. */
+const htmlBudget = (address: string) => (address === '/archive/' ? 100 * KB : 30 * KB);
+
+const overHtml = (type: string, address: string, bytes: number) =>
+  `${type} page ${address}: ${(bytes / KB).toFixed(1)} KB of HTML, over ${String(htmlBudget(address) / KB)} KB`;
+
+/**
+ * The HTML of every page a reader can find, gzipped, against §10.4. Tag, author and post pages grow
+ * with the writing, so one page of each type says nothing about the rest. An unlisted post is left
+ * out, as pageTypes leaves it out: naming it would put its address in a build log.
+ */
+export function checkHtmlWeight(build: Build): string[] {
+  const { posts, pages } = published(build);
+  const under = (prefix: string) =>
+    [...build.files]
+      .filter((f) => f.startsWith(prefix) && f.endsWith('/index.html'))
+      .map((f) => f.slice(0, -'index.html'.length))
+      .filter((f) => f !== prefix);
+  const { home, archive, tags, subscribe, privacy } = pageTypes(build);
+  const found: [string, string | undefined][] = [
+    ['home', home],
+    ['archive', archive],
+    ['tags', tags],
+    ['subscribe', subscribe],
+    ['privacy', privacy],
+    ...posts.map((p): [string, string] => ['post', p]),
+    ...pages.map((p): [string, string] => ['page', p]),
+    ...under('/tags/').map((p): [string, string] => ['tag', p]),
+    ...under('/authors/').map((p): [string, string] => ['author', p]),
+  ];
+  return found.flatMap(([type, address]) => {
+    if (address === undefined) return [];
+    const file = `${address}index.html`;
+    // Gzip only makes a page this small larger by a few bytes, so it can't be over.
+    if ((build.sizes.get(file) ?? 0) < htmlBudget(address)) return [];
+    const bytes = gzipSync(build.read(file)).length;
+    return bytes > htmlBudget(address) ? [overHtml(type, address, bytes)] : [];
+  });
+}
+
+/**
+ * Transferred bytes, gzipped, against §10.4: every page's HTML, and in a browser, on one page of
+ * each main type, no JavaScript, one CSS file, fonts, and the post total.
+ */
 export async function checkPageWeight(build: Build): Promise<string[]> {
+  const heavy = checkHtmlWeight(build);
   const all = pageTypes(build);
   const pages = Object.fromEntries(
     ['home', 'post', 'archive', 'subscribe'].flatMap((t) =>
@@ -140,18 +194,10 @@ export async function checkPageWeight(build: Build): Promise<string[]> {
       await page.goto(base + path, { waitUntil: 'load' });
       page.off('response', listen);
       const loaded = (await Promise.all(responses)).filter((r) => r !== null);
-      const sum = (kind: string) =>
-        loaded.filter((r) => r.type === kind).reduce((n, r) => n + r.bytes, 0);
       const count = (kind: string) => loaded.filter((r) => r.type === kind).length;
-      const html = sum('document');
-      const htmlBudget = type === 'archive' ? 100 * KB : 30 * KB;
       if (count('script') > 0)
         problems.push(
           `${type} page ${path} loads ${String(count('script'))} script(s); core pages load none`,
-        );
-      if (html > htmlBudget)
-        problems.push(
-          `${type} page ${path}: ${(html / KB).toFixed(1)} KB of HTML, over ${String(htmlBudget / KB)} KB`,
         );
       if (count('stylesheet') > 1 && type !== 'post')
         problems.push(
@@ -181,5 +227,5 @@ export async function checkPageWeight(build: Build): Promise<string[]> {
     await context.close();
     return problems;
   });
-  return typeof result === 'string' ? [result] : result;
+  return [...heavy, ...(typeof result === 'string' ? [result] : result)];
 }

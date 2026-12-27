@@ -1,9 +1,15 @@
 // shinuchi check's browser checks (Tooling and release tab, Tests): they must fail on real problems.
+import { randomBytes } from 'node:crypto';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkAccessibility, checkPageWeight, pageTypes } from '../src/check/browser.js';
+import {
+  checkAccessibility,
+  checkHtmlWeight,
+  checkPageWeight,
+  pageTypes,
+} from '../src/check/browser.js';
 import { readBuild } from '../src/check/files.js';
 
 function site(home: string, more: Record<string, string> = {}) {
@@ -74,5 +80,35 @@ describe('pageTypes', () => {
       'long-read/index.html': `<p>${'word '.repeat(200)}</p>`,
     });
     expect(pageTypes(build).post).toBe('/long-read/');
+  });
+});
+
+describe('checkHtmlWeight', () => {
+  it('names every page over its budget, and never an unlisted post', () => {
+    // Random hex halves under gzip, so these are about 40 KB compressed.
+    const heavy = `<p>${randomBytes(40 * 1024).toString('hex')}</p>`;
+    const build = site('<p>home</p>', {
+      '_shell/manifest.json': JSON.stringify({
+        posts: [
+          { visibility: 'public', url: 'https://example.com/long-read/' },
+          { visibility: 'unlisted', urlHash: 'a'.repeat(64) },
+        ],
+        pages: ['https://example.com/about/'],
+      }),
+      'long-read/index.html': heavy,
+      'secret-note/index.html': heavy,
+      'about/index.html': '<p>about</p>',
+      'archive/index.html': heavy,
+      'tags/index.html': '<p>tags</p>',
+      'tags/a-first/index.html': '<p>short</p>',
+      'tags/essays/index.html': heavy,
+      'authors/ada/index.html': heavy,
+    });
+    const problems = checkHtmlWeight(build);
+    expect(problems.map((p) => p.replace(/\d+\.\d/, 'N'))).toEqual([
+      'post page /long-read/: N KB of HTML, over 30 KB',
+      'tag page /tags/essays/: N KB of HTML, over 30 KB',
+      'author page /authors/ada/: N KB of HTML, over 30 KB',
+    ]);
   });
 });
