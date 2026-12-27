@@ -2,24 +2,42 @@
 
 Setup has two parts. **Start writing** takes about 10 minutes and gives you a live site and its editor. **Add your domain and newsletter** takes about 15 more, whenever you're ready. It's all in the browser, with no terminal and nothing to copy between sites but one key.
 
-**What you need**
+**What you need to start**
 
+- A free [GitHub](https://github.com/signup) account, which keeps your writing. Your site can't be made without one.
 - A free [Cloudflare](https://dash.cloudflare.com/sign-up) account, which hosts the site.
-- A free [GitHub](https://github.com/signup) account, which keeps your writing.
-- For email: a domain name, such as `yourname.com`, which is the only thing that costs money, and a free [Resend](https://resend.com) account, or a free [Kit](https://kit.com) account if you expect more than 1,000 subscribers.
+
+**What you need only for the newsletter**
+
+- A domain name, such as `yourname.com`. It's the only thing that costs money. Without a newsletter you don't need one: your site gets a free address.
+- A free [Resend](https://resend.com) account, or a free [Kit](https://kit.com) account if you expect more than 1,000 subscribers.
 
 ## Start writing
 
 ### Step 1: Deploy
 
-1. Keep this guide open, and open **[Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/shinuchihq/shinuchi/tree/main/template)** in a new tab. It makes your own copy of the starter site, in your own accounts.
-2. Sign in to Cloudflare, then connect your GitHub account when Cloudflare asks.
-3. Choose the names. The Worker's name becomes part of your site's first address, so pick something short, such as `my-site`.
-4. **Tick Create private Git repository.** Cloudflare leaves it unticked, and in a public repository anyone can read your drafts.
-5. Cloudflare asks for one value, `ADMIN_LOGINS`: your GitHub username, such as `octocat`.
-6. Create and deploy. The first build takes a few minutes.
+Sign in to [GitHub](https://github.com/login) first. Then, keeping this guide open, open **[Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/shinuchihq/shinuchi/tree/main/template)** in a new tab and sign in there. You land on a page called **Set up your application**. Fill it in from top to bottom. Only the fields in bold need you; leave the rest as they are.
 
-When it's done, Cloudflare shows your site's address, such as `https://my-site.yourname.workers.dev`. Open it: you'll see your site with a welcome post.
+| Field | What to do |
+| --- | --- |
+| **Git account** | Choose your GitHub account. If it isn't there, press **New GitHub connection** and approve Cloudflare on GitHub. If GitHub asks which repositories, choose **All repositories**; you can narrow it to your site's later. |
+| **Create private Git repository** | ✅ Tick it. In a public repository, anyone can read your drafts. |
+| **Project name** | A short name for your site, such as `field-notes`. It becomes part of your site's first address. |
+| Select D1 database | Skip. It says **Create new**. |
+| **Name your D1 Database** | The same name as your project. This database will hold your subscribers. |
+| Database location hint | Skip |
+| Enable read replication | Skip. Leave it unticked. |
+| **ADMIN_LOGINS** | Your GitHub username, such as `octocat`, not your email address. The box hides what you type, like a password, so type it carefully. |
+| Build command | Skip |
+| Deploy command | Skip |
+| Preview command | Skip |
+| **Enable Preview builds** | ❌ Turn it off. Your editor has its own preview. |
+| Protect with Cloudflare Access | Skip. Leave it off. |
+| Advanced settings | Skip. You don't need to open it. |
+
+Press **Deploy**. Cloudflare makes your own copy of the starter site in your GitHub account, then shows a page of technical messages while it builds. You can ignore them. After a minute or two, a green tick appears beside **Build**.
+
+To find your site, choose **Overview** at the top of that page, then press **Visit**. If there's no **Visit** button, or it says **No URLs enabled**, reload the page. Your site opens with a welcome post, at an address such as `https://field-notes.yourname.workers.dev`. Keep that address: you need it in the next step.
 
 > [!TIP]
 > Cloudflare may have named the middle part of that address after your email address. To change it before you share the address, go to **Workers & Pages** and choose **Change** next to **Your subdomain**.
@@ -35,43 +53,44 @@ When it's done, Cloudflare shows your site's address, such as `https://my-site.y
 > - Turn **Enable Preview builds** off.
 > - After the first deploy, add `ADMIN_LOGINS`: your Worker's **Settings** → **Variables and secrets** → **Add**, with **Secret** ticked. A plain variable is removed by your site's next deploy.
 
-> [!TIP]
-> For faster builds, turn on Cloudflare's build cache: in **Workers & Pages**, open your Worker, go to **Settings** → **Builds** → **Build cache** and select **Enable**. It's optional. Without it, every build draws your social cards and resizes your images again.
-
 ### Step 2: Connect GitHub
 
 Your editor saves your writing to your site's repository on GitHub. For that, your site makes its own small GitHub App, which can change this one repository and nothing else.
 
 1. Sign in to [GitHub](https://github.com/login) in the same browser.
-2. Open your site's address followed by `/admin`, such as `https://my-site.yourname.workers.dev/admin`, and press **Connect GitHub**.
-3. Press **Create the app**. GitHub opens with everything filled in: press **Create GitHub App**. If GitHub says the name is taken, change it there and press the button again. If the form is empty, you weren't signed in: go back and press **Create the app** again.
-4. Press **Install on GitHub**, then **Install**. Choose **Only select repositories**, pick your site's repository, and press **Install**.
+2. Open your site's address followed by `/admin`, such as `https://field-notes.yourname.workers.dev/admin`, and press **Connect GitHub**.
+3. Press **Create the app**. GitHub may first ask you to confirm it's you. It then shows one name, already filled in: press **Create GitHub App for** your username. If it says the name is taken, change it and press the button again. If you see a long empty form instead, you weren't signed in: go back and press **Create the app** again.
+4. Your site says **Your GitHub App is ready**. Press **Install on GitHub**, then **Install** on the app's page.
+5. Choose **Only select repositories**, open **Select repositories**, pick your site's repository (it has your project's name), and press **Install**.
 
-GitHub then brings you back to your editor.
+GitHub then brings you back to your editor, which asks you to sign in.
 
 ### Step 3: Publish from the live branch
 
 **Save** keeps each change, and **Publish Changes**, at the top of the editor, puts what you've saved live together. For that, Cloudflare builds your site from a branch named `live`, which your editor makes when you first sign in. The button in step 1 can't choose the branch, so you change it once:
 
-1. In your editor, choose **Sign in with GitHub**. The first time, GitHub asks you to authorise your app.
-2. In Cloudflare, open **Workers & Pages**, your Worker, then **Settings** → **Builds**. Set **Production branch** to `live` and press **Save**. If `live` isn't in the list yet, press **Check publishing** in your editor's **Get started**, wait a minute and reload the Cloudflare page.
-3. Select **Previews Base** beside **Builds**, and turn off **Builds for Preview branches**, so that a save builds nothing.
-4. In your editor, open **Get started** and press **Check publishing**. Your site rebuilds from `live` in about 2 minutes, and Get started ticks **Publish Changes**.
+1. In your editor, press **Sign In with GitHub**. The first time, GitHub opens a page that says your app wants access to your account. It's the app you made in step 2, so press **Authorize**. You land on your **Posts**, with a welcome post.
+2. In Cloudflare, open **Workers & Pages**, choose your site, then **Settings**, and **Builds** in the list on the right.
+3. Change **Production branch** from `main` to `live`, and press **Save** in the bar that appears at the bottom. Your editor makes `live` within a minute or so of your first sign-in: if it isn't in the list yet, wait a minute and reload the page.
+4. In your editor, open **Get started** and press **Check publishing**. Your site rebuilds from `live` in about 2 minutes, and Get started marks **Publish Changes** as done. Then reload the editor: a **Publish Changes** button appears at the top right.
 
 Until then each save goes live by itself, about 2 minutes later, and the line at the top of the editor links to Get started. If you set the production branch but forget **Check publishing**, your next save finishes the job.
+
+Did you leave **Enable Preview builds** on in step 1? In the same **Builds** settings, select **Previews Base** and turn off **Builds for Preview branches**, so that a save builds nothing.
 
 If your site is in a folder of a larger repository, its branch has the folder's name in it, such as `live-sites-blog`, and **Check publishing** makes it. **Get started** shows the name: use it wherever this guide says `live`.
 
 ### Step 4: Your settings
 
-1. Open **Site settings** → **Site** and fill in:
+1. In your editor, open **Contents** → **Site settings** → **Site**. Fill in these, from top to bottom, and leave the rest for later:
     - **Title**, and a **Tagline** if you like.
-    - **Address**: your site's address from step 1, for now.
-    - **Contact email**: where readers and the site can reach you. It appears on your privacy page.
-    - **Postal address**: the law in many countries asks for one in every email newsletter, so the site sends no email until it's filled in. A PO box works.
+    - **Address**: your site's address from step 1, starting with `https://`. It isn't your postal address.
     - **Time zone**: where you are, so publish times mean what you expect.
-2. Press **Save**, then **Publish Changes**. The line at the top of the editor tells you when the change is live, usually within 2 minutes.
-3. Open **Authors**, choose **Your name**, and put in your real name and a short bio.
+    - **Postal address**: only for the newsletter. The law in many countries asks for one in every email, so the site sends no email until it's filled in. A PO box works.
+    - **Contact email**: where readers and the site can reach you. It appears on your privacy page.
+2. Press **Save**, at the top right.
+3. Open **Authors** and choose **Your name**. Put in your real name and a short bio, and press **Save**.
+4. Press **Publish Changes**. The line at the top of the editor tells you when your changes are live, usually within 2 minutes.
 
 Your site is live, and you can write. **Get started**, in the editor's menu, lists what's left. One thing is worth doing now: GitHub ends a sign-in after 8 hours unless your app opts out, and Get started shows the switch that keeps you signed in.
 
