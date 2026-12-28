@@ -297,6 +297,13 @@ const linkFields = (labelMax: number, url: [string, string]): Field[] => [
   { name: 'url', label: 'Address', widget: 'string', pattern: url },
 ];
 
+/**
+ * The IDs shell-admin.js registers with Sveltia: what the Insert menu offers beside Sveltia's own
+ * components. cms.test.ts holds the script to this list.
+ */
+export const componentIds = (math: boolean): string[] =>
+  math ? ['math-block', 'math-inline'] : [];
+
 const bodyField = (math: boolean): Field => ({
   name: 'body',
   label: 'Body',
@@ -318,13 +325,7 @@ const bodyField = (math: boolean): Field => ({
     'task-list',
     'quote',
   ],
-  editor_components: [
-    'image',
-    'code-block',
-    'table',
-    'hr',
-    ...(math ? ['math-block', 'math-inline'] : []),
-  ],
+  editor_components: ['image', 'code-block', 'table', 'hr', ...componentIds(math)],
   // Sveltia 0.266+ saves a captioned image as a raw <figure>, which the build, the feed and the
   // emails would carry as HTML a writer can't edit in rich text. Images keep alt text only.
   captioned_images: false,

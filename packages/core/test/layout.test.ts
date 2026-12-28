@@ -133,6 +133,36 @@ describe('the posts each section shows', () => {
     ).toEqual([['p1', 'p2', 'p3', id26('x'), 'p5'], id26('x')]);
   });
 
+  it('resolves a saved page of every section type, with an old featured post and a tag that is gone', () => {
+    // 150 posts, so the featured one is outside the 100 newest that Settings → Layout lists by name.
+    const many = Array.from({ length: 150 }, (_, i) =>
+      post(String(i).padStart(3, '0').padStart(26, 'p'), i % 2 === 0 ? 'core' : 'research'),
+    );
+    const old = many[140]?.id ?? '';
+    const saved = JSON.stringify({
+      home: [
+        { type: 'intro', note: 'Hello' },
+        { type: 'featured', post: old, style: 'side' },
+        { type: 'posts', from: 'tag:gone', count: 3 },
+        { type: 'posts', from: 'tag:core', count: 2, style: 'cards' },
+        { type: 'subscribe' },
+        { type: 'tags', tags: ['research', 'gone'] },
+        { type: 'text', note: 'Bye' },
+      ],
+    });
+    const home = resolveHome(layoutSchema.parse(JSON.parse(saved)).home, many);
+    expect(home.sections).toMatchObject([
+      { type: 'intro', note: 'Hello' },
+      { type: 'featured', style: 'side', label: 'Featured post', post: { id: old } },
+      { type: 'posts', style: 'cards', posts: [{ id: many[0]?.id }, { id: many[2]?.id }] },
+      { type: 'subscribe' },
+      { type: 'tags', tags: [{ slug: 'research', count: 75 }] },
+      { type: 'text', note: 'Bye' },
+    ]);
+    expect(home.sections).toHaveLength(6);
+    expect(home.warnings).toHaveLength(2);
+  });
+
   it('labels a featured post by why it’s there', () => {
     const labels = (home: unknown[]) =>
       resolveHome(sections(home), posts, (slug) =>

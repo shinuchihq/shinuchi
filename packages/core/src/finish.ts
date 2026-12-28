@@ -7,7 +7,14 @@ import { basename, dirname, isAbsolute, join } from 'node:path';
 import { bundledFonts, writeCards, writerFont } from './cards/card.js';
 import { editBranch, liveBranch } from './build-info.js';
 import { writeAdmin } from './cms/admin.js';
-import { cmsConfig, cmsConfigYaml, extendCmsConfig, newEntryLabels } from './cms/config.js';
+import { cmsConfigProblems } from './cms/check-config.js';
+import {
+  cmsConfig,
+  cmsConfigYaml,
+  componentIds,
+  extendCmsConfig,
+  newEntryLabels,
+} from './cms/config.js';
 import { previewData } from './cms/preview/data.js';
 import { tagName } from './content/slugs.js';
 import { HEADERS } from './csp/config.js';
@@ -150,6 +157,12 @@ export async function finishBuild(input: {
     }),
     plan.options.cms?.extend,
   );
+  const broken = cmsConfigProblems(cms, {
+    repo: build.repo,
+    branch: saveBranch,
+    components: componentIds(settings.features.math),
+  });
+  if (broken.length > 0) throw problemsError(broken);
   await writeAdmin({
     dist,
     siteTitle: settings.site.title,

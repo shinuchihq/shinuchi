@@ -1,7 +1,8 @@
 // The generated CMS configuration and the admin page (Writer and CMS tab; §9.2, §9.5).
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Ajv } from 'ajv';
 import { z } from 'astro/zod';
 import { describe, expect, it } from 'vitest';
 import {
@@ -19,12 +20,14 @@ import {
   pendingFrom,
   publishing,
 } from '../src/cms/browser/status.js';
+import { cmsConfigProblems } from '../src/cms/check-config.js';
 import { publishMode } from '../src/finish.js';
 import { collectionOf } from '../src/cms/browser/nav.js';
 import { isPostEditor } from '../src/cms/browser/post-form.js';
 import {
   cmsConfig,
   cmsConfigYaml,
+  componentIds,
   extendCmsConfig,
   newEntryLabels,
   timeZoneOptions,
@@ -38,7 +41,8 @@ import {
   settingsSchemas,
   type Settings,
 } from '../src/settings/schemas.js';
-import type { Field } from '../src/types.js';
+import type { CmsConfig, Field } from '../src/types.js';
+import { parse } from 'yaml';
 
 const settings = Object.fromEntries(
   Object.entries(settingsSchemas).map(([name, schema]) => [name, schema.parse({})]),
@@ -425,6 +429,146 @@ describe('the CMS configuration follows the schemas (§9.2)', () => {
     expect(() => cmsConfigYaml(original, () => [] as unknown as Record<string, unknown>)).toThrow(
       /extend/,
     );
+  });
+});
+
+// The finished file, after the settings, the modules and a fork have had their say.
+describe('the finished configuration (§9.2)', () => {
+  const math = { ...settings, features: { ...settings.features, math: true } };
+  const choices = {
+    posts: [{ id: 'a'.repeat(26), title: 'A post' }],
+    tags: [{ slug: 'essays', title: 'Essays' }],
+  };
+  const module: Parameters<typeof cmsConfig>[0]['modules'][number] = {
+    name: 'podcast',
+    settingsKey: 'podcast',
+    cmsFields: [
+      {
+        target: 'posts',
+        fields: [{ name: 'audio', label: 'Audio', widget: 'string', required: false }],
+      },
+    ],
+    degrade: 'The player is left out.',
+  };
+  const sites: Record<string, Partial<Parameters<typeof cmsConfig>[0]>> = {
+    'a new, empty site': {},
+    'a site with posts and tags': { choices },
+    'math on': { settings: math },
+    'a site in a folder': { prefix: 'sites/blog/' },
+    'Publish Changes on': { publishChanges: true },
+    'a module on': { modules: [module] },
+    'a layout whose post and tag are gone': {
+      settings: {
+        ...settings,
+        layout: layoutSchema.parse({
+          home: [
+            { type: 'featured', post: 'z'.repeat(26) },
+            { type: 'posts', from: 'tag:old' },
+          ],
+        }),
+      },
+      choices,
+    },
+  };
+  const facts = (components = componentIds(false)) => ({
+    repo: 'owner/my-site',
+    branch: 'main',
+    components,
+  });
+
+  // The schema Sveltia publishes with the pinned version, from the installed package.
+  const schema = JSON.parse(
+    readFileSync(
+      new URL('../node_modules/@sveltia/cms/schema/sveltia-cms.json', import.meta.url),
+      'utf8',
+    ),
+  ) as object;
+  const valid = new Ajv({ strict: false, validateFormats: false }).compile(schema);
+
+  it.each(Object.entries(sites))('is one Sveltia accepts: %s', (_, input) => {
+    const file: unknown = parse(cmsConfigYaml(config(input)));
+    valid(file);
+    expect(valid.errors ?? []).toEqual([]);
+    const mathOn = input.settings?.features.math === true;
+    expect(cmsConfigProblems(file as CmsConfig, facts(componentIds(mathOn)))).toEqual([]);
+  });
+
+  it('is checked against a schema that does refuse a mistake', () => {
+    expect(valid({ ...config(), publish_mode: 'sometimes' })).toBe(false);
+  });
+
+  const broken = (change: (c: ReturnType<typeof config>) => void) => {
+    const copy = structuredClone(config());
+    change(copy);
+    return cmsConfigProblems(copy, facts());
+  };
+  const posts = (c: ReturnType<typeof config>) =>
+    c.collections.find((x) => x.name === 'posts')?.fields as Field[];
+
+  it('names a repeated collection, field, type or choice', () => {
+    expect(broken((c) => c.collections.push({ name: 'posts', fields: [] }))).toEqual([
+      "The editor's configuration → collections: two are named posts. Give each its own name",
+    ]);
+    expect(broken((c) => posts(c).push({ name: 'title', label: 'T', widget: 'string' }))).toEqual([
+      "The editor's configuration → posts: two fields are named title. Give each its own name",
+    ]);
+    expect(
+      broken((c) =>
+        posts(c).push({ name: 'mood', label: 'Mood', widget: 'select', options: ['a', 'a'] }),
+      ),
+    ).toEqual(["The editor's configuration → posts.mood: it offers a twice. Keep one"]);
+  });
+
+  it('names an empty choice, a relation to nothing, and a component nobody registers', () => {
+    expect(
+      broken((c) =>
+        posts(c).push(
+          { name: 'mood', label: 'Mood', widget: 'select', options: [] },
+          { name: 'show', label: 'Show', widget: 'relation', collection: 'shows' },
+          {
+            name: 'by',
+            label: 'By',
+            widget: 'relation',
+            collection: 'authors',
+            value_field: 'nickname',
+          },
+          { name: 'note', label: 'Note', widget: 'markdown', editor_components: ['math-inline'] },
+        ),
+      ).map((p) => p.replace("The editor's configuration → ", '')),
+    ).toEqual([
+      'posts.mood: it has no options, and the editor would not start. Add one or drop the field',
+      'posts.show: it looks in shows, which is not a collection. Correct it',
+      'posts.by: authors has no field named nickname. Correct value_field',
+      "posts.note: editor_components lists math-inline, which this editor doesn't have. Remove it",
+    ]);
+  });
+
+  it('keeps the editor and Publish Changes on one repository and branch', () => {
+    const problems = broken((c) => {
+      c.backend.branch = 'drafts';
+      c.backend.repo = 'owner/other';
+    });
+    expect(problems).toHaveLength(2);
+    expect(problems.join()).toContain('saves would never go live');
+    // A build that can't tell the repository starts no editor, so there is nothing to compare.
+    expect(
+      cmsConfigProblems(config({ repo: null }), { repo: null, branch: null, components: [] }),
+    ).toEqual([]);
+  });
+
+  it('offers in the Insert menu exactly what the admin script registers', () => {
+    for (const on of [false, true]) {
+      const script = adminScript({
+        repo: 'o/n',
+        siteUrl: 'https://example.com',
+        math: on,
+        timezone: 'UTC',
+      });
+      const registered = [...script.matchAll(/registerEditorComponent\(\{\s*id: '([^']+)'/g)].map(
+        (m) => m[1],
+      );
+      expect(registered).toEqual(componentIds(on));
+    }
   });
 });
 
