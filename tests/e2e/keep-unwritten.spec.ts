@@ -104,7 +104,9 @@ for (const { name, file, saved } of [
 
     answer = 200;
     await page.getByRole('button', { name: 'Save' }).click();
-    await expect.poll(() => readOpfs(page, path), { timeout: 15_000 }).toContain('edited');
+    await expect
+      .poll(() => readOpfs(page, path).catch(() => ''), { timeout: 15_000 })
+      .toContain('edited');
     const after = await readOpfs(page, path);
     for (const line of saved) expect(after).toMatch(line);
   });
