@@ -111,3 +111,33 @@ for (const { name, file, saved } of [
     for (const line of saved) expect(after).toMatch(line);
   });
 }
+
+test('a draft can be renamed, and renamed again', async ({ page }) => {
+  const file = HAND_WRITTEN.replace('00Z\n---', '00Z\ndraft: true\nemail:\n  send: true\n---');
+  const first = await editTitle(page, file);
+  const paths = ['renamed-once', 'renamed-twice'].map((slug) => first.replace(SLUG, slug));
+  // GitHub holds the post only where the last save put it.
+  let onGitHub = first;
+  await page.route('https://api.github.com/repos/**', (route) =>
+    route.request().url().includes(`/contents/${onGitHub}`)
+      ? route.fulfill({ body: file })
+      : route.fulfill({ status: 404 }),
+  );
+  for (const path of paths) {
+    const slug = path.split('/').at(-2) ?? '';
+    await page.getByRole('button', { name: 'Show Editor Options' }).click();
+    await page.getByRole('menuitem', { name: 'Edit Slug' }).click();
+    await page.getByRole('button', { name: 'Edit Slug' }).click();
+    await page.locator('input:focus').fill(slug);
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect
+      .poll(() => readOpfs(page, path).catch(() => ''), { timeout: 15_000 })
+      .toMatch(/^draft: true$[\s\S]*^ {2}send: true$/m);
+    onGitHub = path;
+    if (path !== paths.at(-1)) {
+      await page.goto('/admin/#/collections/posts');
+      await page.getByText('Written by hand, edited').first().click();
+    }
+  }
+});

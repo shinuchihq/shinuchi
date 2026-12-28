@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   keepUnwritten,
+  openedPath,
   READ_TIMEOUT_MS,
   start,
   UNCHECKED_PAGE,
@@ -191,5 +192,31 @@ describe('keepUnwritten', () => {
       expect(await hook({ entry: entry(filled) })).toBeUndefined();
       expect(asked.filter((url) => url.includes('/contents/'))).toHaveLength(0);
     }
+  });
+});
+
+describe('openedPath', () => {
+  const posts = 'site/src/content/posts';
+  it('gives the old path of a renamed post or page', () => {
+    expect(openedPath(`${posts}/new/index.md`, '#/collections/posts/entries/old')).toBe(
+      `${posts}/old/index.md`,
+    );
+    expect(openedPath(`${posts}/new/index.md`, '#/collections/posts/entries/old/index')).toBe(
+      `${posts}/old/index.md`,
+    );
+    expect(openedPath('src/content/pages/new.md', '#/collections/pages/entries/old?_x=1')).toBe(
+      'src/content/pages/old.md',
+    );
+  });
+
+  it('keeps the path when nothing was renamed or no entry is open', () => {
+    const path = `${posts}/same/index.md`;
+    for (const hash of [
+      '#/collections/posts/entries/same',
+      '#/collections/posts',
+      '',
+      '#/collections/posts/entries/%E0%A4%A',
+    ])
+      expect(openedPath(path, hash)).toBe(path);
   });
 });

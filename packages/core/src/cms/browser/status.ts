@@ -803,7 +803,11 @@ export function keepUnwritten(shell: { branch?: string | null; defaultSend?: boo
       if (service === 'local') keep(KEPT_UNCHECKED);
       return;
     }
-    const file = await readFile(path, shell.branch ?? 'main');
+    // Sveltia gives the path it is about to write. After Edit Slug, GitHub still has the old one.
+    const branch = shell.branch ?? 'main';
+    const before = openedPath(path, typeof location === 'undefined' ? '' : location.hash);
+    const file =
+      (await readFile(path, branch)) ?? (before === path ? null : await readFile(before, branch));
     if (file === null) throw new Error(collection === 'posts' ? UNCHECKED_POST : UNCHECKED_PAGE);
     const missing = unwritten(file);
     let next = data;
@@ -820,6 +824,22 @@ export function keepUnwritten(shell: { branch?: string | null; defaultSend?: boo
     keep(notes.join(' '));
     return next;
   };
+}
+
+/**
+ * The path of the entry open in the editor, from the editor's address, given the path it saves to:
+ * the two differ once the writer changes the slug. Without an open entry, the same path.
+ */
+export function openedPath(path: string, hash: string): string {
+  const open = /^#\/collections\/[^/]+\/entries\/([^?]+)/.exec(hash)?.[1];
+  if (open === undefined) return path;
+  let slug: string;
+  try {
+    slug = decodeURIComponent(open).replace(/\/index$/, '');
+  } catch {
+    return path;
+  }
+  return path.replace(/[^/]+(\/index\.md|\.md)$/, (_, end: string) => `${slug}${end}`);
 }
 
 /** Puts a note about the save on the line for a while. */

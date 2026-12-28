@@ -195,6 +195,16 @@ export async function signInToGitHubTest(page: Page): Promise<void> {
       .replace(/^ {2}branch: .*$/m, `  branch: ${GITHUB_TEST.branch}`);
     await route.fulfill({ response, body });
   });
+  // The editor's own requests to GitHub, such as the check before a save, go there too.
+  await page.route('**/admin/shell-admin.js', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/^const SHELL = (.*);$/m, (_, json: string) => {
+      const shell = JSON.parse(json) as Record<string, unknown>;
+      const { repo, branch } = GITHUB_TEST;
+      return `const SHELL = ${JSON.stringify({ ...shell, repo, branch })};`;
+    });
+    await route.fulfill({ response, body });
+  });
   await page.goto('/admin/');
   await page.getByRole('button', { name: 'Sign In Using Access Token' }).click();
   const dialog = page.getByRole('alertdialog', { name: 'Sign In Using Access Token' });
