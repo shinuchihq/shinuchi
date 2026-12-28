@@ -17,6 +17,19 @@ body {
   overflow-wrap: break-word;
 }
 
+/* In rows and grids a web address or a very long word in a title breaks too, rather than widen the
+   page: anywhere counts those breaks in the smallest width, which break-word doesn't. */
+.shell-header,
+.shell-footer,
+.shell-author-text,
+.shell-list,
+.shell-archive-list,
+.shell-post-nav,
+.shell-tags,
+.shell-tag-index {
+  overflow-wrap: anywhere;
+}
+
 ::selection {
   background-color: color-mix(
     in srgb,
