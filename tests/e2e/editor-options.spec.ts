@@ -64,3 +64,36 @@ test('an editor used before gets the store beside its others', async ({ page }) 
   await page.goto('/admin/');
   await expect.poll(() => entryView(page)).toEqual({ syncScrolling: false });
 });
+
+test('another tab holding the database open never delays the sign-in', async ({
+  page,
+  context,
+}) => {
+  const choice = { syncScrolling: true };
+  await page.goto('/admin/setup/');
+  await seed(page, 3, 'file-cache');
+  // A tab that ignores the upgrade, unlike Sveltia's own.
+  const other = await context.newPage();
+  await other.goto('/admin/setup/');
+  await other.evaluate(`new Promise((resolve) => {
+    const open = indexedDB.open(${DB});
+    open.onsuccess = () => { globalThis.held = open.result; resolve(null); };
+  })`);
+  await page.goto('/admin/');
+  await page.getByRole('button', { name: /Test Repository/ }).waitFor({ timeout: 10_000 });
+  // Let go: the late request adds the store and writes nothing, so a choice made since stands.
+  await other.evaluate('globalThis.held.close()');
+  await expect
+    .poll(() =>
+      page.evaluate(`new Promise((resolve) => {
+        const open = indexedDB.open(${DB});
+        open.onsuccess = () => { resolve(open.result.version); open.result.close(); };
+      })`),
+    )
+    .toBe(4);
+  expect(await entryView(page)).toBeNull();
+  await seed(page, 4, 'ui-settings', choice);
+  await page.reload();
+  await page.getByRole('button', { name: /Test Repository/ }).waitFor();
+  expect(await entryView(page)).toEqual(choice);
+});
