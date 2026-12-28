@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { keepUnwritten, start, unwritten } from '../src/cms/browser/status.js';
+import {
+  keepUnwritten,
+  READ_TIMEOUT_MS,
+  start,
+  UNCHECKED_PAGE,
+  UNCHECKED_POST,
+  unwritten,
+} from '../src/cms/browser/status.js';
 
 // Sveltia fills a field's default into an existing post that lacks it (sveltiacms.app/docs/fields,
 // default); the build reads a missing draft and email.send as false (§9.5, interfaces.md).
@@ -60,15 +67,19 @@ describe('unwritten', () => {
 describe('keepUnwritten', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  const setUp = (file: string | null) => {
+  const setUp = (
+    file: string | number | Error,
+    user: Record<string, unknown> = { backendName: 'github', token: 'fixture' },
+  ) => {
     const asked: string[] = [];
-    vi.stubGlobal('localStorage', { getItem: () => '{"token":"fixture"}' });
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(user) });
     vi.stubGlobal('document', { getElementById: () => null, addEventListener: () => {} });
     vi.stubGlobal('fetch', (url: string) => {
       asked.push(url);
       if (url.startsWith('https://api.github.com/repos/example/site/contents/')) {
+        if (file instanceof Error) return Promise.reject(file);
         return Promise.resolve(
-          file === null ? new Response(null, { status: 404 }) : new Response(file),
+          typeof file === 'number' ? new Response(null, { status: file }) : new Response(file),
         );
       }
       return new Promise<Response>(() => {});
@@ -124,9 +135,61 @@ describe('keepUnwritten', () => {
     expect(await hook({ entry: entry(filled) })).toBeUndefined();
   });
 
-  it('leaves the save as it is when the file can’t be read', async () => {
-    setUp(null);
+  it('cancels the save when the file can’t be read, whatever the reason', async () => {
     const hook = keepUnwritten({ branch: 'main', defaultSend: true });
+    for (const failure of [401, 403, 404, 502, 503, new TypeError('offline')]) {
+      setUp(failure);
+      await expect(hook({ entry: entry(filled) })).rejects.toThrow(UNCHECKED_POST);
+      // A post its file calls live, where only Send as email was filled in.
+      await expect(
+        hook({ entry: entry({ draft: false, email: new FakeMap({ send: true }) }) }),
+      ).rejects.toThrow(UNCHECKED_POST);
+      await expect(hook({ entry: entry(filled, { collection: 'pages' }) })).rejects.toThrow(
+        UNCHECKED_PAGE,
+      );
+    }
+    // Once GitHub answers, the same save goes through.
+    setUp('---\ntitle: A\ndraft: true\nemail:\n  send: true\n---\n');
     expect(await hook({ entry: entry(filled) })).toBeUndefined();
+  });
+
+  it('gives up on a GitHub that never answers', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+    setUp('');
+    vi.stubGlobal('fetch', (_: string, { signal }: { signal?: AbortSignal } = {}) =>
+      signal?.aborted === true
+        ? Promise.reject(new DOMException('late', 'TimeoutError'))
+        : new Promise<Response>(() => {}),
+    );
+    const hook = keepUnwritten({ branch: 'main', defaultSend: true });
+    await expect(hook({ entry: entry(filled) })).rejects.toThrow(UNCHECKED_POST);
+    expect(timeout).toHaveBeenCalledWith(READ_TIMEOUT_MS);
+    timeout.mockRestore();
+  });
+
+  it('cancels the save when the sign-in has gone', async () => {
+    const asked = setUp('---\ntitle: A\n---\n', { backendName: 'github' });
+    const hook = keepUnwritten({ branch: 'main', defaultSend: true });
+    await expect(hook({ entry: entry(filled) })).rejects.toThrow(UNCHECKED_POST);
+    expect(asked.filter((url) => url.includes('/contents/'))).toHaveLength(0);
+  });
+
+  it('asks GitHub nothing for a save that never could change either field', async () => {
+    const asked = setUp(503);
+    const hook = keepUnwritten({ branch: 'main', defaultSend: true });
+    expect(await hook({ entry: entry(filled, { newRecord: true }) })).toBeUndefined();
+    expect(
+      await hook({ entry: entry({ draft: false, email: new FakeMap({ send: false }) }) }),
+    ).toBeUndefined();
+    expect(asked.filter((url) => url.includes('/contents/'))).toHaveLength(0);
+  });
+
+  it('lets a local folder or the test backend save, with no file on GitHub to compare', async () => {
+    for (const backendName of ['local', 'proxy', 'test-repo']) {
+      const asked = setUp('---\ntitle: A\n---\n', { backendName });
+      const hook = keepUnwritten({ branch: 'main', defaultSend: true });
+      expect(await hook({ entry: entry(filled) })).toBeUndefined();
+      expect(asked.filter((url) => url.includes('/contents/'))).toHaveLength(0);
+    }
   });
 });

@@ -23,12 +23,17 @@ async function postPath(page: Page): Promise<string> {
   return `${folder}/${SLUG}/index.md`;
 }
 
-async function saveTitleEdit(page: Page, file: string): Promise<string> {
+/** Opens a post with this file and edits its title, unsaved. `answer` is GitHub's status, or 200. */
+async function editTitle(
+  page: Page,
+  file: string,
+  answer: () => number = () => 200,
+): Promise<string> {
   await useTestRepo(page);
   const path = await postPath(page);
   await page.route('https://api.github.com/repos/**', (route) =>
     route.request().url().includes(`/contents/${path}`)
-      ? route.fulfill({ body: file })
+      ? route.fulfill(answer() === 200 ? { body: file } : { status: answer() })
       : route.fulfill({ status: 404 }),
   );
   await page.goto('/admin/');
@@ -44,6 +49,11 @@ async function saveTitleEdit(page: Page, file: string): Promise<string> {
     const user = JSON.parse(localStorage.getItem('sveltia-cms.user') ?? '{}');
     localStorage.setItem('sveltia-cms.user', JSON.stringify({ ...user, token: 'fixture' }));
   })()`);
+  return path;
+}
+
+async function saveTitleEdit(page: Page, file: string): Promise<string> {
+  const path = await editTitle(page, file);
   await page.getByRole('button', { name: 'Save' }).click();
   await expect
     .poll(() => readOpfs(page, path).catch(() => ''), { timeout: 15_000 })
@@ -67,3 +77,35 @@ test('an edited post keeps the lines its file has', async ({ page }) => {
   expect(saved).toMatch(/^draft: true$/m);
   expect(saved).toMatch(/^ {2}send: true$/m);
 });
+
+for (const { name, file, saved } of [
+  {
+    name: 'neither line',
+    file: HAND_WRITTEN,
+    saved: [/^draft: false$/m, /^ {2}send: false$/m],
+  },
+  {
+    name: 'only a Draft line',
+    file: HAND_WRITTEN.replace('00Z\n---', '00Z\ndraft: false\n---'),
+    saved: [/^draft: false$/m, /^ {2}send: false$/m],
+  },
+]) {
+  test(`a post with ${name} isn’t saved until GitHub shows its file`, async ({ page }) => {
+    let answer = 503;
+    const path = await editTitle(page, file, () => answer);
+    await page.getByRole('button', { name: 'Save' }).click();
+    const dialog = page.getByRole('alertdialog').or(page.getByRole('dialog'));
+    await expect(dialog).toContainText('We couldn’t check the saved Draft and email settings.');
+    await dialog.getByRole('button', { name: 'OK' }).click();
+    expect(await readOpfs(page, path)).toBe(file);
+    await expect(page.locator('[data-key-path="title"] input').first()).toHaveValue(
+      'Written by hand, edited',
+    );
+
+    answer = 200;
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect.poll(() => readOpfs(page, path), { timeout: 15_000 }).toContain('edited');
+    const after = await readOpfs(page, path);
+    for (const line of saved) expect(after).toMatch(line);
+  });
+}

@@ -462,11 +462,22 @@ function readSeen(): string | null {
 }
 
 function githubToken(): string | null {
+  const token = sveltiaUser()?.token;
+  return typeof token === 'string' ? token : null;
+}
+
+/** The kind of backend the writer signed in with: github, or local or test-repo on a developer's computer. */
+function signedInWith(): string | null {
+  const name = sveltiaUser()?.backendName;
+  return name === 'proxy' ? 'local' : typeof name === 'string' ? name : null;
+}
+
+function sveltiaUser(): { token?: unknown; backendName?: unknown } | null {
   try {
-    const user = JSON.parse(localStorage.getItem('sveltia-cms.user') ?? 'null') as {
+    return JSON.parse(localStorage.getItem('sveltia-cms.user') ?? 'null') as {
       token?: unknown;
+      backendName?: unknown;
     } | null;
-    return typeof user?.token === 'string' ? user.token : null;
   } catch {
     return null;
   }
@@ -755,12 +766,22 @@ export const KEPT_LIVE = 'Saved as live: the file had no Draft line, so the site
 export const KEPT_UNSENT =
   'Saved with Send as email off: the file had no such line, so it was off. To send it, turn Send as email on and save again.';
 
+export const UNCHECKED_POST =
+  'We couldn’t check the saved Draft and email settings. Your edits are still here. Try saving again when GitHub is available.';
+export const UNCHECKED_PAGE =
+  'We couldn’t check the saved Draft setting. Your edits are still here. Try saving again when GitHub is available.';
+export const KEPT_UNCHECKED =
+  'Saved to your local folder. Check the Draft and Send as email lines in the file before you publish it.';
+
 /**
  * Sveltia's preSave event (§9.5, interfaces.md: the editor pre-fills email.send on new posts). Sveltia
  * also fills a field's default into an existing entry that lacks the field, so a post that the build
  * treats as live and not emailed would be saved as a draft and as an email. Before saving an existing
  * post or page, this reads its file on GitHub; a field the file left out keeps the build's value.
- * Any failure leaves the save as it is.
+ * When the file can't be read, nothing tells the writer's own choice from a filled-in default, so
+ * throwing cancels the save: neither guess is safe, and the edits stay in the form for another try.
+ * A local folder or the test backend has no file on GitHub to compare with, so those saves go
+ * ahead, and a local one says what wasn't checked.
  */
 export function keepUnwritten(shell: { branch?: string | null; defaultSend?: boolean }) {
   return async ({ entry }: { entry: ImmutableLike }): Promise<ImmutableMap | undefined> => {
@@ -777,8 +798,13 @@ export function keepUnwritten(shell: { branch?: string | null; defaultSend?: boo
         ? email
         : undefined;
     if (!draftOn && sendOn === undefined) return;
+    const service = signedInWith();
+    if (githubToken() === null && (service === 'local' || service === 'test-repo')) {
+      if (service === 'local') keep(KEPT_UNCHECKED);
+      return;
+    }
     const file = await readFile(path, shell.branch ?? 'main');
-    if (file === null) return;
+    if (file === null) throw new Error(collection === 'posts' ? UNCHECKED_POST : UNCHECKED_PAGE);
     const missing = unwritten(file);
     let next = data;
     const notes: string[] = [];
@@ -791,11 +817,19 @@ export function keepUnwritten(shell: { branch?: string | null; defaultSend?: boo
       notes.push(KEPT_UNSENT);
     }
     if (notes.length === 0) return;
-    kept = { text: notes.join(' '), tone: 'warn' };
-    keptUntil = now() + KEPT_MS;
+    keep(notes.join(' '));
     return next;
   };
 }
+
+/** Puts a note about the save on the line for a while. */
+function keep(text: string): void {
+  kept = { text, tone: 'warn' };
+  keptUntil = now() + KEPT_MS;
+}
+
+/** How long a save waits for GitHub to answer with the file. */
+export const READ_TIMEOUT_MS = 10_000;
 
 /** A file's text on the branch, with the writer's token, or null when it can't be read. */
 async function readFile(path: string, branch: string): Promise<string | null> {
@@ -808,6 +842,7 @@ async function readFile(path: string, branch: string): Promise<string | null> {
       {
         cache: 'no-store',
         headers: { Accept: 'application/vnd.github.raw+json', Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(READ_TIMEOUT_MS),
       },
     );
     return response.ok ? await response.text() : null;
