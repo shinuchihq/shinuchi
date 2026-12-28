@@ -4,6 +4,36 @@ Changes to the `@shinuchi/*` packages and the template, newest first. The four p
 version. Within 1.x, the content format, the settings, the URLs and the Worker's API don't change,
 so an upgrade never needs edits to your posts or settings.
 
+## 1.0.0-rc.4
+
+The fourth release candidate. It makes saving a post safer, and fixes what we found since rc.3. It
+isn't meant for real sites yet.
+
+- **Fixed in the editor.**
+  - If GitHub didn't answer during a save, a post whose file has no Draft or Send as email line
+    could have them turned on by itself. The editor now stops the save, keeps your edits and asks you
+    to try again.
+  - The editor starts even when another tab has it open.
+  - Links on the Connect GitHub pages are readable in dark mode.
+- **Fixed on the site and in emails.**
+  - A very long word or web address in a title no longer makes the page scroll sideways.
+  - The plain-text part of an email marks crossed-out words, and gives the address of every link.
+  - Cards load an image closer to the size shown, and the home page's first cover loads first.
+- **For developers.**
+  - The build stops with an explanation when `shell({ cms: { extend } })` leaves the editor's
+    configuration broken, such as two fields with one name.
+  - `pnpm dev` shows changes to posts, pages, authors and tags without a restart.
+  - `shinuchi check` weighs the HTML of every public page, and no longer crashes on a build without
+    a 404 page.
+  - Builds reuse the text of every unchanged post, and draw social cards without pictures in about
+    half the time.
+- **Site changes needed.** None for most sites. Two things can now fail that passed before: a build
+  whose `extend` changes the editor's repository or branch, and `shinuchi check` on a site where a
+  tag or author has so many posts that its page is over 30 KB. Numbered pages for those are coming
+  in 1.1.
+- **Checks run.** The full test suite, the licence scan, the starter site built from the packed
+  packages, and posts saved to GitHub through the editor.
+
 ## 1.0.0-rc.3
 
 The third release candidate, for the field tests. It isn't meant for real sites yet.
