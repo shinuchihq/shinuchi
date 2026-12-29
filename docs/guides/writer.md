@@ -165,7 +165,7 @@ Open **Subscribers** from the editor's menu. It's there for the GitHub accounts 
 
 - **Counts** of subscribers by status, and how close you are to your provider's free limit.
 - **Notices**, such as a send that needs attention. **Dismiss** one once you've dealt with it; it comes back the next day if its cause is still there. The status line at the top turns yellow only for a notice you haven't seen here yet.
-- **Export** downloads everyone as one CSV file, with when and how each person signed up. Keep a copy somewhere safe each month; the site emails you a reminder.
+- **Export** downloads everyone as one CSV file, with when and how each person signed up. Keep a copy somewhere safe each month; the site emails you a reminder. **If you move to a new site,** import this file there. Only active readers come across. Keep the file afterwards: it is your record of how each person signed up and who has left. Don't import an older list later, because the new site can't tell who had unsubscribed and would add them back.
 - **Import** takes a CSV, such as Substack's subscriber export. People the file marks as unsubscribed are left out.
 - **Erase** removes one person and their data, when someone asks.
 
