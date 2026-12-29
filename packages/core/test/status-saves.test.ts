@@ -359,3 +359,31 @@ it('makes no branch in a larger repository until Check publishing is pressed', a
   expect(moves()).toEqual([]);
   expect(line.added.at(-1)?.textContent).toContain('finish Get started');
 });
+
+it('looks at the site as soon as Check publishing has seen it rebuilt, and hears no other site', async () => {
+  vi.useFakeTimers();
+  const line = stubPage();
+  const site = { branch: 'main', live: 'LIVE' };
+  stubNetwork(site);
+  const { hearPublished } = await import('../src/cms/browser/status.js');
+  start({ repo: 'example/site', branch: 'main', canPublish: true });
+  await settle();
+  expect(line.added.at(-1)?.textContent).toContain('finish Get started');
+  let hear: (event: { origin: string; data: unknown }) => void = () => undefined;
+  hearPublished({
+    location: { origin: 'https://site.example' },
+    addEventListener: (_: string, listener: typeof hear) => (hear = listener),
+  } as never);
+
+  site.branch = 'live';
+  line.added.length = 0;
+  hear({ origin: 'https://thief.example', data: 'shell-published' });
+  hear({ origin: 'https://site.example', data: 'something else' });
+  await settle();
+  expect(line.textContent).toContain(GOES_LIVE);
+  hear({ origin: 'https://site.example', data: 'shell-published' });
+  await settle();
+  expect(line.textContent).toMatch(/^Site rebuilt/);
+  expect(line.textContent).not.toContain(GOES_LIVE);
+  expect(line.added).toEqual([]);
+});

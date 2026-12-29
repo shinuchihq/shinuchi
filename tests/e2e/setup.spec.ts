@@ -362,6 +362,55 @@ test('Check publishing moves live itself, with no workflow in the repository (CP
   expect(writes).toEqual(PUBLISHED);
 });
 
+test('the editor’s line follows as soon as Check publishing sees the site rebuilt', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await useTestRepo(page);
+  await mockGit(page);
+  let branch = 'main';
+  await page.route('**/api/admin/**', (route) => route.fulfill({ json: FACTS }));
+  await page.route('**/_shell/build.json', (route) =>
+    route.fulfill({ json: { builtAt: new Date().toISOString(), commit: 'abcdef123456', branch } }),
+  );
+  // A site of its own that can publish from live and is still built from main.
+  await page.route('**/admin/shell-admin.js', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text())
+      .replace(/"repo":(null|"[^"]*")/, '"repo":"example/site"')
+      .replace(/"branch":(null|"[^"]*")/, '"branch":"main"')
+      .replace(/"live":"[^"]*","folder":"[^"]*"/, '"live":"live","folder":""')
+      .replace(/"publishChanges":\w+/, '"publishChanges":false')
+      .replace(/"canPublish":\w+/, '"canPublish":true');
+    await route.fulfill({ response, body });
+  });
+  await page.route('**/admin/setup/', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text())
+      .replace(/ data-publish="[^"]*"/, '')
+      .replace('<main id="setup"', '<main id="setup" data-publish="live" data-repo="example/site"')
+      .replace(/data-branch="[^"]*"/, 'data-branch="main"');
+    await route.fulfill({ response, body });
+  });
+  await page.goto('/admin/');
+  await page.getByRole('button', { name: /Test Repository/ }).click();
+  await page.getByRole('button', { name: 'New Post' }).waitFor();
+  await page.evaluate(() => {
+    localStorage.setItem('sveltia-cms.user', JSON.stringify({ token: 'ghu_test' }));
+  });
+  await page.goto('/admin/#/pages/setup');
+  const line = page.locator('#shell-status');
+  await expect(line).toContainText('finish Get started');
+  const frame = page.frameLocator('iframe');
+  await frame.getByRole('button', { name: 'Check publishing' }).click();
+  await expect(frame.locator('#check-publishing-result')).toContainText('Rebuilding from live.');
+  branch = 'live';
+  // Its next look at the site, 20 seconds on: well before the line's own, a minute apart.
+  await page.clock.fastForward(20_000);
+  await expect(line).not.toContainText('finish Get started');
+  await expect(line).toContainText('Site rebuilt');
+});
+
 test('Publish Changes in the editor moves live itself, under the admin policy (CP-0020)', async ({
   page,
 }) => {

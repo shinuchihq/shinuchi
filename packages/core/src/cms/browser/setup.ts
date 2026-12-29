@@ -773,6 +773,8 @@ async function checkPublishing(): Promise<void> {
     builtBranch = await readBuiltBranch();
     if (builtBranch === live) {
       note(id, '');
+      // The editor's line, above this frame, still says what it knew before (status.ts).
+      if (window.parent !== window) window.parent.postMessage('shell-published', location.origin);
       await load();
       return;
     }

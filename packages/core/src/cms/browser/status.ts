@@ -668,6 +668,16 @@ export function start(
   setTimeout(() => void loadAdmin(), 3_000);
 }
 
+/**
+ * Get started, in its frame, says when Check publishing has seen the site rebuilt (CP-0020). The line
+ * then looks at once, and not up to a minute later.
+ */
+export function hearPublished(win: Pick<Window, 'addEventListener' | 'location'> = window): void {
+  win.addEventListener('message', (event) => {
+    if (event.origin === win.location.origin && event.data === 'shell-published') void refresh();
+  });
+}
+
 /** Sveltia's postSave event: remember the save, in server time, and recheck the build. */
 export function markSaved(): void {
   refreshGeneration += 1;

@@ -337,6 +337,7 @@ ${SHELL_MATH_PLACEHOLDER}
 
   CMS.init({ config: { backend: { base_url: location.origin } } }); // merged into config.yml
   status.start(SHELL);
+  status.hearPublished(); // Get started's Check publishing
   (await import('./nav.js')).nameNewButtons(SHELL.newLabels ?? {}); // New Post, not just New
   (await import('./post-form.js')).writingMode(); // Title, Subtitle and Body; the rest behind Post settings
 }
