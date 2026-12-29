@@ -4,11 +4,12 @@
   "type": "module",
   "packageManager": "pnpm@12.17.0",
   "scripts": {
-    "check": "tsc -b && pnpm run check:astro && eslint . && prettier --check . && vitest run && pnpm run check:layouts && pnpm run build:example && pnpm --filter kitchen-sink exec shinuchi check --only links,feed,headers-csp,platform-limits,draft-privacy,email,contrast,url-guard,accessibility,page-weight && pnpm run check:docs-site && pnpm run test:e2e",
+    "check": "tsc -b && pnpm run check:astro && eslint . && prettier --check . && vitest run && pnpm run check:layouts && pnpm run build:example && pnpm run check:move && pnpm --filter kitchen-sink exec shinuchi check --only links,feed,headers-csp,platform-limits,draft-privacy,email,contrast,url-guard,accessibility,page-weight && pnpm run check:docs-site && pnpm run test:e2e",
     "check:astro": "pnpm --filter @shinuchi/core exec astro check --tsconfig tsconfig.astro.json && pnpm --filter kitchen-sink exec astro check",
     "build": "tsc -b",
     "build:example": "pnpm --filter kitchen-sink build",
     "check:layouts": "node scripts/check-layouts.mjs",
+    "check:move": "node scripts/check-move.mjs",
     "check:docs-site": "pnpm --filter shinuchi-dev build && pnpm --filter shinuchi-dev exec shinuchi check --only links,feed,headers-csp,platform-limits,draft-privacy,contrast",
     "lint": "eslint .",
     "format": "prettier --write .",

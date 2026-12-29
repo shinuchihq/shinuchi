@@ -10,5 +10,5 @@
     "types": []
   },
   "include": ["**/*.ts", "../worker-runtime.d.ts"],
-  "references": [{ "path": ".." }]
+  "references": [{ "path": ".." }, { "path": "../../core/src/cms/browser" }]
 }
