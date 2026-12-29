@@ -4,6 +4,23 @@ Changes to the `@shinuchi/*` packages and the template, newest first. The four p
 version. Within 1.x, the content format, the settings, the URLs and the Worker's API don't change,
 so an upgrade never needs edits to your posts or settings.
 
+## Unreleased
+
+- **Publish Changes works from the first sign-in.** Saves wait for the button on a new site, with no
+  Cloudflare setting to change first. Building from the branch `live` is now a later step, which
+  keeps a scheduled post or an update from taking unpublished changes live with it.
+- **You stay signed in.** The site renews your GitHub sign-in, which used to end after 8 hours. There
+  is nothing to switch off on GitHub any more.
+- **Setup.**
+  - The site's GitHub App gets a name nobody else has.
+  - Site settings fills in your site's address the first time you save.
+  - Get started asks for a postal address only once the newsletter is on.
+- **Fixed in the editor.**
+  - Publish Changes answers the first press, and pressing it again doesn't publish twice.
+  - The line at the top follows as soon as Check publishing sees the site rebuilt.
+- **Site changes needed.** None. On a site that Cloudflare still builds from `main`, a save no longer
+  goes live by itself: press Publish Changes.
+
 ## 1.0.0-rc.4
 
 The fourth release candidate. It makes saving a post safer, and fixes what we found since rc.3. It

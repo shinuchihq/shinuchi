@@ -106,12 +106,10 @@ test('Get started lists what setup still needs, and connects Resend', async ({ p
   await page.route('**/_shell/build.json', (route) => route.fulfill({ json: {} }));
   await page.goto('/admin/setup/');
   const steps = page.locator('#checklist > li');
-  await expect(steps).toHaveCount(7);
-  await expect(page.locator('[data-step="tokens"]')).toContainText('Stay signed in');
-  await expect(page.locator('[data-step="site"]')).toContainText(
-    'Site settings → Site still needs a postal address.',
-  );
-  await expect(page.locator('[data-step="site"] a')).toHaveAttribute('target', '_top');
+  await expect(steps).toHaveCount(6);
+  // The postal address is email's: without a newsletter, nothing asks for it.
+  await expect(page.locator('[data-step="site"]')).toContainText('Site is filled in.');
+  await expect(page.locator('[data-step="newsletter"] a')).toHaveAttribute('target', '_top');
 
   await page.getByLabel('API key').fill('re_test_key');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
@@ -411,12 +409,22 @@ test('the editor’s line follows as soon as Check publishing sees the site rebu
   await expect(line).toContainText('Site rebuilt');
 });
 
-test('Publish Changes in the editor moves live itself, under the admin policy (CP-0020)', async ({
-  page,
-}) => {
+for (const built of ['live', 'main'])
+  test(`Publish Changes in the editor publishes a site built from ${built} (CP-0020)`, async ({
+    page,
+  }) => {
+    await publishFromEditor(page, built);
+  });
+
+/** Presses Publish Changes under the admin policy, on a site whose editor saves to main. */
+async function publishFromEditor(page: Page, built: string): Promise<void> {
   await useTestRepo(page);
   const writes = await mockGit(page);
-  // A site built from live, whose editor saves to main.
+  await page.route('**/_shell/build.json', (route) =>
+    route.fulfill({
+      json: { builtAt: new Date().toISOString(), commit: 'abcdef123456', branch: built },
+    }),
+  );
   await page.route('**/admin/shell-admin.js', async (route) => {
     const response = await route.fetch();
     const body = (await response.text())
@@ -429,6 +437,7 @@ test('Publish Changes in the editor moves live itself, under the admin policy (C
   await page.goto('/admin/');
   await page.getByRole('button', { name: /Test Repository/ }).click();
   await page.getByRole('button', { name: 'New Post' }).waitFor();
+  await expect(page.locator('#shell-status')).toContainText('Site rebuilt');
   // The test backend has no Publish Changes button, so send what Sveltia's sends (5.8.0).
   const status = await page.evaluate(async () => {
     localStorage.setItem('sveltia-cms.user', JSON.stringify({ token: 'ghu_test' }));
@@ -439,8 +448,53 @@ test('Publish Changes in the editor moves live itself, under the admin policy (C
     return response.status;
   });
   expect(status).toBe(204);
-  expect(writes).toEqual(PUBLISHED);
+  // Cloudflare builds main until the writer changes it, so there main gets the commit first.
+  const main = { method: 'PATCH', path: 'git/refs/heads/main' };
+  expect(writes).toEqual(
+    built === 'live'
+      ? PUBLISHED
+      : [PUBLISHED[0], { ...main, body: { sha: 'published', force: false } }, PUBLISHED[1]],
+  );
   await expect(page.locator('#shell-status')).toContainText('Publishing…');
+}
+
+test('the editor renews a sign-in GitHub has ended, through the site’s own Worker', async ({
+  page,
+}) => {
+  await page.route('**/oauth/setup/status', (route) =>
+    route.fulfill({ json: { connected: true } }),
+  );
+  const renewals: unknown[] = [];
+  await page.route('**/oauth/access_token', (route) => {
+    renewals.push(route.request().postDataJSON());
+    return route.fulfill({ json: { access_token: 'ghu_new', refresh_token: 'ghr_2' } });
+  });
+  const taken: string[] = [];
+  await page.route('https://api.github.com/**', (route) => {
+    const sent = route.request().headers().authorization ?? '';
+    if (!sent.endsWith(' ghu_new')) return route.fulfill({ status: 401, json: {} });
+    const path = new URL(route.request().url()).pathname;
+    taken.push(path);
+    // The editor then loads the repository, which this test leaves waiting.
+    if (path !== '/user') return;
+    return route.fulfill({ json: { id: 1, login: 'ana', name: 'Ana', email: 'ana@example.com' } });
+  });
+  await page.addInitScript(() => {
+    if (localStorage.getItem('sveltia-cms.user') !== null) return;
+    const user = { backendName: 'github', id: 1, login: 'ana', name: 'Ana' };
+    localStorage.setItem(
+      'sveltia-cms.user',
+      JSON.stringify({ ...user, token: 'ghu_old', refreshToken: 'ghr_1' }),
+    );
+  });
+  await page.goto('/admin/');
+  await expect.poll(() => taken).toContain('/user');
+  // Sveltia and the status line ask at the same time, and spend the refresh token once.
+  expect(renewals).toEqual([expect.objectContaining({ refresh_token: 'ghr_1' })]);
+  const kept = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('sveltia-cms.user') ?? '{}') as object);
+  await expect.poll(kept).toMatchObject({ login: 'ana', token: 'ghu_new', refreshToken: 'ghr_2' });
+  expect(renewals).toHaveLength(1);
 });
 
 test('Send me a test asks the Worker to send one email and says where it went (CP-0018 A3)', async ({

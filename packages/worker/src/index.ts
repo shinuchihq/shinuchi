@@ -13,7 +13,7 @@ import {
 import type { Env, WorkerHandler, WorkerModule } from './env.js';
 import { declaredOver, json, jsonError, withWorkerHeaders } from './http.js';
 import { route, ROUTE_KEY, type Routes } from './router.js';
-import { authorize, callback } from './routes/oauth.js';
+import { authorize, callback, renew } from './routes/oauth.js';
 import { confirm, confirmPage } from './routes/confirm.js';
 import { subscribe } from './routes/subscribe.js';
 import { hook } from './routes/hooks.js';
@@ -274,6 +274,7 @@ export function createWorker(
     // GitHub sign-in for the CMS (§9.1), and Connect GitHub, which makes its app (CP-0004).
     '/oauth/authorize': { GET: authorize },
     '/oauth/callback': { GET: callback },
+    '/oauth/access_token': { POST: renew },
     '/oauth/setup': { GET: setupStart },
     '/oauth/setup/callback': { GET: setupCallback({ now, fetch: internals.fetch ?? fetch }) },
     '/oauth/setup/status': { GET: setupStatus },

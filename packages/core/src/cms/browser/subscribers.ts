@@ -2,6 +2,7 @@
 // tools). Sveltia opens the page in a same-origin frame through registerCustomPage, so it can read the
 // writer's GitHub token from localStorage. Every request uses the shell_admin cookie, falling back
 // once to the token; every POST sends X-Shell-Admin: 1. Plain DOM, one script, no framework.
+import { liveToken } from './token.js';
 
 export interface Stats {
   counts: Record<string, number>;
@@ -258,17 +259,6 @@ export function switchFrom(stats: Pick<Stats, 'provider' | 'activeByProvider'>):
 
 // The page.
 
-function token(): string | null {
-  try {
-    const user = JSON.parse(localStorage.getItem('sveltia-cms.user') ?? 'null') as {
-      token?: unknown;
-    } | null;
-    return typeof user?.token === 'string' ? user.token : null;
-  } catch {
-    return null;
-  }
-}
-
 class Refused extends Error {}
 
 async function api(path: string, init: RequestInit = {}): Promise<Response> {
@@ -283,8 +273,8 @@ async function api(path: string, init: RequestInit = {}): Promise<Response> {
     credentials: 'same-origin',
     cache: 'no-store',
   });
-  const bearer = token();
-  if (response.status === 403 && bearer !== null) {
+  const bearer = response.status === 403 ? await liveToken() : null;
+  if (bearer !== null) {
     headers.set('Authorization', `Bearer ${bearer}`);
     response = await fetch(path, {
       ...init,

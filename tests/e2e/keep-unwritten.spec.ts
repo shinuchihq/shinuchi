@@ -136,6 +136,8 @@ test('a draft can be renamed, and renamed again', async ({ page }) => {
       .toMatch(/^draft: true$[\s\S]*^ {2}send: true$/m);
     onGitHub = path;
     if (path !== paths.at(-1)) {
+      // The file lands just before the list has its new name; the line changes once the save is done.
+      await expect(page.locator('#shell-status')).toContainText('Publishing…');
       await page.goto('/admin/#/collections/posts');
       await page.getByText('Written by hand, edited').first().click();
     }

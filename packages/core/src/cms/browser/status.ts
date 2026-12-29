@@ -4,7 +4,8 @@
 // An admin also sees the notices and the next scheduled post, from /api/admin/stats, asked on each
 // refresh with the admin cookie and then with the writer's GitHub token. Only a notice the writer
 // hasn't seen in Subscribers turns the line yellow (CP-0018 A9).
-import { answerPublish, LIVE, PublishError, publishLive } from './publish.js';
+import { answerPublish, LIVE, makeLive, PublishError, publishLive } from './publish.js';
+import { githubFetch, githubToken, liveToken, storedUser } from './token.js';
 
 const REFRESH_MS = 60_000;
 /** While a save is publishing, the line checks more often, so "live" shows soon after the deploy. */
@@ -43,6 +44,8 @@ export interface State {
   nextScheduled?: { at: number; timeZone: string } | null;
   /** The site can publish from live but is still built from main (CP-0020). */
   publishSetup?: boolean;
+  /** Saves wait for Publish Changes, whichever branch the site is built from. */
+  waits?: boolean;
   /** The live build was made from the site's live branch (CP-0020). */
   fromLive?: boolean;
   /** That branch: live, or a folder site's own. */
@@ -59,11 +62,16 @@ export interface Pending {
 const PUBLISH = 'Publish Changes';
 const SUBSCRIBERS = '/admin/#/pages/subscribers';
 const GET_STARTED = '/admin/#/pages/setup';
-/** Until the site is built from live, each save builds by itself (CP-0020). */
+/** In a folder of a larger repository, each save builds by itself until the site is built from live. */
 export const GOES_LIVE = 'Your saves go live as you make them.';
 const FINISH_SETUP = {
   href: GET_STARTED,
   text: 'To publish them together with Publish Changes, finish Get started.',
+};
+/** On a site still built from main, a scheduled post's rebuild takes the waiting saves with it. */
+const KEEP_SEPARATE = {
+  href: GET_STARTED,
+  text: 'It takes your unpublished changes live with it. To stop that, finish Get started.',
 };
 /** Sveltia's mark on a commit that Workers Builds skips (measured 16 Dec 2026; CP-0019). */
 const SKIP = /\[skip ci\]/i;
@@ -82,7 +90,7 @@ let saveBranch: string | null = null;
 let liveName = LIVE;
 /** The site's folder in its repository, such as `sites/blog/`, or '' at the root. */
 let folder = '';
-/** Saves wait for Publish Changes (CP-0019): each is marked [skip ci] and never builds by itself. */
+/** Saves wait for Publish Changes (CP-0019; finish.ts, publishMode): each is marked [skip ci]. */
 let publishChanges = false;
 /** The site can be set up to publish from live (CP-0020; finish.ts, publishMode). */
 let canPublish = false;
@@ -162,6 +170,10 @@ export function describe(state: State): Message {
   if (state.needsAttention > 0 || base.link !== undefined) return base;
   const text = `${base.text}${scheduledText(state)}`;
   const notices = state.notices ?? 0;
+  if (notices === 0 && state.publishSetup === true && state.waits === true)
+    return (state.nextScheduled ?? null) === null
+      ? { ...base, text }
+      : { ...base, text, link: KEEP_SEPARATE };
   if (notices === 0 && state.publishSetup === true)
     return { ...base, text: `${text} ${GOES_LIVE}`, link: FINISH_SETUP };
   if (notices === 0) return { ...base, text };
@@ -249,12 +261,16 @@ function describeBuild(state: State): Message {
       };
 }
 
-type BuildState = Pick<State, 'builtAt' | 'savedAt' | 'now' | 'publishAt' | 'pending' | 'fromLive'>;
+type BuildState = Pick<
+  State,
+  'builtAt' | 'savedAt' | 'now' | 'publishAt' | 'pending' | 'fromLive' | 'waits'
+>;
 
-/** A save since the last Publish Changes, on a site built from live: it waits for the button. */
+/** A save since the last Publish Changes, on a site whose saves wait for the button. */
 function savedSincePublish(state: BuildState): boolean {
   const at = state.publishAt ?? null;
-  return state.fromLive === true && state.savedAt !== null && (at === null || at < state.savedAt);
+  const waits = state.waits === true || state.fromLive === true;
+  return waits && state.savedAt !== null && (at === null || at < state.savedAt);
 }
 
 /** The later of the last save and the last Publish Changes, or null when neither happened here. */
@@ -280,8 +296,8 @@ export function live(state: BuildState): boolean {
   if (state.builtAt === null) return false;
   const known = state.pending ?? null;
   if (known !== null) return known.count === 0;
-  // Without GitHub's answer the times decide, except that on a site built from live a save is never
-  // in a build by its time alone: a scheduled post's rebuild of live doesn't hold it (CP-0020).
+  // Without GitHub's answer the times decide, except that a save that waits for Publish Changes is
+  // never in a build by its time alone: a scheduled post's rebuild of live doesn't hold it (CP-0020).
   if (savedSincePublish(state)) return false;
   const started = startedAt(state);
   return started === null || state.builtAt >= started;
@@ -332,7 +348,7 @@ function show(message: Message): void {
     button.className = 'shell-publish';
     button.textContent = PUBLISH;
     button.addEventListener('click', () => {
-      publishNow().catch(() => {}); // the line says why
+      publishPressed().catch(() => {}); // the line says why
     });
     line.append(' ', button);
     if (focused) button.focus();
@@ -342,10 +358,13 @@ function show(message: Message): void {
 /**
  * Whether Sveltia's own Publish Changes can be pressed. Sveltia turns it off when the branch's last
  * commit isn't marked [skip ci], taking it as published: after a deletion, which it never marks, and
- * after a pull request merged on GitHub (Sveltia 5.8.0). On a site built from live those wait too.
+ * after a pull request merged on GitHub (Sveltia 5.8.0). Those wait too on a site built from live, and
+ * a deletion also on one built from main, where the editor marks it (publish.ts, markAll).
  */
-function sveltiaPublishes(): boolean {
-  return [...document.querySelectorAll<HTMLButtonElement>('#nc-root button')].some(
+const sveltiaPublishes = (): boolean => pressed !== null || sveltiaButton() !== undefined;
+
+function sveltiaButton(): HTMLButtonElement | undefined {
+  return [...document.querySelectorAll<HTMLButtonElement>('#nc-root button')].find(
     (button) => !button.disabled && button.textContent.trim() === PUBLISH,
   );
 }
@@ -374,6 +393,7 @@ const render = (): void => {
       unseen,
       nextScheduled,
       publishSetup: publishSetup(),
+      waits: publishChanges,
       fromLive: builtBranch === liveName,
       live: liveName,
     }),
@@ -385,6 +405,12 @@ function publishSetup(): boolean {
   return canPublish && builtBranch !== null && builtBranch !== liveName;
 }
 
+/**
+ * Saves wait, but Cloudflare still builds the branch they go to. True as well while the live build is
+ * unknown: publishing to both branches is right for either.
+ */
+const builtFromSaves = (): boolean => publishChanges && folder === '' && builtBranch !== liveName;
+
 /** One publish at a time in this tab, so two never race to move live. */
 let moving: Promise<unknown> = Promise.resolve();
 
@@ -395,10 +421,34 @@ async function moveLive(): Promise<void> {
   if (repo === null || token === null)
     throw new PublishError('Sign in to the editor again, then press Publish Changes.', 401);
   const run = moving.then(() =>
-    publishLive(repo, { branch: saveBranch ?? 'main', live: liveName }, token),
+    publishLive(
+      repo,
+      { branch: saveBranch ?? 'main', live: liveName, both: builtFromSaves() },
+      token,
+      githubFetch,
+    ),
   );
   moving = run.catch(() => {});
   await run;
+}
+
+/** The publish the writer's press started, until it ends: pressing again joins it. */
+let pressed: Promise<void> | null = null;
+
+/**
+ * Sveltia's button pressed (publish.ts). Sveltia turns the button off only once GitHub has answered,
+ * some seconds later, so a writer who sees nothing happen presses again. It goes off at the press
+ * here, and comes back as the publish ends, when Sveltia turns it off itself or shows what failed.
+ */
+function publishPressed(): Promise<void> {
+  if (pressed !== null) return pressed;
+  const button = sveltiaButton();
+  if (button !== undefined) button.disabled = true;
+  pressed = publishNow().finally(() => {
+    pressed = null;
+    if (button !== undefined) button.disabled = false;
+  });
+  return pressed;
 }
 
 /**
@@ -426,30 +476,21 @@ async function publishNow(saved = false): Promise<void> {
   }
 }
 
-let syncAsked = false;
+let liveOffered = false;
 
 /**
- * Until the site is built from live (CP-0020), the editor keeps live at main: once a session and
- * after each save it publishes to live, making the branch the first time so that Cloudflare offers
- * it as the production branch. Then whichever branch Cloudflare builds holds every save: main
- * builds the save itself, and a writer who has set Production branch to live but not yet rebuilt
- * gets a build from live, which finishes the set-up. A failure is left to the next save or session.
- * In a folder of a larger repository only Check publishing makes the branch, since the repository
- * holds other work and may run checks on every new branch.
+ * Until the site is built from live (CP-0020), the editor makes the branch once a session, so that
+ * Cloudflare offers it as the production branch. In a folder of a larger repository only Check
+ * publishing makes it, since the repository holds other work and may run checks on every new branch.
  */
-async function keepLiveAtMain(): Promise<void> {
-  if (siteRepo === null || folder !== '' || githubToken() === null) return;
-  syncAsked = true;
+async function offerLive(): Promise<void> {
+  const token = githubToken();
+  if (siteRepo === null || folder !== '' || token === null) return;
+  liveOffered = true;
   try {
-    // An editor left open while the site moved to live still thinks it builds from main. Publishing
-    // would put every waiting save live, so it asks the live site first and does nothing unless
-    // that is still built from another, known branch.
-    const response = await fetch('/_shell/build.json', { cache: 'no-store' });
-    const { branch } = response.ok ? ((await response.json()) as { branch?: unknown }) : {};
-    if (typeof branch !== 'string' || branch === liveName) return;
-    await moveLive();
+    await makeLive(siteRepo, { branch: saveBranch ?? 'main', live: liveName }, token, githubFetch);
   } catch {
-    // The next save asks again.
+    // The next session asks again, and Publish Changes makes it too.
   }
 }
 
@@ -461,26 +502,10 @@ function readSeen(): string | null {
   }
 }
 
-function githubToken(): string | null {
-  const token = sveltiaUser()?.token;
-  return typeof token === 'string' ? token : null;
-}
-
 /** The kind of backend the writer signed in with: github, or local or test-repo on a developer's computer. */
 function signedInWith(): string | null {
-  const name = sveltiaUser()?.backendName;
+  const name = storedUser()?.backendName;
   return name === 'proxy' ? 'local' : typeof name === 'string' ? name : null;
-}
-
-function sveltiaUser(): { token?: unknown; backendName?: unknown } | null {
-  try {
-    return JSON.parse(localStorage.getItem('sveltia-cms.user') ?? 'null') as {
-      token?: unknown;
-      backendName?: unknown;
-    } | null;
-  } catch {
-    return null;
-  }
 }
 
 /** The cookie, then the token; a 403 means not an admin. */
@@ -490,8 +515,8 @@ async function loadAdmin(): Promise<void> {
       cache: 'no-store',
       credentials: 'same-origin',
     });
-    const token = githubToken();
-    if (response.status === 403 && token !== null) {
+    const token = response.status === 403 ? await liveToken() : null;
+    if (token !== null) {
       response = await fetch('/api/admin/stats', {
         cache: 'no-store',
         credentials: 'same-origin',
@@ -550,7 +575,7 @@ async function refresh(): Promise<void> {
   builtCommit = nextCommit;
   builtBranch = nextBranch;
   pending = nextPending;
-  if (publishSetup() && !syncAsked) void keepLiveAtMain();
+  if (publishSetup() && !liveOffered) void offerLive();
   if (health !== null && typeof health === 'object' && 'needsAttention' in health) {
     needsAttention = Number(health.needsAttention) || 0;
   }
@@ -565,6 +590,7 @@ async function refresh(): Promise<void> {
       publishAt,
       pending,
       now: now(),
+      waits: publishChanges,
       fromLive: builtBranch === liveName,
     })
       ? PUBLISHING_MS
@@ -616,7 +642,7 @@ async function readPending(commit: string | null, branch: string | null): Promis
   if (siteRepo === null || token === null || commit === null) return null;
   const saves = encodeURIComponent(saveBranch ?? branch ?? 'main');
   const ask = async (path: string): Promise<unknown> => {
-    const response = await fetch(`https://api.github.com/repos/${siteRepo ?? ''}/${path}`, {
+    const response = await githubFetch(`https://api.github.com/repos/${siteRepo ?? ''}/${path}`, {
       cache: 'no-store',
       headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}` },
     });
@@ -659,7 +685,8 @@ export function start(
   show({ text: 'Checking the site…', tone: 'plain' });
   if (siteRepo !== null) {
     answerPublish(globalThis, siteRepo, {
-      publish: () => publishNow(),
+      publish: publishPressed,
+      markAll: builtFromSaves,
       committed: (waits) => (commitWaited = waits),
     });
   }
@@ -685,7 +712,6 @@ export function markSaved(): void {
   // With Publish Changes the save builds nothing, so it waits; GitHub's count replaces this guess.
   pending = publishChanges ? { count: (pending?.count ?? 0) + 1, building: false } : null;
   writeSaved(savedAt);
-  if (publishSetup()) void keepLiveAtMain();
   // Save and Publish leaves its commit unmarked and does nothing else, which builds main, not live.
   if (publishChanges && commitWaited === false) {
     commitWaited = null; // one save can end in several postSave events
@@ -867,7 +893,7 @@ async function readFile(path: string, branch: string): Promise<string | null> {
   if (siteRepo === null || token === null) return null;
   try {
     const encoded = path.split('/').map(encodeURIComponent).join('/');
-    const response = await fetch(
+    const response = await githubFetch(
       `https://api.github.com/repos/${siteRepo}/contents/${encoded}?ref=${encodeURIComponent(branch)}`,
       {
         cache: 'no-store',
@@ -913,6 +939,24 @@ export function applyLayoutPreset(presets: Record<string, unknown[]>) {
     const preset = data.get('preset');
     const sections = typeof preset === 'string' ? presets[preset] : undefined;
     return (sections === undefined ? data : data.set('home', sections)).delete('preset');
+  };
+}
+
+/** The starter site's address, until the writer gives the site its own (template/src/settings/site.json). */
+const PLACEHOLDER = 'https://example.com';
+
+/**
+ * Site settings → Site: an Address still at the starter's placeholder becomes the address the editor is
+ * open at, so a writer doesn't have to copy it. A local editor has no address worth keeping.
+ */
+export function fillAddress(origin: string = location.origin) {
+  return ({ entry }: { entry: ImmutableLike }): ImmutableMap | undefined => {
+    const path = entry.get('path');
+    const data = entry.get('data') as ImmutableMap | undefined;
+    if (typeof path !== 'string' || !path.endsWith('src/settings/site.json') || !data) return;
+    const url = data.get('url');
+    if (typeof url !== 'string' || url.replace(/\/$/, '') !== PLACEHOLDER) return;
+    return origin.startsWith('https://') ? data.set('url', origin) : undefined;
   };
 }
 

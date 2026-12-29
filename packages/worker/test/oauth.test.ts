@@ -195,3 +195,75 @@ describe('the hand-off page', () => {
     expect(paragraph.textContent).toContain('lost its link to the editor');
   });
 });
+
+describe('POST /oauth/access_token', () => {
+  const renew = (body: unknown, env: Env = configured, type = 'application/json') =>
+    worker.fetch?.(
+      new Request('https://writer.example.com/oauth/access_token', {
+        method: 'POST',
+        headers: { 'Content-Type': type },
+        body: JSON.stringify(body),
+      }) as never,
+      env,
+      ctx,
+    ) as Promise<Response>;
+  // As Sveltia sends it: it has no client ID to give.
+  const asked = { grant_type: 'refresh_token', client_id: '', refresh_token: 'ghr_example1' };
+
+  it('renews a sign-in with the app’s secret, which never leaves the Worker', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({
+        access_token: 'ghu_new',
+        refresh_token: 'ghr_new',
+        expires_in: 28800,
+        refresh_token_expires_in: 15897600,
+      }),
+    );
+    const response = await renew(asked);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(response.headers.has('Access-Control-Allow-Origin')).toBe(false);
+    expect(await response.json()).toEqual({
+      access_token: 'ghu_new',
+      refresh_token: 'ghr_new',
+      expires_in: 28800,
+      token_type: 'bearer',
+    });
+    const [url, init] = fetchSpy.mock.calls[0] ?? [];
+    expect((url as URL).href).toBe('https://github.com/login/oauth/access_token');
+    expect(JSON.parse(init?.body as string)).toEqual({
+      client_id: 'Iv1.example',
+      client_secret: 'secret-example',
+      grant_type: 'refresh_token',
+      refresh_token: 'ghr_example1',
+    });
+  });
+
+  it('asks GitHub nothing for anything but a refresh token sent as JSON', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    for (const body of [
+      {},
+      { ...asked, grant_type: 'authorization_code', code: 'c0de' },
+      { ...asked, refresh_token: 'ghu_example' },
+      { ...asked, refresh_token: ['ghr_example'] },
+      { ...asked, refresh_token: `ghr_${'a'.repeat(300)}` },
+    ])
+      expect((await renew(body)).status).toBe(400);
+    expect((await renew(asked, configured, 'text/plain')).status).toBe(415);
+    expect((await renew(asked, notConfigured)).status).toBe(503);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect((await call('/oauth/access_token')).status).toBe(405);
+  });
+
+  it('says when the sign-in has ended, and when GitHub is out of reach', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({ error: 'bad_refresh_token' }))
+      .mockResolvedValueOnce(new Response('', { status: 500 }))
+      .mockRejectedValueOnce(new Error('offline'));
+    expect((await renew(asked)).status).toBe(401);
+    expect((await renew(asked)).status).toBe(502);
+    expect((await renew(asked)).status).toBe(502);
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+  });
+});

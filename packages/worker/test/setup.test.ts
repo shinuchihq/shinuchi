@@ -181,8 +181,10 @@ describe('resolveEnv', () => {
 
 describe('the app manifest', () => {
   it("names the app after the site's address, within GitHub's 34 characters", () => {
-    expect(appName('my-site.ana.workers.dev')).toBe('my-site.ana CMS');
-    expect(appName('fieldnotes.example')).toBe('fieldnotes.example CMS');
+    const q7k2 = () => 'q7k2';
+    expect(appName('my-site.ana.workers.dev', q7k2)).toBe('my-site.ana CMS q7k2');
+    expect(appName('fieldnotes.example', q7k2)).toBe('fieldnotes.example CMS q7k2');
+    expect(appName('fieldnotes.example')).not.toBe(appName('fieldnotes.example'));
     const long = appName('a-very-long-worker-name.a-long-account-name.workers.dev', () => 'q7k2');
     expect(long).toBe('a-very-long-worker-name CMS q7k2');
     expect(long.length).toBeLessThanOrEqual(34);
@@ -227,7 +229,7 @@ describe('Connect GitHub', () => {
       (/name="manifest" value="([^"]*)"/.exec(html)?.[1] ?? '').replace(/&quot;/g, '"'),
     ) as { redirect_url: string; name: string };
     expect(manifest.redirect_url).toBe(`${ORIGIN}/oauth/setup/callback`);
-    expect(manifest.name).toBe('writer.example.com CMS');
+    expect(manifest.name).toMatch(/^writer\.example\.com CMS [a-z2-9]{4}$/);
     expect(html).toContain('<b>ana-writer</b>');
   });
 

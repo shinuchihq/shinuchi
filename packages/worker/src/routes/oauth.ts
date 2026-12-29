@@ -4,7 +4,7 @@
 import { base64url, equalInConstantTime, randomBytes } from '../crypto.js';
 import { setState } from '../db.js';
 import type { WorkerHandler } from '../env.js';
-import { cookie } from '../http.js';
+import { cookie, json, jsonError, readJsonObject } from '../http.js';
 import { handoffPage, plainPage } from '../pages/handoff.js';
 import { resolveEnv, signInReady } from '../stored.js';
 
@@ -125,6 +125,53 @@ export const callback: WorkerHandler = async (request, given) => {
   return reply({
     token: answer.access_token,
     ...(typeof answer.refresh_token === 'string' ? { refreshToken: answer.refresh_token } : {}),
+  });
+};
+
+/** A GitHub App's refresh token. */
+const REFRESH_TOKEN = /^ghr_[A-Za-z0-9_]{1,255}$/;
+
+/**
+ * POST /oauth/access_token: a new access token for a refresh token, so a sign-in lasts longer than the
+ * 8 hours GitHub gives a token. Sveltia sends this by itself when GitHub refuses one, to
+ * auth_endpoint with /authorize replaced. It runs here because GitHub wants the app's client secret.
+ * The refresh token is the caller's proof: GitHub takes only one it gave this app. Asking for JSON
+ * keeps another site's page from sending it without a preflight, which nothing here answers.
+ */
+export const renew: WorkerHandler = async (request, given) => {
+  const body = await readJsonObject(request);
+  if (body instanceof Response) return body;
+  const { grant_type: grant, refresh_token: token } = body;
+  if (grant !== 'refresh_token' || typeof token !== 'string' || !REFRESH_TOKEN.test(token))
+    return jsonError('token_invalid', "This isn't a GitHub refresh token.", 400);
+  const env = await resolveEnv(given, ['github']);
+  if (!signInReady(env)) return jsonError('unavailable', "Sign-in isn't set up yet.", 503);
+  let answer: Record<string, unknown>;
+  try {
+    const response = await fetch(new URL('/login/oauth/access_token', GITHUB), {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        client_id: env.GITHUB_CLIENT_ID,
+        client_secret: env.GITHUB_CLIENT_SECRET,
+        grant_type: 'refresh_token',
+        refresh_token: token,
+      }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) return jsonError('provider_error', "GitHub didn't renew the sign-in.", 502);
+    answer = await response.json<Record<string, unknown>>();
+  } catch {
+    return jsonError('provider_error', "GitHub couldn't be reached.", 502);
+  }
+  // GitHub reports a used or ended refresh token with a 200 and an `error`.
+  if (typeof answer.access_token !== 'string' || answer.access_token === '')
+    return jsonError('token_expired', 'This sign-in has ended. Sign in again.', 401);
+  return json({
+    access_token: answer.access_token,
+    ...(typeof answer.refresh_token === 'string' ? { refresh_token: answer.refresh_token } : {}),
+    ...(typeof answer.expires_in === 'number' ? { expires_in: answer.expires_in } : {}),
+    token_type: 'bearer',
   });
 };
 

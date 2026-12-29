@@ -6,6 +6,8 @@ import {
   answerPublish,
   commitWaits,
   isPublishEvent,
+  makeLive,
+  markCommit,
   PublishError,
   publishLive,
 } from '../src/cms/browser/publish.js';
@@ -96,7 +98,7 @@ class FakeGitHub {
       this.refs[body.ref.replace('refs/heads/', '')] = body.sha;
       return Response.json({}, { status: 201 });
     }
-    const [, moved] = /^git\/refs\/heads\/(live.*)$/.exec(path) ?? [];
+    const [, moved] = /^git\/refs\/heads\/(live.*|main)$/.exec(path) ?? [];
     if (method === 'PATCH' && moved !== undefined) {
       // GitHub refuses a move that isn't a fast-forward unless it is forced.
       this.forced.push(body.force);
@@ -234,6 +236,56 @@ const commitBody = (headline: string) =>
     variables: { input: { fileChanges: { additions: [] }, message: { headline } } },
   });
 
+describe('publishLive on a site still built from main', () => {
+  const both = () =>
+    publishLive('o/s', { branch: 'main', live: 'live', both: true }, 'token', hub.fetch);
+
+  it('puts its commit on main, which Cloudflare builds, and live with it', async () => {
+    hub.commit('M1', 'main', 'T1');
+    const sha = await both();
+    expect(hub.refs).toEqual({ main: sha, live: sha });
+    liveIsOn('M1');
+  });
+
+  it('publishes again, main first and never by force', async () => {
+    hub.commit('M1', 'main', 'T1');
+    await both();
+    hub.commit('M2', 'main', 'T2');
+    const sha = await both();
+    expect(hub.refs).toEqual({ main: sha, live: sha });
+    expect(hub.forced[0]).toBe(false);
+    expect(hub.history(sha)).toEqual(expect.arrayContaining(['M1', 'M2']));
+  });
+
+  it('works with a live that an earlier version left with empty commits of its own', async () => {
+    hub.branch('live', 'main').commit('L1', 'live', 'T0', 'Publish changes');
+    const sha = await both();
+    expect(hub.refs).toEqual({ main: sha, live: sha });
+  });
+
+  it('moves neither when live holds a change of its own, or main moved meanwhile', async () => {
+    hub.branch('live', 'main').commit('L1', 'live', 'EDIT');
+    await expect(both()).rejects.toThrow('holds a change');
+    expect(hub.refs).toEqual({ main: 'M0', live: 'L1' });
+
+    hub = new FakeGitHub();
+    hub.onRead = (branch, nth) => {
+      if (branch === 'main' && nth === 2) hub.commit('SAVE', 'main', 'T9');
+    };
+    await expect(both()).rejects.toThrow('main changed while publishing');
+    expect(hub.refs).toEqual({ main: 'SAVE' });
+  });
+});
+
+it('makes live where main is, once, for Cloudflare to offer', async () => {
+  const make = () => makeLive('o/s', { branch: 'main', live: 'live' }, 'token', hub.fetch);
+  await make();
+  expect(hub.refs).toEqual({ main: 'M0', live: 'M0' });
+  hub.commit('M1', 'main', 'T1');
+  await make();
+  expect(hub.refs.live).toBe('M0');
+});
+
 describe('what the editor sends GitHub', () => {
   it('knows Publish Changes for this repository only', () => {
     expect(isPublishEvent('O/s', DISPATCHES, EVENT)).toBe(true);
@@ -277,6 +329,30 @@ describe('answerPublish', () => {
     const stopped = await press(failing().page);
     expect(stopped.status).toBe(409);
     expect(await stopped.json()).toEqual({ message: 'No.' });
+  });
+
+  it('marks a deletion on a site built from main, so it waits like a save', async () => {
+    const original = vi.fn<typeof fetch>(() => Promise.resolve(new Response()));
+    const page = { fetch: original as typeof fetch };
+    const committed = vi.fn();
+    let fromMain = true;
+    const publishing = () => Promise.resolve();
+    answerPublish(page, 'o/s', { publish: publishing, committed, markAll: () => fromMain });
+    const send = async (headline: string) => {
+      await page.fetch('https://api.github.com/graphql', {
+        method: 'POST',
+        body: commitBody(headline),
+      });
+      return original.mock.lastCall?.[1]?.body;
+    };
+    expect(await send('Delete Post “a”')).toBe(commitBody('[skip ci] Delete Post “a”'));
+    expect(committed).toHaveBeenLastCalledWith(false); // Save and Publish still publishes
+    expect(await send('[skip ci] Update Post “a”')).toBe(commitBody('[skip ci] Update Post “a”'));
+    fromMain = false;
+    expect(await send('Delete Post “a”')).toBe(commitBody('Delete Post “a”'));
+    expect(JSON.parse(markCommit(commitBody('Delete “b”')))).toEqual(
+      JSON.parse(commitBody('[skip ci] Delete “b”')),
+    );
   });
 
   it('passes every other request on, and reports the editor’s commits', async () => {

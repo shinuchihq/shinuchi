@@ -201,6 +201,7 @@ export function setupPage(
   placeholderAuthors: readonly string[] = [],
   settingsDir: SettingsDir | null = null,
   live: string | null = null,
+  waits = false,
 ): string {
   const settingsAttrs =
     settingsDir === null
@@ -219,7 +220,7 @@ export function setupPage(
 <script type="module" src="/admin/setup/setup.js"></script>
 </head>
 <body>
-<main id="setup"${placeholderAuthors.length === 0 ? '' : ` data-placeholder-authors="${escapeHtml(placeholderAuthors.join(' '))}"`}${settingsAttrs}${live === null ? '' : ` data-publish="${escapeHtml(live)}"`}>
+<main id="setup"${placeholderAuthors.length === 0 ? '' : ` data-placeholder-authors="${escapeHtml(placeholderAuthors.join(' '))}"`}${settingsAttrs}${live === null ? '' : ` data-publish="${escapeHtml(live)}"`}${waits ? ' data-waits="true"' : ''}>
 <h1>Get started</h1>
 <p id="message" role="alert" hidden></p>
 <div id="steps" hidden>
@@ -333,6 +334,7 @@ ${SHELL_MATH_PLACEHOLDER}
   // A post's file without a draft or email.send line keeps the build's value (live, not sent).
   CMS.registerEventListener({ name: 'preSave', handler: status.keepUnwritten(SHELL) });
   CMS.registerEventListener({ name: 'preSave', handler: status.applyLayoutPreset(SHELL.layoutPresets ?? {}) });
+  CMS.registerEventListener({ name: 'preSave', handler: status.fillAddress() });
   CMS.registerEventListener({ name: 'postSave', handler: status.markSaved });
 
   CMS.init({ config: { backend: { base_url: location.origin } } }); // merged into config.yml
@@ -411,6 +413,10 @@ export async function writeAdmin(input: AdminInput): Promise<void> {
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'publish.js'), readFileSync(join(compiledDir, 'publish.js')));
   }
+  for (const dir of [admin, join(admin, 'setup'), join(admin, 'subscribers')]) {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'token.js'), readFileSync(join(compiledDir, 'token.js')));
+  }
   writeFileSync(join(admin, 'nav.js'), readFileSync(join(compiledDir, 'nav.js')));
   writeFileSync(join(admin, 'post-form.js'), readFileSync(join(compiledDir, 'post-form.js')));
   writeFileSync(
@@ -440,6 +446,7 @@ export async function writeAdmin(input: AdminInput): Promise<void> {
       input.shell.canPublish === true || input.shell.publishChanges === true
         ? (input.shell.live ?? LIVE_BRANCH)
         : null,
+      input.shell.publishChanges === true,
     ),
   );
   writeFileSync(join(setup, 'setup.js'), readFileSync(join(compiledDir, 'setup.js')));

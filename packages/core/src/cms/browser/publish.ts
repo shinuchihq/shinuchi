@@ -89,15 +89,21 @@ function github(repo: string, token: string, fetcher: typeof fetch) {
 export interface Branches {
   branch: string;
   live: string;
+  /**
+   * The site is still built from `branch`, so the commit goes there too. Whichever of the two
+   * Cloudflare builds then holds it, also just after the writer has switched to live.
+   */
+  both?: boolean;
 }
 
 /**
  * Puts everything on `branch` live and answers the new commit on `live`. With nothing saved since
  * the last publish, live is built again as it is. Throws PublishError, leaving live where it was.
+ * With `both`, `branch` itself is moved to the commit first.
  */
 export async function publishLive(
   repo: string,
-  { branch, live: target }: Branches,
+  { branch, live: target, both = false }: Branches,
   token: string,
   fetcher: typeof fetch = (...args) => fetch(...args),
 ): Promise<string> {
@@ -119,7 +125,7 @@ export async function publishLive(
     const ahead = compared.ahead_by;
     const behind = compared.behind_by;
     if (typeof ahead !== 'number' || typeof behind !== 'number') throw incomplete();
-    if (behind === 0) base = live;
+    if (behind === 0 && !both) base = live;
     else if (ahead !== 0) {
       const commits = ((compared.commits ?? []) as unknown[]).map(listed);
       // The count must match, so a partial list never passes.
@@ -146,6 +152,15 @@ export async function publishLive(
       body: { message: PUBLISH_MESSAGE, tree: await treeOf(base), parents: [base] },
     }),
   );
+  if (both) {
+    // Never forced: GitHub refuses it if something was saved meanwhile, and nothing is lost.
+    if ((await headOf(branch)) !== head)
+      throw new PublishError(`${branch} changed while publishing. Press Publish Changes again.`);
+    await ask(`git/refs/heads/${encodeURIComponent(branch)}`, {
+      method: 'PATCH',
+      body: { sha: commit, force: false },
+    });
+  }
   if (live === null) {
     await ask('git/refs', { method: 'POST', body: { ref: `refs/heads/${target}`, sha: commit } });
   } else {
@@ -158,6 +173,23 @@ export async function publishLive(
     });
   }
   return commit;
+}
+
+/**
+ * Makes `target` at `branch`'s newest commit when the repository has no such branch, so Cloudflare
+ * offers it as the production branch. One that exists stays where it is.
+ */
+export async function makeLive(
+  repo: string,
+  { branch, live: target }: Branches,
+  token: string,
+  fetcher: typeof fetch = (...args) => fetch(...args),
+): Promise<void> {
+  const ask = github(repo, token, fetcher);
+  const path = (name: string) => `git/ref/heads/${encodeURIComponent(name)}`;
+  if ((await ask(path(target), { missing: true })) !== null) return;
+  const head = shaOf(record(await ask(path(branch))).object);
+  await ask('git/refs', { method: 'POST', body: { ref: `refs/heads/${target}`, sha: head } });
 }
 
 const HEADLINE = '"message":{"headline":"';
@@ -174,6 +206,12 @@ export function commitWaits(url: string, body: unknown): boolean | null {
   return at === -1 ? null : body.startsWith('[skip ci]', at + HEADLINE.length);
 }
 
+/** The same commit marked [skip ci], so that a site built from the branch it goes to doesn't build it. */
+export function markCommit(body: string): string {
+  const at = body.lastIndexOf(HEADLINE) + HEADLINE.length;
+  return `${body.slice(0, at)}[skip ci] ${body.slice(at)}`;
+}
+
 /** Whether a request is Sveltia's Publish Changes, a repository_dispatch event for a workflow. */
 export function isPublishEvent(repo: string, url: string, body: unknown): boolean {
   return (
@@ -186,12 +224,18 @@ export function isPublishEvent(repo: string, url: string, body: unknown): boolea
 /**
  * Sveltia has no hook for its Publish Changes button, so the page's fetch answers that one request:
  * `publish` moves live, and Sveltia sees the 204 GitHub would have sent, or the failure. Every other
- * request goes through untouched; `committed` hears about the editor's commits.
+ * request goes through untouched, except that while `markAll` says so every commit of the editor's
+ * is marked: Sveltia leaves a deletion and Save and Publish unmarked, and a site still built from main
+ * would build it, with every save that waits. `committed` hears whether Sveltia had marked it.
  */
 export function answerPublish(
   scope: { fetch: typeof fetch },
   repo: string,
-  hooks: { publish: () => Promise<void>; committed: (waits: boolean) => void },
+  hooks: {
+    publish: () => Promise<void>;
+    committed: (waits: boolean) => void;
+    markAll?: () => boolean;
+  },
 ): void {
   const original = scope.fetch.bind(scope);
   scope.fetch = async (input, init) => {
@@ -209,6 +253,8 @@ export function answerPublish(
       }
       const waits = commitWaits(url, init.body);
       if (waits !== null) hooks.committed(waits);
+      if (waits === false && hooks.markAll?.() === true)
+        return original(input, { ...init, body: markCommit(init.body as string) });
     }
     return original(input, init);
   };

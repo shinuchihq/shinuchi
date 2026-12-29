@@ -13,10 +13,13 @@ const API = 'https://api.github.com';
 const TIMEOUT_MS = 10_000;
 const NAME_LIMIT = 34; // "The name cannot be longer than 34 characters."
 
-/** The app's name: the site's address and CMS, which GitHub needs to be unused. */
+/**
+ * The app's name: the site's address, CMS and four random characters. GitHub refuses a name anyone
+ * uses, and the first person to meet that would be a writer in the middle of setting up.
+ */
 export function appName(hostname: string, suffix = () => base32(4)): string {
   const base = hostname.replace(/\.workers\.dev$/i, '');
-  const name = `${base} CMS`;
+  const name = `${base} CMS ${suffix()}`;
   if (name.length <= NAME_LIMIT) return name;
   return `${(base.split('.')[0] ?? base).slice(0, 25)} CMS ${suffix()}`;
 }

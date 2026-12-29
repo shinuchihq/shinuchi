@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 // The status line on a site with Publish Changes (CP-0019, CP-0020): a save says it is waiting,
 // never "Publishing…", and pressing Publish Changes outranks the note a save left (keepUnwritten).
-// Until the site is built from live, a save publishes by itself and the editor keeps live at main.
+// So does one on a site still built from main, where publishing moves main as well as live.
 
 // The line keeps its state in the module, as one page load does, so each test loads it afresh.
 type Status = typeof import('../src/cms/browser/status.js');
@@ -125,7 +125,7 @@ function stubNetwork(site: {
       if (url.endsWith('/git/commits') && method === 'POST')
         return Response.json({ sha: 'PUBLISHED' }, { status: 201 });
       if (url.includes('/git/commits/')) return Response.json({ tree: { sha: 'TREE' } });
-      if (url.endsWith('/git/refs') || url.endsWith('/git/refs/heads/live')) {
+      if (/\/git\/refs(\/heads\/(live|main))?$/.test(url)) {
         site.live = 'PUBLISHED';
         return Response.json({}, { status: 201 });
       }
@@ -280,46 +280,69 @@ it('offers Publish Changes in the line when Sveltia’s own button is off, as af
   expect(moves()).toHaveLength(1);
 });
 
-it('lets a site still built from main publish each save, and keeps live at main', async () => {
+it('makes a save wait on a site still built from main, and publishes to main and live', async () => {
   vi.useFakeTimers();
   const line = stubPage();
-  const { moves } = stubNetwork({ branch: 'main', live: null });
-  start({ repo: 'example/site', branch: 'main', publishChanges: false, canPublish: true });
+  const site = { branch: 'main', saves: 0, live: null };
+  const { asked, moves } = stubNetwork(site);
+  start({ repo: 'example/site', branch: 'main', publishChanges: true, canPublish: true });
   await settle();
-  expect(line.textContent).toMatch(/Site rebuilt 1 minute ago\. /);
-  expect(line.textContent.endsWith(GOES_LIVE)).toBe(true);
-  expect(line.added.at(-1)?.textContent).toContain('finish Get started');
-  // live is made, so Cloudflare offers it as the production branch.
+  expect(line.textContent).toMatch(/^Site rebuilt 1 minute ago\.$/);
+  // live is made where main is, so Cloudflare offers it as the production branch, once a session.
   expect(moves().map((m) => [m.method, m.body])).toEqual([
-    ['POST', JSON.stringify({ ref: 'refs/heads/live', sha: 'PUBLISHED' })],
+    ['POST', JSON.stringify({ ref: 'refs/heads/live', sha: 'MAIN' })],
   ]);
-  // Once a session, not on every refresh.
   await vi.advanceTimersByTimeAsync(60_000);
-  expect(moves()).toHaveLength(1);
-  // A save builds by itself, and moves live up to it too.
-  await commit('Update Post “a”');
+  await commit('[skip ci] Update Post “a”');
   markSaved();
-  expect(line.textContent).toMatch(/^Publishing… usually about 2 minutes/);
   await settle();
-  expect(moves().map((m) => m.method)).toEqual(['POST', 'PATCH']);
+  expect(line.textContent).toMatch(/^1 saved change not published yet/);
+  expect(moves()).toHaveLength(1); // the save moves nothing
+
+  expect((await pressPublish()).status).toBe(204);
+  expect(line.textContent).toMatch(/^Publishing…/);
+  const patches = asked.filter((a) => a.method === 'PATCH');
+  expect(patches.map((a) => a.url.replace(/^.*\/heads\//, ''))).toEqual(['main', 'live']);
+  expect(patches[0]?.body).toBe(JSON.stringify({ sha: 'PUBLISHED', force: false }));
 });
 
-it('moves nothing from an editor left open while the site moved to live (CP-0020)', async () => {
+it('publishes once for a writer who presses Publish Changes again and again', async () => {
   vi.useFakeTimers();
   stubPage();
-  const site = { branch: 'main', live: 'LIVE' };
-  const { moves } = stubNetwork(site);
-  start({ repo: 'example/site', branch: 'main', publishChanges: false, canPublish: true });
+  const { asked } = stubNetwork({ branch: 'live', saves: 1, live: 'LIVE' });
+  start({ repo: 'example/site', branch: 'main', publishChanges: true });
   await settle();
-  // While the site still builds from main, a save moves live up to it.
-  markSaved();
-  await settle();
-  expect(moves()).toHaveLength(2);
-  // The writer finishes the switch elsewhere; this editor hasn't refreshed since.
-  site.branch = 'live';
-  markSaved();
-  await settle();
-  expect(moves()).toHaveLength(2);
+  const button = { disabled: false, textContent: 'Publish Changes' };
+  Object.assign((globalThis as unknown as { document: object }).document, {
+    querySelectorAll: () => [button],
+  });
+  const presses = [pressPublish(), pressPublish(), pressPublish()];
+  expect(button.disabled).toBe(true); // at the press, not seconds later
+  for (const answer of await Promise.all(presses)) expect(answer.status).toBe(204);
+  expect(button.disabled).toBe(false); // Sveltia then turns it off itself
+  expect(asked.filter((a) => a.method === 'POST' && a.url.endsWith('/git/commits'))).toHaveLength(
+    1,
+  );
+});
+
+it('says when a scheduled post would take waiting saves with it', async () => {
+  const { describe: says } = await import('../src/cms/browser/status.js');
+  const now = Date.UTC(2026, 11, 29);
+  const state = { now, builtAt: now, savedAt: null, needsAttention: 0, publishSetup: true };
+  const nextScheduled = { at: now + 3_600_000, timeZone: 'UTC' };
+  expect(says({ ...state, waits: true }).link).toBeUndefined();
+  expect(says({ ...state, waits: true, nextScheduled }).link?.text).toContain('finish Get started');
+  expect(says({ ...state, waits: true, nextScheduled, publishSetup: false }).link).toBeUndefined();
+});
+
+it('fills in the site’s address while it is still the starter’s', async () => {
+  const { fillAddress } = await import('../src/cms/browser/status.js');
+  const save = (url: string, path = 'src/settings/site.json', origin = 'https://a.workers.dev') =>
+    fillAddress(origin)({ entry: new FakeMap({ path, data: new FakeMap({ url }) }) });
+  expect(save('https://example.com')?.get('url')).toBe('https://a.workers.dev');
+  expect(save('https://writer.example.org')).toBeUndefined();
+  expect(save('https://example.com', 'src/settings/theme.json')).toBeUndefined();
+  expect(save('https://example.com', undefined, 'http://localhost:4321')).toBeUndefined();
 });
 
 it('leaves the repository alone on a site that can’t publish from live', async () => {

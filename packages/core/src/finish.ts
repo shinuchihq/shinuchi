@@ -292,9 +292,12 @@ function copyKatex(dist: string, version: string): void {
 }
 
 /**
- * Whether saves wait for Publish Changes (CP-0019): only once the site is built from live (CP-0020).
- * Until then Cloudflare builds main, where a save marked [skip ci] would never reach readers, so
- * each save builds by itself and the set-up costs nothing but the batching.
+ * Whether saves wait for Publish Changes (CP-0019). They do from the first sign-in: on a site still
+ * built from main, the Deploy button's choice, publishing puts its commit on main as well as live
+ * (publish.ts, `both`), so a writer who never opens Cloudflare again publishes all the same
+ * (owner's decision, 29 Dec 2026). In a folder of a larger repository that commit would build the
+ * repository's other sites too, so there each save builds by itself until the site is built from its
+ * own branch (CP-0020).
  *
  * The editor moves live itself (cms/browser/publish.ts), so any site built from main can be set up,
  * with no workflow in its repository. A site in a folder of a larger repository publishes from a
@@ -304,6 +307,10 @@ export function publishMode(
   prefix: string,
   branch: string | null,
 ): { canPublish: boolean; publishChanges: boolean } {
-  const publishChanges = branch === liveBranch(prefix, branch);
-  return { canPublish: publishChanges || branch === 'main', publishChanges };
+  const fromLive = branch === liveBranch(prefix, branch);
+  const fromMain = branch === 'main';
+  return {
+    canPublish: fromLive || fromMain,
+    publishChanges: fromLive || (fromMain && prefix === ''),
+  };
 }

@@ -379,10 +379,10 @@ describe('the CMS configuration follows the schemas (§9.2)', () => {
     expect(config().backend).not.toHaveProperty('skip_ci');
   });
 
-  it('makes saves wait for Publish Changes only on a site built from live (CP-0020)', () => {
+  it('makes saves wait for Publish Changes from the start, built from main or live (CP-0020)', () => {
     expect(publishMode('', 'live')).toEqual({ canPublish: true, publishChanges: true });
-    // Built from main before the set-up: each save builds by itself, and Get started offers it.
-    expect(publishMode('', 'main')).toEqual({ canPublish: true, publishChanges: false });
+    // Built from main, as the Deploy button leaves it: publishing puts its commit on main too.
+    expect(publishMode('', 'main')).toEqual({ canPublish: true, publishChanges: true });
   });
 
   it('offers publishing from live to no other build, but follows one made by hand', () => {

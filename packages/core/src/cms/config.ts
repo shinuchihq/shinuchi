@@ -817,6 +817,7 @@ export function cmsConfig({
         widget: 'string',
         type: 'url',
         pattern: ['^https://[^/]+/?$', 'Like https://example.com, with no path'],
+        hint: 'Leave it at https://example.com, and your site’s own address is filled in when you save.',
       },
       {
         name: 'language',

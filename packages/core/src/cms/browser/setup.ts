@@ -5,6 +5,7 @@
 // subscriber tools do. Plain DOM, one script, no framework.
 
 import { LIVE, publishLive } from './publish.js';
+import { githubFetch, githubToken, liveToken } from './token.js';
 
 export interface Facts {
   github: {
@@ -82,6 +83,7 @@ export function steps(
   placeholderAuthors: readonly string[] = [],
   publishing: Publishing = null,
   live = LIVE,
+  waits = publishing === 'live',
 ): Step[] {
   const out: Step[] = [];
   const name = NAMES[f.provider.id];
@@ -103,23 +105,13 @@ export function steps(
           text: 'Open the editor at /admin and press Connect GitHub.',
         },
   );
-  if (f.github.tokens === 'expiring') {
-    out.push({
-      id: 'tokens',
-      state: 'warn',
-      title: 'Stay signed in',
-      text: "GitHub ends your sign-in after 8 hours. To stay signed in, open your app's settings on GitHub, choose Optional features, and press Opt-out next to User-to-server token expiration.",
-      ...(f.github.appUrl === null
-        ? {}
-        : { link: { href: f.github.appUrl, text: "Open your app's settings" } }),
-    });
-  }
-  if (publishing !== null) out.push(publishingStep(publishing, live));
+  if (publishing !== null) out.push(publishingStep(publishing, live, waits));
   const missing = [
     ...(f.site.titleSet ? [] : ['the title']),
     ...(f.site.urlSet ? [] : ['the address']),
     ...(f.site.contactEmail ? [] : ['a contact email']),
-    ...(f.site.postalAddress ? [] : ['a postal address']),
+    // Only email needs one (§12.1), so a site without a newsletter isn't asked for it.
+    ...(f.site.postalAddress || !f.newsletter.enabled ? [] : ['a postal address']),
   ];
   out.push(
     missing.length === 0
@@ -163,7 +155,7 @@ export function steps(
           state: 'todo',
           title: 'Your domain',
           text: 'Your site still uses its first address. Email needs a domain of your own: add it to Cloudflare and your Worker, add its sign-in address to your GitHub App, then put it in Site settings → Site.',
-          link: { href: `${GUIDE}#step-4-your-domain`, text: 'How to add your domain' },
+          link: { href: `${GUIDE}#step-5-your-domain`, text: 'How to add your domain' },
         },
   );
   // Until a key is connected, the default provider in Site settings isn't a choice the writer made,
@@ -248,10 +240,11 @@ export function steps(
 
 /**
  * The one setting Deploy to Cloudflare can't make (CP-0020): Cloudflare builds the repository's
- * default branch, and the site must be built from live, so that a save waits for Publish Changes.
- * Until then each save builds by itself (finish.ts), so skipping this step loses only the batching.
+ * default branch. Publish Changes works either way (finish.ts, publishMode), but anything else that
+ * builds main takes the waiting saves with it, which building from live prevents. In a folder of a
+ * larger repository each save builds by itself until then.
  */
-function publishingStep(publishing: 'live' | 'other', live: string): Step {
+function publishingStep(publishing: 'live' | 'other', live: string, waits: boolean): Step {
   return publishing === 'live'
     ? {
         id: 'publishing',
@@ -262,8 +255,12 @@ function publishingStep(publishing: 'live' | 'other', live: string): Step {
     : {
         id: 'publishing',
         state: 'todo',
-        title: 'Publish from the live branch',
-        text: `Your saves go live as you make them. To check them over and put them live together with Publish Changes, build your site from the branch ${live}. In Cloudflare, open Workers & Pages, choose your Worker, then Settings → Builds. Set Production branch to ${live} and press Save. If ${live} isn't in the list, press Check publishing below, wait a minute and reload the Cloudflare page. Then select Previews Base beside Builds and turn off Builds for Preview branches. Last, press Check publishing: your site rebuilds from ${live}, with anything you've saved, in about 2 minutes, and this step is ticked.`,
+        title: waits ? 'Keep unpublished changes private' : 'Publish from the live branch',
+        text: `${
+          waits
+            ? 'Your saves wait until you press Publish Changes. One more setting makes sure nothing else puts them live: for now, a scheduled post or an update to your site does.'
+            : 'Your saves go live as you make them. To check them over and put them live together with Publish Changes,'
+        } ${waits ? 'Build' : 'build'} your site from the branch ${live}. In Cloudflare, open Workers & Pages, choose your Worker, then Settings → Builds. Set Production branch to ${live} and press Save. If ${live} isn't in the list, press Check publishing below, wait a minute and reload the Cloudflare page. Then select Previews Base beside Builds and turn off Builds for Preview branches. Last, press Check publishing: your site rebuilds from ${live}, with anything you've saved, in about 2 minutes, and this step is ticked.`,
         button: { id: 'check-publishing', text: 'Check publishing' },
       };
 }
@@ -327,17 +324,6 @@ const list = (items: string[]) =>
     ? (items[0] ?? '')
     : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1] ?? ''}`;
 
-function token(): string | null {
-  try {
-    const user = JSON.parse(localStorage.getItem('sveltia-cms.user') ?? 'null') as {
-      token?: unknown;
-    } | null;
-    return typeof user?.token === 'string' ? user.token : null;
-  } catch {
-    return null;
-  }
-}
-
 /** The cookie first, then the writer's GitHub token once, as the subscriber tools ask. */
 async function api(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
@@ -348,8 +334,8 @@ async function api(path: string, init: RequestInit = {}): Promise<Response> {
   const send = () =>
     fetch(path, { ...init, headers, credentials: 'same-origin', cache: 'no-store' });
   let response = await send();
-  const bearer = token();
-  if (response.status === 403 && bearer !== null) {
+  const bearer = response.status === 403 ? await liveToken() : null;
+  if (bearer !== null) {
     headers.set('Authorization', `Bearer ${bearer}`);
     response = await send();
   }
@@ -497,10 +483,10 @@ async function readSettings(
 ): Promise<{ json: Record<string, unknown>; sha: string | null } | null> {
   const main = $('setup');
   const { repo, branch, settings } = main.dataset;
-  const bearer = token();
+  const bearer = githubToken();
   if (repo === undefined || branch === undefined || settings === undefined || bearer === null)
     return null;
-  const response = await fetch(
+  const response = await githubFetch(
     `https://api.github.com/repos/${repo}/contents/${settings}/${name}?ref=${encodeURIComponent(branch)}`,
     {
       cache: 'no-store',
@@ -531,20 +517,23 @@ async function writeSettings(
   const bytes = new TextEncoder().encode(`${JSON.stringify(json, null, 2)}\n`);
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return fetch(`https://api.github.com/repos/${repo ?? ''}/contents/${settings ?? ''}/${name}`, {
-    method: 'PUT',
-    headers: {
-      Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${token() ?? ''}`,
-      'Content-Type': 'application/json',
+  return githubFetch(
+    `https://api.github.com/repos/${repo ?? ''}/contents/${settings ?? ''}/${name}`,
+    {
+      method: 'PUT',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${githubToken() ?? ''}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        message,
+        content: btoa(binary),
+        branch,
+        ...(sha === null ? {} : { sha }),
+      }),
     },
-    body: JSON.stringify({
-      message,
-      content: btoa(binary),
-      branch,
-      ...(sha === null ? {} : { sha }),
-    }),
-  });
+  );
 }
 
 let siteUrl = '';
@@ -557,7 +546,7 @@ async function offerNewsletter(f: Facts): Promise<void> {
   section.hidden = !(
     connected &&
     !f.newsletter.enabled &&
-    token() !== null &&
+    githubToken() !== null &&
     $('setup').dataset.repo !== undefined
   );
   if (section.hidden || planned) return;
@@ -579,12 +568,12 @@ async function offerNewsletter(f: Facts): Promise<void> {
 }
 
 /**
- * What Turn on the newsletter commits and then says. On a site built from live the save waits for
+ * What Turn on the newsletter commits and then says. Where saves wait, this one waits for
  * Publish Changes like any other, marked as the editor marks its saves, and nothing is dispatched:
  * that would also put live every save the writer hasn't published yet (CP-0020, §9.4).
  */
-export function turnedOn(publishing: Publishing): { commit: string; result: string } {
-  return publishing === 'live'
+export function turnedOn(waits: boolean): { commit: string; result: string } {
+  return waits
     ? {
         commit: '[skip ci] Turn on the newsletter',
         result:
@@ -614,7 +603,7 @@ async function turnOn(): Promise<void> {
       return;
     }
     const plan = newsletterPlan(newsletter.json, site.json, siteUrl, new Date());
-    const said = turnedOn(publishing());
+    const said = turnedOn(savesWait());
     const response = await writeSettings('newsletter.json', plan.next, newsletter.sha, said.commit);
     if (!response.ok) {
       out.textContent =
@@ -669,12 +658,12 @@ let extrasRead = false;
 /** Says which of the optional workflows the repository already has, and hides their links. */
 async function markExtras(): Promise<void> {
   const { repo, branch } = $('setup').dataset;
-  const bearer = token();
+  const bearer = githubToken();
   if (extrasRead || document.getElementById('extras') === null) return;
   if (repo === undefined || branch === undefined || bearer === null) return;
   extrasRead = true;
   try {
-    const response = await fetch(
+    const response = await githubFetch(
       `https://api.github.com/repos/${repo}/contents/.github/workflows?ref=${encodeURIComponent(branch)}`,
       {
         cache: 'no-store',
@@ -719,6 +708,9 @@ const notes: Record<string, string> = {};
 /** The branch this site publishes from: live, or its own in a folder of a larger repository. */
 const liveName = (): string => $('setup').dataset.publish ?? LIVE;
 
+/** Saves wait for Publish Changes, whichever branch the site is built from (finish.ts). */
+const savesWait = (): boolean => $('setup').dataset.waits === 'true' || publishing() === 'live';
+
 function publishing(): Publishing {
   if ($('setup').dataset.publish === undefined || builtBranch === null) return null;
   return builtBranch === liveName() ? 'live' : 'other';
@@ -741,8 +733,8 @@ async function checkPublishing(): Promise<void> {
   const id = 'check-publishing';
   const { repo, branch = 'main' } = $('setup').dataset;
   const live = liveName();
-  const githubToken = token();
-  if (repo === undefined || githubToken === null) {
+  const signIn = githubToken();
+  if (repo === undefined || signIn === null) {
     note(id, 'Sign in to the editor first, then press Check publishing again.');
     return;
   }
@@ -750,7 +742,12 @@ async function checkPublishing(): Promise<void> {
   if (button !== null) button.disabled = true;
   note(id, `Asking your site to rebuild from ${live}…`);
   try {
-    await publishLive(repo, { branch, live }, githubToken);
+    await publishLive(
+      repo,
+      { branch, live, both: savesWait() && builtBranch !== live },
+      signIn,
+      githubFetch,
+    );
   } catch (error) {
     note(
       id,

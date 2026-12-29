@@ -72,11 +72,10 @@ const DONE: Facts = {
 };
 
 describe('the setup checklist', () => {
-  it('lists what a fresh site still needs, in order, with the token-expiry tip', () => {
+  it('lists what a fresh site still needs, in order', () => {
     const list = steps(FRESH);
     expect(list.map((s) => [s.id, s.state])).toEqual([
       ['github', 'done'],
-      ['tokens', 'warn'],
       ['site', 'todo'],
       ['domain', 'todo'],
       ['provider', 'todo'],
@@ -89,7 +88,6 @@ describe('the setup checklist', () => {
     expect(list.find((s) => s.id === 'site')?.link?.href).toBe(
       '/admin/#/collections/settings/entries/site',
     );
-    expect(list.find((s) => s.id === 'tokens')?.link?.href).toBe(FRESH.github.appUrl);
   });
 
   it('shows every step done on a finished site, with the sending domain checked', () => {
@@ -275,18 +273,35 @@ describe('Publish from the live branch (CP-0020)', () => {
     expect(ids.indexOf('publishing')).toBe(ids.indexOf('site') - 1);
   });
 
-  it('says Turn on the newsletter waits for Publish Changes on a site built from live', () => {
-    expect(turnedOn('live')).toEqual({
+  it('says Turn on the newsletter waits for Publish Changes where saves do', () => {
+    expect(turnedOn(true)).toEqual({
       commit: '[skip ci] Turn on the newsletter',
       result: expect.stringContaining('when you press Publish Changes') as string,
     });
-    for (const mode of ['other', null] as const) {
-      expect(turnedOn(mode).commit).toBe('Turn on the newsletter');
-      expect(turnedOn(mode).result).toContain('The newsletter is on.');
-    }
+    expect(turnedOn(false).commit).toBe('Turn on the newsletter');
+    expect(turnedOn(false).result).toContain('The newsletter is on.');
+  });
+
+  it('says what the setting is for: Publish Changes works without it', () => {
+    const waiting = steps(FRESH, [], 'other', 'live', true).find((s) => s.id === 'publishing');
+    expect(waiting?.title).toBe('Keep unpublished changes private');
+    expect(waiting?.text).toContain('Your saves wait until you press Publish Changes.');
+    expect(waiting?.text).toContain('Build your site from the branch live.');
+    expect(step('other')?.text).toContain('Your saves go live as you make them.');
+  });
+
+  it('asks for a postal address only once the newsletter is on', () => {
+    const site = { ...DONE.site, postalAddress: false };
+    const text = (enabled: boolean) =>
+      steps({ ...DONE, site, newsletter: { ...DONE.newsletter, enabled } }).find(
+        (s) => s.id === 'site',
+      )?.text;
+    expect(text(false)).toBe('Site settings → Site is filled in.');
+    expect(text(true)).toContain('a postal address');
   });
 
   it('marks the page of a site with Publish Changes', () => {
+    expect(setupPage('Field Notes', [], null, 'live', true)).toContain(' data-waits="true">');
     expect(setupPage('Field Notes', [], null, 'live')).toContain(' data-publish="live">');
     expect(setupPage('Field Notes')).not.toContain('data-publish');
     const step = steps(DONE, [], 'other', 'live-sites-blog').find((s) => s.id === 'publishing');
