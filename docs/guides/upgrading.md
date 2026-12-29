@@ -13,7 +13,7 @@ Updates within version 1 (1.0, 1.1, 1.2 and so on) never need changes in your si
 
 A site made before scheduled posts went live within minutes has `"crons": ["*/15 * * * *"]` in `wrangler.jsonc`. It keeps working, with scheduled posts up to 15 minutes late. To have them on time, change it to `"crons": ["* * * * *"]`.
 
-A site that Cloudflare still builds from `main` publishes each save by itself, and Get started shows **Publish from the live branch**. To save several changes and publish them together, follow [setup](setup.md) step 3. If you made a deploy hook for scheduled posts, make a new one for the branch `live` and replace `DEPLOY_HOOK_URL`.
+On a site that Cloudflare still builds from `main`, merging an update puts it live by itself, with everything you've saved, and Get started shows **Keep unpublished changes private**. To stop that, follow [setup](setup.md) step 4. If you made a deploy hook for scheduled posts, make a new one for the branch `live` and replace `DEPLOY_HOOK_URL`.
 
 A site made with a release candidate may have `.github/workflows/publish.yml`. The editor now publishes by itself, so you can delete that file.
 

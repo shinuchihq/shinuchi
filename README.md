@@ -12,22 +12,11 @@ Cloudflare account. **If Shinuchi disappeared tomorrow, you could still publish 
 
 ## Start your site
 
-**[Open the setup guide](docs/guides/setup.md)** and keep it open in its own tab. It shows every step,
-all in your browser:
+**[Open the setup guide →](docs/guides/setup.md)**
 
-1. **Make your site.** Press the button below. It puts your own copy of the starter site in your GitHub
-   account and runs it on your Cloudflare account. Both are free, and you can sign up on the way. Tick
-   **Create private Git repository**, so your drafts stay private.
-2. **Connect the editor.** Open your new site's address with `/admin` on the end, and press
-   **Connect GitHub**.
-3. **Choose when you publish.** Change
-   [one setting in Cloudflare](docs/guides/setup.md#step-3-publish-from-the-live-branch). Until you do,
-   every save goes live by itself.
-4. **Write something**, and press **Publish Changes**.
+It takes you from nothing to a live site and its editor in about 10 minutes, all in your browser. Allow
+another 15 for your domain and newsletter, whenever you're ready.
 
-<a href="https://deploy.workers.cloudflare.com/?url=https://github.com/shinuchihq/shinuchi/tree/main/template"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"></a>
-
-That takes about 10 minutes. Allow another 15 for your domain and newsletter, whenever you're ready.
 Hosting is $0 on Cloudflare's free plan, and the newsletter is free up to 1,000 subscribers with Resend
 or 10,000 with Kit.
 

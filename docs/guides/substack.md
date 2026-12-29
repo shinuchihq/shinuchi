@@ -46,7 +46,7 @@ Open the pull request and read its list. Imported posts never send email: each h
 
 Press **Merge pull request**. Then open a few of the imported posts in your editor. They wait there until you press **Publish Changes**, so you can fix any of them, or make one a draft, first. Your posts are live about 2 minutes after you press it.
 
-If your editor has no **Publish Changes** button, your site doesn't publish from the `live` branch yet ([setup, step 3](setup.md#step-3-publish-from-the-live-branch)). Then your posts go live by themselves about 2 minutes after you merge, and you can still fix any of them, or make one a draft, in the editor.
+If Get started still shows **Keep unpublished changes private**, do that step before you merge ([setup, step 4](setup.md#step-4-keep-unpublished-changes-private)). Without it, your posts go live by themselves about 2 minutes after you merge, and you can still fix any of them, or make one a draft, in the editor.
 
 ## 6. Bring your subscribers
 

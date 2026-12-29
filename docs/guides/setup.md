@@ -27,7 +27,7 @@ Sign in to [GitHub](https://github.com/login) first. Then, keeping this guide op
 | **Name your D1 Database** | The same name as your project. This database will hold your subscribers. |
 | Database location hint | Skip |
 | Enable read replication | Skip. Leave it unticked. |
-| **ADMIN_LOGINS** | Your GitHub username, such as `octocat`, not your email address. The box hides what you type, like a password, so type it carefully. |
+| **ADMIN_LOGINS** | Your GitHub username, such as `octocat`, not your email address. Include any hyphens, and leave out the @. Capitals don't matter. The box hides what you type, like a password, so type it carefully. |
 | Build command | Skip |
 | Deploy command | Skip |
 | Preview command | Skip |
@@ -37,7 +37,7 @@ Sign in to [GitHub](https://github.com/login) first. Then, keeping this guide op
 
 Press **Deploy**. Cloudflare makes your own copy of the starter site in your GitHub account, then shows a page of technical messages while it builds. You can ignore them. After a minute or two, a green tick appears beside **Build**.
 
-To find your site, choose **Overview** at the top of that page, then press **Visit**. If there's no **Visit** button, or it says **No URLs enabled**, reload the page. Your site opens with a welcome post, at an address such as `https://field-notes.yourname.workers.dev`. Keep that address: you need it in the next step.
+To find your site, choose **Overview** at the top of that page, reload the page, then press **Visit** at the top right. Your site opens with a welcome post, at an address such as `https://field-notes.yourname.workers.dev`. Keep that address: you need it in the next step.
 
 > [!TIP]
 > Cloudflare may have named the middle part of that address after your email address. To change it before you share the address, go to **Workers & Pages** and choose **Change** next to **Your subdomain**.
@@ -62,37 +62,38 @@ Your editor saves your writing to your site's repository on GitHub. For that, yo
 3. Press **Create the app**. GitHub may first ask you to confirm it's you. It then shows one name, already filled in: press **Create GitHub App for** your username. If it says the name is taken, change it and press the button again. If you see a long empty form instead, you weren't signed in: go back and press **Create the app** again.
 4. Your site says **Your GitHub App is ready**. Press **Install on GitHub**, then **Install** on the app's page.
 5. Choose **Only select repositories**, open **Select repositories**, pick your site's repository (it has your project's name), and press **Install**.
+6. GitHub brings you back to your editor. If it doesn't, open your site's `/admin` again.
+7. Press **Sign In with GitHub**. The first time, GitHub opens a page that says your app wants access to your account. It's the app you just made, so press **Authorize**. You land on your **Posts**, with a welcome post.
 
-GitHub then brings you back to your editor, which asks you to sign in.
+Only your GitHub account can install this app.
 
-### Step 3: Publish from the live branch
+### Step 3: Your settings
 
-**Save** keeps each change, and **Publish Changes**, at the top of the editor, puts what you've saved live together. For that, Cloudflare builds your site from a branch named `live`, which your editor makes when you first sign in. The button in step 1 can't choose the branch, so you change it once:
-
-1. In your editor, press **Sign In with GitHub**. The first time, GitHub opens a page that says your app wants access to your account. It's the app you made in step 2, so press **Authorize**. You land on your **Posts**, with a welcome post.
-2. In Cloudflare, open **Workers & Pages**, choose your site, then **Settings**, and **Builds** in the list on the right.
-3. Change **Production branch** from `main` to `live`, and press **Save** in the bar that appears at the bottom. Your editor makes `live` within a minute or so of your first sign-in: if it isn't in the list yet, wait a minute and reload the page.
-4. In your editor, open **Get started** and press **Check publishing**. Your site rebuilds from `live` in about 2 minutes, and Get started marks **Publish Changes** as done. Then reload the editor: a **Publish Changes** button appears at the top right.
-
-Until then each save goes live by itself, about 2 minutes later, and the line at the top of the editor links to Get started. If you set the production branch but forget **Check publishing**, your next save finishes the job.
-
-Did you leave **Enable Preview builds** on in step 1? In the same **Builds** settings, select **Previews Base** and turn off **Builds for Preview branches**, so that a save builds nothing.
-
-If your site is in a folder of a larger repository, its branch has the folder's name in it, such as `live-sites-blog`, and **Check publishing** makes it. **Get started** shows the name: use it wherever this guide says `live`.
-
-### Step 4: Your settings
+**Save** keeps each change, and **Publish Changes**, at the top of the editor, puts everything you've saved live together. Try both now:
 
 1. In your editor, open **Contents** → **Site settings** → **Site**. Fill in these, from top to bottom, and leave the rest for later:
     - **Title**, and a **Tagline** if you like.
-    - **Address**: your site's address from step 1, starting with `https://`. It isn't your postal address.
+    - **Address**: leave `https://example.com` there, and your editor puts in your site's own address when you save. You can change it to your own domain later, in step 5.
     - **Time zone**: where you are, so publish times mean what you expect.
     - **Postal address**: only for the newsletter. The law in many countries asks for one in every email, so the site sends no email until it's filled in. A PO box works.
     - **Contact email**: where readers and the site can reach you. It appears on your privacy page.
 2. Press **Save**, at the top right.
 3. Open **Authors** and choose **Your name**. Put in your real name and a short bio, and press **Save**.
-4. Press **Publish Changes**. The line at the top of the editor tells you when your changes are live, usually within 2 minutes.
+4. Press **Publish Changes** once. The line at the top of the editor tells you when your changes are live, usually within 2 minutes.
 
-Your site is live, and you can write. **Get started**, in the editor's menu, lists what's left. One thing is worth doing now: GitHub ends a sign-in after 8 hours unless your app opts out, and Get started shows the switch that keeps you signed in.
+Your site is live, and you can write.
+
+### Step 4: Keep unpublished changes private
+
+Do this before you schedule a post. Until you do, a scheduled post going live takes everything you've saved with it, and so does an update to your site. One setting in Cloudflare stops that, by building your site from a branch named `live`, which only **Publish Changes** moves:
+
+1. In Cloudflare, open **Workers & Pages**, choose your site, then **Settings**, and **Builds** in the list on the right.
+2. Change **Production branch** from `main` to `live`, and press **Save** in the bar that appears at the bottom. If `live` isn't in the list, reload the page.
+3. In your editor, open **Get started** and press **Check publishing**. This publishes what you've saved so far, and your site rebuilds from `live` in about 2 minutes. You don't have to wait there: the step is marked as done the next time you open Get started.
+
+Did you leave **Enable Preview builds** on in step 1? In the same **Builds** settings, select **Previews Base** and turn off **Builds for Preview branches**.
+
+**Get started**, in the editor's menu, lists what's left.
 
 ## Add your domain and newsletter
 
@@ -170,6 +171,10 @@ A post you schedule goes live when your site rebuilds itself at its time. Your s
 - **A change doesn't go live:** the build may have failed. In Cloudflare, open your Worker's **Deployments** and read the build log, which names the file and what to change. Your site stays as it was until a build works.
 - **No email arrives:** open **Get started**, which shows what's still missing, and **Subscribers**, which lists anything that needs your attention. Check the **Postal address** and the **Started at** time too.
 
+## If your site is in a folder of a larger repository
+
+This is for developers who keep a site beside other work. Each save goes live by itself until you've done step 4. The branch there has the folder's name in it, such as `live-sites-blog`, and **Check publishing** makes it. **Get started** shows the name: use it wherever this guide says `live`.
+
 ## If your repository belongs to an organisation
 
 Connect GitHub makes apps for personal accounts. For a repository that belongs to an organisation, make the app by hand instead of step 2:
@@ -182,7 +187,7 @@ Connect GitHub makes apps for personal accounts. For a repository that belongs t
     | GitHub App name | Your site's name and `CMS`, such as `Field Notes CMS`. GitHub needs a name nobody else uses |
     | Homepage URL | Your site's address from step 1 |
     | Callback URL | Your site's address followed by `/oauth/callback` |
-    | Expire user authorization tokens | Off |
+    | Expire user authorization tokens | On |
     | Request user authorization (OAuth) during installation | Off |
     | Enable Device Flow | Off |
     | Webhook → Active | Off |
@@ -192,6 +197,6 @@ Connect GitHub makes apps for personal accounts. For a repository that belongs t
 3. Press **Create GitHub App**, copy the **Client ID**, then press **Generate a new client secret** and copy it straight away: GitHub shows it only once.
 4. Install the app: **Install App**, the organisation, **Only select repositories**, your site's repository, **Install**.
 5. In Cloudflare, open **Workers & Pages**, your Worker, then **Settings** → **Variables and Secrets**, and add two values of type **Secret**: `GITHUB_CLIENT_ID` with the Client ID, and `GITHUB_CLIENT_SECRET` with the client secret. Save and deploy.
-6. For scheduled posts, in the Worker's **Settings** → **Builds** → **Deploy Hooks**, create a hook for the branch `live`, and add its address as the secret `DEPLOY_HOOK_URL`. Keep it private: anyone with it can make your site rebuild.
+6. For scheduled posts, in the Worker's **Settings** → **Builds** → **Deploy Hooks**, create a hook for the branch your site is built from (`live` after step 4), and add its address as the secret `DEPLOY_HOOK_URL`. Keep it private: anyone with it can make your site rebuild.
 
 Next: [Writing](writer.md) covers everything you do day to day.

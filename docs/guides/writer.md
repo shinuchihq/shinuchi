@@ -16,7 +16,7 @@ Saving and publishing are two steps, as with a draft you write before sending. *
 
 The editor's top line tells you where your changes are: "3 saved changes not published yet", then "Publishing…", then "Your change is live". If the site hasn't rebuilt 10 minutes after you publish, it says so. The build log in Cloudflare, under your Worker's **Deployments**, names the file and what to fix.
 
-Only **Publish Changes** puts what you've saved live. Deleting something and an update you merge on GitHub wait for it too; if the button at the top is greyed out after one of these, use the **Publish Changes** in the editor's top line. A scheduled post goes live at its time with what you'd already published, never with saves you haven't. A draft stays a draft through all of them.
+Only **Publish Changes** puts what you've saved live. Deleting something and an update you merge on GitHub wait for it too; if the button at the top is greyed out after one of these, use the **Publish Changes** in the editor's top line. A scheduled post goes live at its time with what you'd already published, never with saves you haven't. An update and a scheduled post keep to this once you've done [step 4 of the setup](setup.md#step-4-keep-unpublished-changes-private); until then they take your saves live with them. A draft stays a draft through all of them.
 
 To check a post as you write, use the preview beside the form (below), which updates as you type.
 

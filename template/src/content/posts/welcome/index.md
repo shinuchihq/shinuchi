@@ -11,7 +11,7 @@ cover: ./lake.webp
 coverAlt: A lake at dusk below a ridge of hills, the sky orange above and blue below
 ---
 
-This is your site's first post. It shows everything a post can hold, and under each part it says how to make it. Read it here, then open it in your editor at `/admin` to see how it's made.
+This is your site's first post. It shows everything a post can hold, and under each part it says how to make it. Read it here, then open it in [your editor](/admin/), at `/admin` on your site, to see how it's made.
 
 When you're done with it, delete it, or turn **Draft** on to take it off your site and keep it in the editor for reference.
 
