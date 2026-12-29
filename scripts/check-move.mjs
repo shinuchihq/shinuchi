@@ -36,6 +36,15 @@ function load(root) {
   return build;
 }
 
+/**
+ * The hashes in the editor's script names can change with the folder a site is built in, and only the
+ * editor's own index files name them, so its files compare without the hash. Every other name counts
+ * in full: a sent email or another site may point at it.
+ * @param {string} file
+ */
+const stableName = (file) =>
+  file.startsWith('/admin/') ? file.replace(/-[\w-]{8}(?=\.\w+$)/, '') : file;
+
 const old = load(SITE);
 const manifest = JSON.parse(old.read('/_shell/manifest.json'));
 
@@ -69,8 +78,9 @@ try {
   if (skipped !== undefined) problems.push(`The addresses weren't compared: ${skipped}`);
   if (manifest.posts.length === 0) problems.push('The example has no posts to compare.');
   // Beyond the manifest: tag and author pages, feeds, and the pictures that sent emails point at.
+  const served = new Set([...moved.files].map(stableName));
   for (const file of old.files)
-    if (!moved.files.has(file)) problems.push(`${file} is missing from the moved site`);
+    if (!served.has(stableName(file))) problems.push(`${file} is missing from the moved site`);
   if (problems.length > 0) {
     console.error(`✗ move: ${String(problems.length)} problem(s)\n  ${problems.join('\n  ')}`);
     process.exitCode = 1;
