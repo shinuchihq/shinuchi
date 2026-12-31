@@ -4,6 +4,31 @@ Changes to the `@shinuchi/*` packages and the template, newest first. The four p
 version. Within 1.x, the content format, the settings, the URLs and the Worker's API don't change,
 so an upgrade never needs edits to your posts or settings.
 
+## 1.0.0
+
+The first stable release: a website and newsletter you can keep. Your writing lives in your own GitHub
+repository, and your site runs on your own Cloudflare account.
+
+- **Website.** Home, posts, pages, archive, tags and authors, in light and dark, with no JavaScript
+  for readers. Hosting is free on Cloudflare's free plan.
+- **Writing.** An editor at `/admin` with a live preview, drafts, scheduling, images and math. Nothing
+  changes for readers until you press **Publish Changes**.
+- **Newsletter.** The same post goes out by email through your own Resend or Kit account, with
+  confirmed sign-ups, a welcome email, test sends and one-click unsubscribe.
+- **Feeds and search engines.** A full-text RSS feed, a sitemap, social cards and structured data.
+- **Moving in and out.** Import your posts and subscribers from Substack, and export your readers
+  whenever you like.
+- **Good to know.**
+  - The setup guide has been followed from the public text by Shinuchi's maker, but not yet by someone
+    who doesn't write code. If a step stops you, please open an issue.
+  - Moving a site to a new Cloudflare account and email provider is tested automatically, but not yet
+    on real accounts. If you move, keep your old accounts until the new site works.
+  - Shinuchi 1.0 has no paid subscriptions.
+- **Site changes needed.** None if you're on a release candidate: merge the update, then press Publish
+  Changes.
+- **Checks run.** The full test suite, the licence scan, the starter site built from the released
+  packages, a real Substack import, and a new site set up from the Deploy button.
+
 ## 1.0.0-rc.5
 
 The fifth and, we expect, last release candidate. Signing in lasts, and publishing works from the first
