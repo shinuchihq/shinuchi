@@ -6,6 +6,12 @@
 const API = 'https://api.github.com';
 /** Files asked for in one request. GitHub ends a request after 10 seconds. */
 const BATCH = 50;
+/**
+ * Requests at once: GitHub allows 100 in all, and the editor makes its own beside these
+ * (docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api, read
+ * 31 Dec 2026).
+ */
+const AT_ONCE = 4;
 
 export class RepositoryError extends Error {}
 /** Nobody can say yet whether the change was saved, so it must not be sent again. */
@@ -117,7 +123,7 @@ export function githubRepository(options: {
     const [owner = '', name = ''] = repo.split('/');
     const batches: string[][] = [];
     for (let i = 0; i < oids.length; i += BATCH) batches.push(oids.slice(i, i + BATCH));
-    for (const batch of batches) {
+    const readBatch = async (batch: readonly string[]): Promise<void> => {
       const fields = batch
         .map(
           (oid, i) => `f${String(i)}: object(oid: "${oid}") { ... on Blob { text isTruncated } }`,
@@ -135,12 +141,23 @@ export function githubRepository(options: {
         else if (blob.isTruncated === true) known.set(oid, await readWhole(oid));
         else throw new RepositoryError(PARTIAL);
       }
-    }
+    };
+    const left = batches.values();
+    await Promise.all(
+      Array.from({ length: AT_ONCE }, async () => {
+        for (const batch of left) await readBatch(batch);
+      }),
+    );
   };
 
+  const treeAt = (at: string): Promise<Record<string, unknown>> =>
+    ask(`repos/${repo}/git/trees/${encodeURIComponent(at)}?recursive=1`);
+
   const read = async (): Promise<Snapshot> => {
-    const head = await headOf();
-    const tree = await ask(`repos/${repo}/git/trees/${head}?recursive=1`);
+    // Both at once, for speed. The branch's files count only when GitHub says they are this very
+    // commit's; if it doesn't, or the branch moved in between, they are asked for by the commit.
+    const [head, newest] = await Promise.all([headOf(), treeAt(branch).catch(() => null)]);
+    const tree = newest?.sha === head ? newest : await treeAt(head);
     if (tree.truncated !== false || !Array.isArray(tree.tree)) throw new RepositoryError(PARTIAL);
     const blocks = new Map<string, string>();
     const content = new Map<string, string>();

@@ -1,5 +1,5 @@
 // A GitHub that lives in memory, for the Blocks page's tests (CP-0008): one branch of immutable
-// files, moved only by a commit made on its newest one. It answers just the five requests the page
+// files, moved only by a commit made on its newest one. It answers just the requests the page
 // makes and refuses any other, so a new request can't slip into a test unseen.
 import { createHash } from 'node:crypto';
 
@@ -31,6 +31,8 @@ export class FakeGitHub {
 
   /** Faults, each set by a test. */
   truncateTree = false;
+  /** How many commits behind the files asked for by the branch's name are. */
+  treeBehind = 0;
   truncateBlob: string | null = null;
   missingBlobs = false;
   /** `lost`: the next commit is made, but its answer never arrives. `drop`: neither. */
@@ -91,11 +93,16 @@ export class FakeGitHub {
       path === `repos/${this.repo}/git/ref/heads/${encodeURIComponent(this.branch)}`
     )
       return json({ object: { sha: this.head.oid } });
-    const tree = /^repos\/(.+)\/git\/trees\/([0-9a-f]{40})\?recursive=1$/.exec(path);
+    const tree = /^repos\/(.+)\/git\/trees\/([^/?]+)\?recursive=1$/.exec(path);
     if (request.method === 'GET' && tree?.[1] === this.repo) {
-      const commit = this.commits.find((c) => c.oid === tree[2]);
+      const at = decodeURIComponent(tree[2] ?? '');
+      const byBranch = at === this.branch;
+      const commit = byBranch
+        ? (this.commits.at(-1 - this.treeBehind) ?? this.head)
+        : this.commits.find((c) => c.oid === at);
       if (commit === undefined) return json({ message: 'Not Found' }, 404);
       return json({
+        sha: commit.oid,
         truncated: this.truncateTree,
         tree: [...commit.files].map(([name, text]) => ({
           path: name,

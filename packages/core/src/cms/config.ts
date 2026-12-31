@@ -402,6 +402,7 @@ function placesField(tz: string): Field {
   return {
     name: 'places',
     label: 'Places',
+    label_singular: 'Place',
     widget: 'list',
     required: false,
     max: PLACE_LIMITS.places,
@@ -477,6 +478,18 @@ function optional(field: Field): Field {
     required: false,
     ...(fields === undefined ? {} : { fields: fields.map(optional) }),
   };
+}
+
+/**
+ * A settings field as its form shows it. Sveltia puts an optional group behind an "Add" tick, which on
+ * a group with an On switch of its own looked like that switch and turned nothing on. Such a group
+ * always shows: Post blocks, the welcome email and each module. The switch has a default, so a file
+ * without the group still saves.
+ */
+function settingsField(field: Field): Field {
+  if (field.name === 'theme') return field;
+  const fields = field.widget === 'object' ? (field.fields as Field[] | undefined) : undefined;
+  return { ...optional(field), required: fields?.some((f) => f.name === 'enabled') ?? false };
 }
 
 /** Every zone the picker offers: the runtime's list, plus UTC and the site's own zone (CP-0002). */
@@ -1452,7 +1465,7 @@ export function cmsConfig({
           customCssFile,
         ].map((file) => ({
           ...file,
-          fields: file.fields.map((field) => (field.name === 'theme' ? field : optional(field))),
+          fields: file.fields.map(settingsField),
         })),
       },
     ],

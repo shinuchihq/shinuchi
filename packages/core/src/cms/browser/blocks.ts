@@ -78,6 +78,8 @@ const cancel = $('dialog-cancel') as HTMLButtonElement;
 let site: PreviewData;
 let siteCss = '';
 let repository: Repository | null = null;
+/** The read under way, or the last one. It never rejects: the page says what went wrong. */
+let reading: Promise<void> = Promise.resolve();
 let gallery: Gallery | null = null;
 let snapshot: Snapshot | null = null;
 let content: ContentFile[] = [];
@@ -102,19 +104,30 @@ function alarm(text: string | null): void {
 // ---- Lists ----
 
 function entryLink({ kind, entry, title, state }: ContentFile): Node[] {
+  // Sveltia names an entry by its file's path under the collection's folder, without the extension,
+  // and a post's file is <name>/index.md (config.ts, each collection's `path`).
+  const name = `${encodeURIComponent(entry)}${kind === 'posts' ? '/index' : ''}`;
   const link = make('a', {
-    href: `/admin/#/collections/${kind}/entries/${encodeURIComponent(entry)}`,
+    href: `/admin/#/collections/${kind}/entries/${name}`,
     target: '_top',
     textContent: title,
   });
   return state === 'Live' ? [link] : [link, document.createTextNode(` (${state.toLowerCase()})`)];
 }
 
-const usesList = (uses: { file: ContentFile; count: number }[]): HTMLUListElement =>
-  make(
-    'ul',
-    {},
-    ...uses.map(({ file, count }) =>
+/** How much of a list of posts shows at first: a block can be in hundreds of them. */
+const FIRST = 10;
+function shortList(items: HTMLLIElement[]): HTMLElement {
+  const first = make('ul', {}, ...items.slice(0, FIRST));
+  const rest = items.slice(FIRST);
+  if (rest.length === 0) return first;
+  const more = make('summary', { textContent: `${String(rest.length)} more` });
+  return make('div', {}, first, make('details', {}, more, make('ul', {}, ...rest)));
+}
+
+const usesList = (uses: { file: ContentFile; count: number }[]): HTMLElement =>
+  shortList(
+    uses.map(({ file, count }) =>
       make('li', {}, ...entryLink(file), count > 1 ? `, ${String(count)} times` : null),
     ),
   );
@@ -266,6 +279,23 @@ function drawYours(): void {
   $('yours').hidden = false;
 }
 
+/** What each of core's blocks is for, in the words of the writer's guide. */
+const ABOUT: Record<string, string> = {
+  button: 'A link that stands out, such as Book a table.',
+  chart: 'A line, bar, area or scatter chart from rows you paste.',
+  compare: 'Two images with a divider readers drag.',
+  contents: 'A list of the post’s headings, each a link.',
+  details: 'Titles readers open to see the text under them.',
+  event: 'A date and place readers can add to their calendar.',
+  explorer: 'Sliders that change a number, a curve or a map.',
+  gallery: 'Images readers swipe through.',
+  menu: 'Dishes or services, with prices and tags.',
+  place: 'A shop or venue you saved, with its hours and directions.',
+  recipe: 'Ingredients that scale, and a method.',
+  simulation: 'An interactive page of your own, sealed off from your site.',
+  stepper: 'Images shown one at a time, for how to do something.',
+};
+
 function drawIncluded(): void {
   $('included-list').replaceChildren(
     ...[chartComponent, explorerComponent, ...blockComponents]
@@ -273,7 +303,13 @@ function drawIncluded(): void {
       .sort((a, b) => (a.label < b.label ? -1 : 1))
       .map(({ id, label }) => {
         const uses = usedIn(id, content);
-        return make('li', {}, label, uses.length === 0 ? null : usesOf(id));
+        return make(
+          'li',
+          {},
+          make('h3', { textContent: label }),
+          make('p', { textContent: ABOUT[id] ?? '' }),
+          uses.length === 0 ? null : usesOf(id),
+        );
       }),
   );
   $('included').hidden = false;
@@ -450,10 +486,8 @@ function reviewBody(review: Ready, frame: HTMLElement | null, warnings: string[]
       ? null
       : warningBox(
           'This version doesn’t fit posts you have, so it can’t be saved',
-          make(
-            'ul',
-            {},
-            ...broken.map(({ file, use, problem }) =>
+          shortList(
+            broken.map(({ file, use, problem }) =>
               make('li', {}, ...entryLink(file), `, block ${String(use)}: ${problem}`),
             ),
           ),
@@ -503,9 +537,12 @@ const sealedWarning = (update: boolean): HTMLElement =>
 let reviewedHash = '';
 
 async function openReview(source: string, note: string | null = null): Promise<void> {
-  if (snapshot === null || saving) return;
+  if (saving) return;
   const mine = ++generation;
   $('problems').hidden = true;
+  // The form shows before the repository is read, and a block is only checked against all of it.
+  if (snapshot === null) await reading;
+  if (snapshot === null || mine !== generation) return;
   const [review, hash, version] = await Promise.all([
     reviewBlock(source, {
       snapshot,
@@ -663,6 +700,19 @@ async function take(next: Snapshot): Promise<void> {
   drawGallery();
 }
 
+/** What the live site has, as its last build wrote it: all there is to show before GitHub answers. */
+function drawLive(): void {
+  const kinds = site.blocks?.kinds ?? [];
+  $('yours-list').replaceChildren(
+    ...kinds.map((info) =>
+      liveCard(info, info.tier === 'module' ? moduleNote(info) : 'On your site.'),
+    ),
+  );
+  $('yours-empty').hidden = kinds.length > 0 || githubToken() !== null;
+  $('yours').hidden = false;
+  drawIncluded();
+}
+
 async function load(): Promise<void> {
   alarm(null);
   say('Reading your blocks…');
@@ -672,34 +722,45 @@ async function load(): Promise<void> {
       if (!response.ok) throw new Error('Your site didn’t answer. Reload the page in a minute.');
       return response;
     };
+    const signedIn = githubToken();
+    // GitHub takes the longest, so it is asked at the same time as the site.
+    let read: Promise<Snapshot> | null = null;
+    if (signedIn !== null) {
+      // Kept from one read to the next, for it doesn't ask again for a file it has.
+      repository ??= githubRepository({
+        repo,
+        branch,
+        folder,
+        token: signedIn,
+        fetcher: githubFetch,
+      });
+      read = repository.read();
+      read.catch(() => undefined); // said below, once the site has answered
+    }
     const [data, css] = await Promise.all([
       ask('/admin/preview/data.json'),
       ask('/_shell/cms-preview.css'),
     ]);
     site = (await data.json()) as PreviewData;
     siteCss = await css.text();
-    const signedIn = githubToken();
-    if (signedIn === null) {
-      const kinds = site.blocks?.kinds ?? [];
-      $('yours-list').replaceChildren(
-        ...kinds.map((info) =>
-          liveCard(info, info.tier === 'module' ? moduleNote(info) : 'On your site.'),
-        ),
-      );
-      $('yours-empty').hidden = kinds.length > 0;
-      $('yours').hidden = false;
+    if (snapshot === null) drawLive();
+    if (read === null) {
       say('Sign in to the editor to add, update or remove blocks and see where they’re used.');
       return;
     }
-    repository = githubRepository({ repo, branch, folder, token: signedIn, fetcher: githubFetch });
-    await take(await repository.read());
+    $('add').hidden = false;
+    await take(await read);
   } catch (error) {
+    if (snapshot === null) $('add').hidden = true;
     say('');
     alarm(said(error));
     return;
   }
   say('');
-  $('add').hidden = false;
+}
+function start(): Promise<void> {
+  reading = load();
+  return reading;
 }
 
 go.addEventListener('click', () => void press?.());
@@ -708,7 +769,7 @@ dialog.addEventListener('cancel', (event) => {
   event.preventDefault();
   closeDialog();
 });
-$('refresh').addEventListener('click', () => void load());
+$('refresh').addEventListener('click', () => void start());
 $('category').addEventListener('change', drawGallery);
 $('paste').addEventListener('submit', (event) => {
   event.preventDefault();
@@ -739,4 +800,4 @@ $('file').addEventListener('change', () => {
   });
 });
 
-void load().then(() => (githubToken() === null ? undefined : loadGallery()));
+void start().then(() => (githubToken() === null ? undefined : loadGallery()));

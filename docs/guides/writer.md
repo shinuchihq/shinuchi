@@ -65,9 +65,23 @@ The editor's toolbar covers most of this: rest the pointer on a button to see it
 
 Tables, code blocks and links work as in any Markdown editor. Raw HTML works too, except scripts, which are removed. Frames, such as a map, load only from the addresses you list under **Site settings** → **Features** → **Allowed embeds**; any other becomes a link.
 
+## Adding a block
+
+A block is a ready-made part of a post, such as a chart, a recipe or a menu. You fill in a form, and your site draws it.
+
+Turn blocks on once: under **Site settings** → **Features**, turn on **Post blocks**, save, and press **Publish Changes**. About 2 minutes later, reload the editor. Then, in any post or page:
+
+1. Click in the **Body**, on an empty line where the block should go.
+2. Open the **Insert** menu above the Body and choose a block.
+3. Fill in its form and press **Insert**. The preview shows the block as readers will see it.
+
+In the Body, a block shows as a small box with a dashed edge. Select the box to open its form again. There, **Update** keeps your changes and **Remove** takes the block out. If you can't see **Insert**, the cursor is in a code block: click in ordinary text.
+
+The sections below cover the blocks that come with your site. The **Blocks** page in the editor's top bar lists them too, and it's where you [add a block of your own or someone else's](#blocks-other-people-made).
+
 ## Charts
 
-Turn on **Post blocks** under **Site settings** → **Features**, save and publish the change. Once the site rebuilds, reload the editor and choose **Insert** → **Chart** in a post or page.
+With **Post blocks** on, choose **Insert** → **Chart**.
 
 Choose a line, bar, area or scatter chart. Name both axes and paste up to 200 rows from two spreadsheet columns without headings. Put labels in the first column and numbers in the second. A scatter plot needs numbers in both columns. You can also type one pair per line, such as `Mon,2` and `Tue,5`.
 
@@ -136,7 +150,7 @@ Readers press **Start the simulation**, and nothing from the file loads before t
 
 With **Post blocks** on, the **Blocks** page in the editor's menu adds new kinds of block to your **Insert** menu. A block is one text file whose name ends in `.block.html`: a list of tour dates, a quiz, a timetable. Anyone can make one, and so can an AI assistant.
 
-1. Open **Blocks**. Under **Add a block**, choose the file, or paste its text.
+1. Open **Blocks**. Under **Add a block**, choose the file. If you have the block as text, open **Paste a block instead**, paste it and press **Check this block**.
 2. Look at what it shows you: who made it, its licence, what you'll fill in, an example in your site's own style, and any parts your site leaves out because they aren't allowed.
 3. Press **Add this block**, then **Publish Changes**.
 4. After about 2 minutes, reload the editor. The block is in the **Insert** menu.

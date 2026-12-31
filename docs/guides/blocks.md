@@ -61,13 +61,14 @@ example:
 
 There are no scripts, forms, buttons or frames, and nothing loads from another site. Sites leave out what isn't allowed, and the Blocks page tells the writer what was left out. Aim for nothing.
 
-### Check it
+### Add it to your site and check it
 
-1. Turn on **Post blocks** on a site of your own, under **Site settings** → **Features**.
-2. Open **Blocks**, choose the file and press **Check this block**. Fix every mistake and every part your site leaves out, until it lists none.
-3. Add the block, publish, and use it in an unlisted post. Look at it on a phone, in light and dark, and with long words and empty fields.
-4. Move through it with the Tab key alone, and turn on your device's screen reader.
-5. Send yourself the post as a test email.
+1. On a site of your own, turn on **Post blocks** under **Site settings** → **Features**, and publish the change.
+2. In the editor, open **Blocks** in the top bar and choose the file. You can also open **Paste a block instead**, paste the text and press **Check this block**. Fix every mistake and every part your site leaves out, until it lists none.
+3. Press **Add this block**, then **Publish Changes**. About 2 minutes later, reload the editor.
+4. Open an unlisted post, click in its **Body** and choose your block from the **Insert** menu. Look at it on a phone, in light and dark, and with long words and empty fields.
+5. Move through it with the Tab key alone, and turn on your device's screen reader.
+6. Send yourself the post as a test email.
 
 Things that catch people out:
 

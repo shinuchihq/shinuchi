@@ -4,6 +4,29 @@ Changes to the `@shinuchi/*` packages and the template, newest first. The four p
 version. Within 1.x, the content format, the settings, the URLs and the Worker's API don't change,
 so an upgrade never needs edits to your posts or settings.
 
+## 1.1.0-rc.2
+
+The second release candidate of 1.1, with fixes from trying the first on a real site. New sites still
+start on 1.0.0.
+
+- **The Blocks page is clearer and quicker.**
+  - Your blocks show at once, instead of after GitHub has answered.
+  - Your blocks, adding a block and the blocks that come with Shinuchi are separate sections, and each
+    block that comes with Shinuchi says what it does.
+  - A block used in many posts lists ten of them, with the rest behind a line such as **32 more**.
+- **Fixed.**
+  - A post's link under **Used in** opens the post. It used to say “Entry not found”.
+  - **Post blocks** and **Welcome email** in the settings are one switch each. An extra tick before the
+    switch looked like it and turned nothing on.
+  - Social cards use your site's font again. Lora, Inter and other fonts had stopped loading, so the
+    cards showed Noto Sans instead.
+- **Guides.** Writing says how to add, change and remove a block in a post, and the steps in Making a
+  block are corrected.
+- **Site changes needed.** None. To try this version, set the four `@shinuchi/*` packages in
+  `package.json` to `1.1.0-rc.2` and run `pnpm install`.
+- **Checks run.** The full test suite, the licence scan, the starter site built from the packed
+  packages, and posts saved to GitHub through the editor.
+
 ## 1.1.0-rc.1
 
 The first release candidate of 1.1: posts your readers can play with, and a choice of themes. Try it on

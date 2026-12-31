@@ -100,7 +100,7 @@ export async function finishBuild(input: {
   const own = family === undefined ? [] : await writerFont(family, join(cacheDir, 'fonts'));
   if (own === null) {
     problems.warn(
-      `The social cards use Noto Sans, because the font ${family ?? ''} couldn't be fetched from Fontsource as WOFF.`,
+      `The social cards use Noto Sans, because the font ${family ?? ''} couldn't be fetched from Fontsource.`,
     );
   }
   const drawn = await writeCards({

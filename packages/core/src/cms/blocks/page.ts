@@ -4,6 +4,9 @@
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
 
+/** How a writer makes a block of their own. */
+const GUIDE = 'https://github.com/shinuchihq/shinuchi/blob/main/docs/guides/blocks.md';
+
 export interface BlocksPageInput {
   siteTitle: string;
   repo: string;
@@ -30,6 +33,7 @@ export function blocksPage({ siteTitle, repo, branch, folder, waits }: BlocksPag
 <body>
 <main id="blocks" data-repo="${escapeHtml(repo)}" data-branch="${escapeHtml(branch)}" data-folder="${escapeHtml(folder)}"${waits ? ' data-waits' : ''}>
 <h1>Blocks</h1>
+<p>To use a block, open a post or page, click in its <strong>Body</strong> where the block should go, and choose the block from the <strong>Insert</strong> menu above it.</p>
 <p id="message" role="alert" hidden></p>
 <p id="status" role="status" tabindex="-1">Reading your blocks…</p>
 <section id="yours" aria-labelledby="yours-title" hidden>
@@ -45,7 +49,7 @@ export function blocksPage({ siteTitle, repo, branch, folder, waits }: BlocksPag
 </section>
 <section id="add" aria-labelledby="add-title" hidden>
 <h2 id="add-title">Add a block</h2>
-<p>You see what a block does before anything is saved.</p>
+<p>A block is one text file, made by you or someone else. You see what it does before anything is saved. <a href="${GUIDE}" target="_blank" rel="noopener">How to make one</a></p>
 <label for="file">Block file</label>
 <input type="file" id="file" accept=".html,text/html">
 <details>
@@ -66,7 +70,7 @@ export function blocksPage({ siteTitle, repo, branch, folder, waits }: BlocksPag
 </section>
 <section id="included" aria-labelledby="included-title" hidden>
 <h2 id="included-title">Blocks that come with Shinuchi</h2>
-<ul id="included-list"></ul>
+<ul id="included-list" class="cards"></ul>
 </section>
 </main>
 <dialog id="dialog" aria-labelledby="dialog-title">

@@ -1,10 +1,11 @@
 // Social cards (Build tab, Images, fonts and social cards).
-import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { describe, expect, it } from 'vitest';
-import { bundledFonts, renderCard, writeCards } from '../src/cards/card.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { bundledFonts, renderCard, writeCards, writerFont } from '../src/cards/card.js';
 import { DEFAULT_PALETTES } from '../src/settings/schemas.js';
 
 const fonts = bundledFonts();
@@ -122,5 +123,45 @@ describe('social cards', () => {
     };
     expect(await writeCards(options)).toBe(1);
     expect(readdirSync(join(dist, 'og/authors'))).toEqual(['ada.png']);
+  });
+});
+
+// Fontsource has every family as TTF, and only some still as WOFF.
+describe("the writer's own font on social cards", () => {
+  const ttf = readFileSync(
+    createRequire(import.meta.url).resolve('katex/dist/fonts/KaTeX_Main-Regular.ttf'),
+  );
+  const asked: string[] = [];
+  const answer = (found: boolean) => {
+    asked.length = 0;
+    vi.stubGlobal('fetch', (url: string) => {
+      asked.push(url);
+      return Promise.resolve(
+        found && url.endsWith('.ttf') ? new Response(ttf) : new Response('', { status: 404 }),
+      );
+    });
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('fetches both weights once and draws with them', async () => {
+    const cacheDir = mkdtempSync(join(tmpdir(), 'shinuchi-fonts-'));
+    answer(true);
+    const own = await writerFont('Source Serif 4', cacheDir);
+    expect(own?.map((font) => font.weight)).toEqual([400, 700]);
+    expect(asked).toEqual([
+      'https://cdn.jsdelivr.net/fontsource/fonts/source-serif-4@latest/latin-400-normal.ttf',
+      'https://cdn.jsdelivr.net/fontsource/fonts/source-serif-4@latest/latin-700-normal.ttf',
+    ]);
+    await writerFont('Source Serif 4', cacheDir);
+    expect(asked).toHaveLength(2);
+
+    const card = { name: 'a', siteName: 'S', title: 'Words' };
+    const draw = (all: typeof fonts) => renderCard(card, DEFAULT_PALETTES.light, all);
+    expect((await draw([...(own ?? []), ...fonts])).equals(await draw(fonts))).toBe(false);
+  });
+
+  it('leaves the bundled font to do it when Fontsource has no such family', async () => {
+    answer(false);
+    expect(await writerFont('Nowhere', mkdtempSync(join(tmpdir(), 'shinuchi-fonts-')))).toBeNull();
   });
 });

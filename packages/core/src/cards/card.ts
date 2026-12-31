@@ -68,7 +68,8 @@ export function bundledFonts(): CardFont[] {
 }
 
 /**
- * The writer's body family as WOFF from Fontsource, weights 400 and 700, cached under node_modules.
+ * The writer's body family as TTF from Fontsource, weights 400 and 700, cached under node_modules.
+ * Satori can't read WOFF2, and Fontsource no longer has every family as WOFF.
  * Returns null, for a warning and the Noto fallback, when it can't be fetched.
  */
 export async function writerFont(family: string, cacheDir: string): Promise<CardFont[] | null> {
@@ -77,10 +78,10 @@ export async function writerFont(family: string, cacheDir: string): Promise<Card
   try {
     return await Promise.all(
       ([400, 700] as const).map(async (weight) => {
-        const cached = join(cacheDir, `${id}-${String(weight)}.woff`);
+        const cached = join(cacheDir, `${id}-${String(weight)}.ttf`);
         if (!existsSync(cached)) {
           const response = await fetch(
-            `https://cdn.jsdelivr.net/fontsource/fonts/${id}@latest/latin-${String(weight)}-normal.woff`,
+            `https://cdn.jsdelivr.net/fontsource/fonts/${id}@latest/latin-${String(weight)}-normal.ttf`,
             { signal: AbortSignal.timeout(10_000) },
           );
           if (!response.ok) throw new Error(`Fontsource answered ${String(response.status)}`);

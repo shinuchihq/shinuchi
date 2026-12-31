@@ -180,9 +180,51 @@ describe('reading the repository', () => {
     await repository.read();
     expect(github.asked).toEqual([
       'GET repos/rosehip/site/git/ref/heads/main',
-      `GET repos/rosehip/site/git/trees/${github.head.oid}?recursive=1`,
+      'GET repos/rosehip/site/git/trees/main?recursive=1',
       'query',
     ]);
+  });
+
+  it('asks by the commit when the branch’s files are another commit’s', async () => {
+    const { github, repository } = world();
+    github.write('src/content/posts/new/index.md', post('New'));
+    github.treeBehind = 1;
+    const snapshot = await repository.read();
+    expect(snapshot.head).toBe(github.head.oid);
+    expect(snapshot.content.has('src/content/posts/new/index.md')).toBe(true);
+    expect(github.asked).toContain(
+      `GET repos/rosehip/site/git/trees/${github.head.oid}?recursive=1`,
+    );
+  });
+
+  it('reads every file of a big site, a few requests at a time', async () => {
+    const posts = Object.fromEntries(
+      Array.from({ length: 420 }, (_, i) => [
+        `src/content/posts/p${String(i)}/index.md`,
+        post(`Post ${String(i)}`),
+      ]),
+    );
+    const { github, fetcher } = world({ ...SITE, ...posts });
+    let now = 0;
+    let most = 0;
+    const slow = (async (url: string, init: RequestInit) => {
+      now += 1;
+      most = Math.max(most, now);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      now -= 1;
+      return fetcher(url, init);
+    }) as typeof fetch;
+    const { content } = await githubRepository({
+      repo: 'rosehip/site',
+      branch: 'main',
+      folder: '',
+      token: TOKEN,
+      fetcher: slow,
+    }).read();
+    expect(content.size).toBe(427);
+    for (const [path, text] of Object.entries(posts)) expect(content.get(path)).toBe(text);
+    expect(github.asked.filter((a) => a === 'query')).toHaveLength(9);
+    expect(most).toBe(4);
   });
 
   it('keeps to the site’s own folder', async () => {

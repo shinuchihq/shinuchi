@@ -260,8 +260,11 @@ describe('the CMS configuration follows the schemas (§9.2)', () => {
         ...(f.required === false ? [] : [String(f.name)]),
         ...(f.widget === 'object' ? required((f.fields as Field[] | undefined) ?? []) : []),
       ]);
+    // A group with an On switch is always shown; the switch's default fills it
+    // (tests/e2e/features.spec.ts).
+    const shown: Record<string, string[]> = { features: ['blocks'], newsletter: ['welcome'] };
     for (const file of collection('settings').files ?? [])
-      expect(required(file.fields)).toEqual([]);
+      expect(required(file.fields)).toEqual(shown[file.name] ?? []);
   });
 
   it('accepts exactly the URL names the schema accepts', () => {
@@ -1148,9 +1151,10 @@ it('offers Post blocks even while off, and Chart in both body menus only when on
       .find((f) => f.name === 'features');
     expect(features?.fields.find((f) => f.name === 'blocks')).toMatchObject({
       label: 'Post blocks',
+      required: true,
       fields: [
-        { name: 'enabled', default: false },
-        { name: 'places', widget: 'list' },
+        { name: 'enabled', default: false, required: false },
+        { name: 'places', label_singular: 'Place', widget: 'list', required: false },
       ],
     });
     for (const name of ['posts', 'pages']) {

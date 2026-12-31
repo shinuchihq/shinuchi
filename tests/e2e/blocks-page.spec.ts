@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { FakeGitHub } from '../fixtures/github.js';
-import { useTestRepo } from './admin.js';
+import { useTestRepo, writeOpfs } from './admin.js';
 
 const example = (path: string) =>
   readFileSync(new URL(`../../examples/kitchen-sink/${path}`, import.meta.url), 'utf8');
@@ -200,7 +200,7 @@ test('a writer adds a block, sees it go live, updates it and removes it', async 
   ]);
   await expect(card(page, 'Tour dates').getByRole('link', { name: 'Secret gig' })).toHaveAttribute(
     'href',
-    '/admin/#/collections/posts/entries/secret',
+    '/admin/#/collections/posts/entries/secret/index',
   );
 
   await publish(page, [SEASON, QUIZ, TOUR]);
@@ -243,6 +243,74 @@ test('a writer adds a block, sees it go live, updates it and removes it', async 
   await page.getByRole('button', { name: 'Add this block' }).click();
   await expect(card(page, 'Tour dates')).toContainText('On your site.');
   expect(outside).toEqual([]);
+});
+
+test('a link to a post or page opens it in the editor', async ({ page, context }) => {
+  await world(page, { files: { ...FILES, [TOUR_PATH]: TOUR } });
+  await open(page);
+  await card(page, 'Tour dates').getByText('Used in 5 posts and pages').click();
+  const links = await Promise.all(
+    ['Secret gig', 'About us'].map(async (title) => ({
+      title,
+      href: await card(page, 'Tour dates').getByRole('link', { name: title }).getAttribute('href'),
+    })),
+  );
+  const editor = await context.newPage();
+  await useTestRepo(editor);
+  const config = await (await editor.request.get('/admin/config.yml')).text();
+  const folder = /folder: (\S*)src\/content\/posts/.exec(config)?.[1] ?? '';
+  await editor.goto('/admin/');
+  for (const path of ['src/content/posts/secret/index.md', 'src/content/pages/about.md'])
+    await writeOpfs(editor, folder + path, FILES[path] ?? '');
+  await editor.evaluate(`localStorage.removeItem('sveltia-cms.user')`);
+  await editor.reload();
+  await editor.getByRole('button', { name: /Test Repository/ }).click();
+  await expect(editor.getByRole('radio', { name: 'Blocks' })).toBeVisible();
+  for (const { title, href } of links) {
+    await editor.goto(href ?? '');
+    await expect(editor.locator('[data-key-path="title"] input').first()).toHaveValue(title);
+  }
+});
+
+test('a block in many posts lists ten, with the rest behind a line', async ({ page }) => {
+  const many = Object.fromEntries(
+    Array.from({ length: 42 }, (_, i) => {
+      const n = String(i + 1).padStart(2, '0');
+      return [`src/content/posts/gig-${n}/index.md`, post(`Gig ${n}`, '', tour())];
+    }),
+  );
+  await world(page, { files: { [TOUR_PATH]: TOUR, ...many } });
+  await open(page);
+  const links = card(page, 'Tour dates').getByRole('link');
+  await expect(links).toHaveCount(0);
+  await card(page, 'Tour dates').getByText('Used in 42 posts and pages').click();
+  await expect(links).toHaveCount(10);
+  await card(page, 'Tour dates').getByText('32 more', { exact: true }).click();
+  await expect(links).toHaveCount(42);
+  await expect(links.last()).toHaveText('Gig 42');
+
+  await card(page, 'Tour dates').getByRole('button', { name: 'Remove: Tour dates' }).click();
+  await expect(dialog(page).getByRole('link')).toHaveCount(10);
+  await expect(dialog(page).getByText('32 more', { exact: true })).toBeVisible();
+});
+
+test('the live site’s blocks and core’s own show before GitHub answers', async ({ page }) => {
+  const { hold } = await world(page);
+  const release = hold(/api\.github\.com/);
+  await page.goto('/admin/blocks/');
+  await expect(card(page, 'One-question quiz')).toContainText('On your site.');
+  const included = page.getByRole('region', { name: 'Blocks that come with Shinuchi' });
+  await expect(included.getByRole('heading', { level: 3 })).toHaveCount(13);
+  // Each says what it is for.
+  for (const text of await included.getByRole('listitem').locator('p').allTextContents())
+    expect(text).not.toBe('');
+  await expect(page.locator('#status')).toHaveText('Reading your blocks…');
+  // A block chosen meanwhile waits for the check against every post.
+  await upload(page, TOUR);
+  await expect(dialog(page)).toBeHidden();
+  release();
+  await expect(dialog(page)).toContainText('Where the band plays next.');
+  await expect(page.locator('#status')).toHaveText('');
 });
 
 test('without Publish Changes a save builds by itself', async ({ page }) => {
@@ -547,7 +615,8 @@ test('a sign-in that has ended is renewed once, and the block is still saved', a
   expect(github.head.files.get(TOUR_PATH)).toBe(TOUR);
   expect(github.commits).toHaveLength(2);
   expect(renewals).toEqual([{ grant_type: 'refresh_token', refresh_token: 'ghr_1' }]);
-  expect(github.refused).toBe(1);
+  // The page's first two requests go together, so both may carry the ended one; no other does.
+  expect(github.refused).toBeLessThanOrEqual(2);
 });
 
 test('the page works from the keyboard and gives focus back', async ({ page }) => {

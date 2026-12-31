@@ -1,9 +1,20 @@
 /* The Blocks page's layout (CP-0008; Writer and CMS tab). admin-page.css gives the type and colours. */
-section {
-  margin-block: 2rem;
+body {
+  max-width: 60rem;
 }
-#yours {
-  margin-top: 0;
+/* Each section is a panel of its own, with its cards standing out from it. */
+section {
+  margin-block: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+section > :last-child {
+  margin-bottom: 0;
+}
+h2 {
+  font-size: 1.25rem;
 }
 h3 {
   margin-block: 0 0.25rem;
@@ -24,6 +35,18 @@ h3 {
   padding: 0.75rem 1rem;
   border: 1px solid var(--line);
   border-radius: 6px;
+  background: var(--bg);
+}
+.cards > li > :last-child {
+  margin-bottom: 0;
+}
+#included-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+#included-list > li {
+  margin-bottom: 0;
 }
 .cards p,
 .cards details {
@@ -78,7 +101,7 @@ button.quiet {
   border-left: 4px solid var(--accent);
   border-radius: 6px;
   padding: 0.75rem 1rem;
-  background: var(--panel);
+  background: var(--bg);
 }
 .warning > :last-child,
 #problems > :last-child {
