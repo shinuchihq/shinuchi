@@ -99,13 +99,21 @@ Did you leave **Enable Preview builds** on in step 1? In the same **Builds** set
 
 ### Step 5: Your domain
 
+Your site can use a whole domain, such as `yourname.com`, or a name in front of one you already own, such as `notes.yourname.com`. A name in front leaves whatever is on the main domain alone. The steps are the same: wherever you see `yourdomain.com` below, use the address you chose.
+
 1. Buy a domain from any registrar if you don't have one.
-2. In Cloudflare, add the domain to your account and follow its steps to change the domain's nameservers at your registrar. Cloudflare emails you when the domain is active; it can take a few hours.
-3. In **Workers & Pages**, open your Worker, then **Settings** → **Domains & Routes** → **Add** → **Custom Domain**. Enter your domain and press **Add Custom Domain**.
-4. In GitHub, open your profile picture → **Settings** → **Developer settings** → **GitHub Apps**, choose **Edit** next to your site's app, and add a second **Callback URL**: `https://yourdomain.com/oauth/callback`. Keep the first one, and press **Save changes**.
-5. In the editor, change **Site settings** → **Site** → **Address** to `https://yourdomain.com`, and save.
+2. If the domain isn't in your Cloudflare account yet, add it there: **Domains** → **Onboard a domain**. Enter the main domain, such as `yourname.com`, and follow the steps to change its nameservers at your registrar. Cloudflare emails you when the domain is active; it can take a few hours.
+3. In **Workers & Pages**, open your Worker, then **Domains**. Under **Custom domains and routes**, add a **Custom Domain**: type the address you chose and press **Add Custom Domain**. If there's no **Domains** at the top, look in **Settings** → **Domains & Routes**.
+4. Let your editor's sign-in work there too. In GitHub, open your profile picture → **Settings** → **Developer settings** → **GitHub Apps**, and choose **Edit** next to your site's app. Scroll to **Identifying and authorizing users** and add a second address, `https://yourdomain.com/oauth/callback`, in the box GitHub calls **Redirect URI** or **Callback URL**. Keep the first one, and leave wildcard matching off. Press **Save changes** at the end of that section, just above **Display information**.
+5. In the editor, change **Site settings** → **Site** → **Address** to `https://yourdomain.com`. Press **Save**, then **Publish Changes**.
 
 From now on, sign in at `https://yourdomain.com/admin`.
+
+> [!TIP]
+> **If Cloudflare says the address already has a DNS record,** something else used it before, often the registrar's "parked" page. Open your domain in Cloudflare, then **DNS** → **Records**, and delete the **A**, **AAAA** or **CNAME** record with exactly that name. Do this only if you no longer need what it pointed to, and leave **MX** and **TXT** records alone: your email may depend on them. Then try again.
+
+> [!TIP]
+> **Using a whole domain?** `www.yourdomain.com` is a separate address. To make it open your site too, add it as another Custom Domain in the same place.
 
 ### Step 6: Email
 
@@ -167,7 +175,7 @@ A post you schedule goes live when your site rebuilds itself at its time. Your s
 
 ## If something goes wrong
 
-- **The editor shows Connect GitHub again, or can't sign you in:** check that your app is installed on your repository (GitHub → **Settings** → **Applications**), and that one of its Callback URLs matches the address you're signing in at.
+- **The editor shows Connect GitHub again, or can't sign you in:** check that your app is installed on your repository (GitHub → **Settings** → **Applications**), and that one of its Callback URLs (GitHub may call them Redirect URIs) starts with the address you're signing in at.
 - **A change doesn't go live:** the build may have failed. In Cloudflare, open your Worker's **Deployments** and read the build log, which names the file and what to change. Your site stays as it was until a build works.
 - **No email arrives:** open **Get started**, which shows what's still missing, and **Subscribers**, which lists anything that needs your attention. Check the **Postal address** and the **Started at** time too.
 
