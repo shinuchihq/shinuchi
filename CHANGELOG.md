@@ -4,7 +4,10 @@ Changes to the `@shinuchi/*` packages and the template, newest first. The four p
 version. Within 1.x, the content format, the settings, the URLs and the Worker's API don't change,
 so an upgrade never needs edits to your posts or settings.
 
-## Unreleased
+## 1.0.0-rc.5
+
+The fifth and, we expect, last release candidate. Signing in lasts, and publishing works from the first
+day. It isn't meant for real sites yet.
 
 - **Publish Changes works from the first sign-in.** Saves wait for the button on a new site, with no
   Cloudflare setting to change first. Building from the branch `live` is now a later step, which
@@ -18,8 +21,13 @@ so an upgrade never needs edits to your posts or settings.
 - **Fixed in the editor.**
   - Publish Changes answers the first press, and pressing it again doesn't publish twice.
   - The line at the top follows as soon as Check publishing sees the site rebuilt.
+- **Fixed in the Substack import.** Its report says when your posts go live, and the guide matches
+  GitHub's screens.
 - **Site changes needed.** None. On a site that Cloudflare still builds from `main`, a save no longer
   goes live by itself: press Publish Changes.
+- **Checks run.** The full test suite, the licence scan, the starter site built from the packed
+  packages, a move to a new account and email provider rehearsed in tests, and a real Substack export
+  imported on a site made with the Deploy button.
 
 ## 1.0.0-rc.4
 

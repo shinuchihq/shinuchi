@@ -23,7 +23,7 @@ or 10,000 with Kit.
 **[Moving from Substack?](docs/guides/substack.md)** · [Writing guide](docs/guides/writer.md)
 
 > [!NOTE]
-> This is 1.0.0-rc.4, a release candidate. Try it today, and wait for 1.0 before you move a real
+> This is 1.0.0-rc.5, a release candidate. Try it today, and wait for 1.0 before you move a real
 > publication.
 
 <img src=".github/images/send.webp" width="100%" alt="The same post twice: as a page on the website, and as an email in a reader's inbox">
