@@ -492,7 +492,7 @@ export async function importSubstack(
     '',
     `**${String(rows.length)} post${rows.length === 1 ? '' : 's'}**${publication === null ? '' : ` from ${publication}`}, in \`${where}/\`. None of them will be emailed: each has Send as email off.`,
     '',
-    `- ${String(rows.length - drafts.length)} keep their Substack publish date and go live when this is merged.`,
+    `- ${String(rows.length - drafts.length)} keep their Substack publish date. After you merge this, they go live when you press Publish Changes in the editor, or by themselves if Cloudflare still builds your site from \`main\`.`,
     ...(drafts.length === 0
       ? []
       : [

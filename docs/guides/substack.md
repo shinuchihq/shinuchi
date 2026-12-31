@@ -15,8 +15,8 @@ Keep both files private. The ZIP may hold your subscriber list too; the importer
 
 ## 2. Hand the ZIP to GitHub
 
-1. In your site's repository on GitHub, open **Releases** → **Draft a new release**.
-2. Under **Choose a tag**, type a new tag such as `substack-import` and choose to create it. Give the release any title.
+1. In your site's repository on GitHub, open **Releases**, then press **Create a new release**, or **Draft a new release** if you've made one before.
+2. Under **Choose a tag**, type a new tag such as `substack-import` and choose to create it. Give the release any title. Leave **Target** on `main`, and leave the notes and the other choices as they are.
 3. Attach the ZIP file, then press **Save draft**. Don't publish it: a draft release is visible only to people with access to your repository.
 
 ## 3. Add the import to your repository
