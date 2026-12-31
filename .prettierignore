@@ -12,5 +12,12 @@ examples/*/src/settings/
 template/src/content/
 template/src/settings/
 
+# Block files keep the spelling their makers gave them (CP-0008).
+examples/*/src/blocks/
+template/src/blocks/
+
 # Snapshot files are compared byte for byte.
 **/__snapshots__/
+
+# The test gallery holds block files, and lists of their exact bytes.
+tests/fixtures/gallery/

@@ -24,6 +24,23 @@ export function inlineMarkdown(text: string): string {
     .replace(/\n/g, '<br>');
 }
 
+/**
+ * What /privacy/ says about reading the site. Post blocks load small scripts of the site's own; a
+ * frame runs a file's own code once a reader starts it, and some browsers leave it ways out (§19).
+ */
+export function readingNotes(blocks: boolean, frames: boolean): string[] {
+  return [
+    blocks
+      ? 'Pages set no cookies and load nothing from other sites. Most run no scripts. Some use small scripts from this site, for things like sliders and copy buttons.'
+      : 'Pages set no cookies, run no scripts and load nothing from other sites.',
+    ...(frames
+      ? [
+          'Some posts have an interactive part that runs its own code after you press Start. It is sealed off from the rest of the site, but in some browsers it could still send out your IP address and anything you type into it.',
+        ]
+      : []),
+  ];
+}
+
 /** The consent notice with {site} and {contact} filled in, as HTML paragraphs. */
 export function consentNoticeHtmlFrom(notice: string, siteTitle: string, contact: string): string {
   const text = notice

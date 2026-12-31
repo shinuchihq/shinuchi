@@ -73,7 +73,7 @@ export function ejectComponents(cwd: string, names: string[], force: boolean, io
   mkdirSync(target, { recursive: true });
   for (const name of names) {
     const source = readFileSync(join(core.dir, 'src/components', `${name}.astro`), 'utf8');
-    const note = `// Ejected from @shinuchi/core ${core.version}. This file now replaces core's ${name} everywhere and\n// receives the props in the Interfaces tab. Imports from @shinuchi/core/internal may change in any release.\n`;
+    const note = `// Ejected from @shinuchi/core ${core.version}. This file now replaces core's ${name} everywhere and\n// receives the props in the Interfaces tab. Imports from @shinuchi/core/internal may change in any release.\n// Licence: https://github.com/shinuchihq/shinuchi/blob/main/LICENSE\n`;
     writeFileSync(join(target, `${name}.astro`), source.replace(/^---\n/, `---\n${note}`));
     io.out(`src/overrides/${name}.astro: ejected; edit it to change ${name}.`);
   }
@@ -101,14 +101,14 @@ export function ejectAll(cwd: string, io: Io): number {
     io.err(`${config} doesn't import @shinuchi/core, so there's nothing to point at the copy.`);
     return 1;
   }
-  // The whole package: compiled code, components, routes, styles and fonts.
-  for (const part of ['package.json', 'dist', 'src', 'fonts']) {
+  // The whole package: compiled code, components, routes, styles and fonts, with its licence.
+  for (const part of ['package.json', 'LICENSE', 'dist', 'src', 'fonts']) {
     const from = join(core.dir, part);
     if (existsSync(from)) cpSync(from, join(target, part), { recursive: true });
   }
   writeFileSync(
     join(target, 'index.ts'),
-    `// Core, ejected from @shinuchi/core ${core.version}. The site owns this copy; upgrades are manual merges.\nexport { default } from './dist/index.js';\nexport type * from './dist/index.js';\n`,
+    `// Core, ejected from @shinuchi/core ${core.version}. The site looks after this copy; upgrades are manual merges.\nexport { default } from './dist/index.js';\nexport type * from './dist/index.js';\n`,
   );
   writeFileSync(config, text.replace(pattern, "from './src/shell/index.ts'"));
   // The content collections too, so the copy's schemas are the ones the build validates with.

@@ -6,8 +6,10 @@ import { isKnownTimeZone } from '../content/dates.js';
 import { POST_ID, RESERVED_SLUGS, SLUG_MAX, SLUG_RULE, TAG_MAX } from '../content/slugs.js';
 import { PRESET_LABELS, PRESET_NAMES } from '../layout/presets.js';
 import { HOME_POST_CAP } from '../layout/home.js';
-import { DEFAULT_PALETTES, type Settings } from '../settings/schemas.js';
-import type { CmsConfig, Field, ShellModule } from '../types.js';
+import { DAYS, PLACE_KEY, PLACE_LIMITS } from '../markdown/place.js';
+import { DEFAULT_THEME, type Settings } from '../settings/schemas.js';
+import { chooseTheme, type Themes } from '../theme/choose.js';
+import type { CmsConfig, Field, ShellModule, ThemeDefaults } from '../types.js';
 
 export interface CmsConfigInput {
   settings: Settings;
@@ -17,6 +19,8 @@ export interface CmsConfigInput {
   prefix?: string;
   /** Modules that are on; their cmsFields join the config. */
   modules: readonly ShellModule[];
+  /** The names of the blocks the site's files add, for the Insert menu (CP-0008). */
+  blockKinds?: readonly string[];
   /** The posts and tags Settings → Layout offers (CP-0009); empty when the build has none. */
   choices?: LayoutChoices;
   /**
@@ -24,6 +28,8 @@ export interface CmsConfigInput {
    * then skip the build, and the editor's Publish Changes button puts them live together.
    */
   publishChanges?: boolean;
+  /** The installed themes, and the look Design starts from (CP-0001). */
+  themes?: Themes;
 }
 
 interface LayoutChoices {
@@ -297,14 +303,38 @@ const linkFields = (labelMax: number, url: [string, string]): Field[] => [
   { name: 'url', label: 'Address', widget: 'string', pattern: url },
 ];
 
-/**
- * The IDs shell-admin.js registers with Sveltia: what the Insert menu offers beside Sveltia's own
- * components. cms.test.ts holds the script to this list.
- */
-export const componentIds = (math: boolean): string[] =>
-  math ? ['math-block', 'math-inline'] : [];
+/** Core's blocks (CP-0007), in the Insert menu's order. */
+const CORE_BLOCKS = [
+  'chart',
+  'explorer',
+  'details',
+  'button',
+  'menu',
+  'gallery',
+  'stepper',
+  'contents',
+  'compare',
+  'recipe',
+  'event',
+  'place',
+  'simulation',
+];
 
-const bodyField = (math: boolean): Field => ({
+/**
+ * The IDs the admin registers with Sveltia: what the Insert menu offers beside Sveltia's own
+ * components. `kinds` are the names of the site's block files (CP-0008). cms.test.ts holds the
+ * admin script and insert-blocks.ts to this list.
+ */
+export const componentIds = (
+  math: boolean,
+  blocks = false,
+  kinds: readonly string[] = [],
+): string[] => [
+  ...(blocks ? [...CORE_BLOCKS, ...kinds] : []),
+  ...(math ? ['math-block', 'math-inline'] : []),
+];
+
+const bodyField = (math: boolean, blocks: boolean, kinds: readonly string[]): Field => ({
   name: 'body',
   label: 'Body',
   widget: 'markdown',
@@ -325,7 +355,7 @@ const bodyField = (math: boolean): Field => ({
     'task-list',
     'quote',
   ],
-  editor_components: ['image', 'code-block', 'table', 'hr', ...componentIds(math)],
+  editor_components: ['image', 'code-block', 'table', 'hr', ...componentIds(math, blocks, kinds)],
   // Sveltia 0.266+ saves a captioned image as a raw <figure>, which the build, the feed and the
   // emails would carry as HTML a writer can't edit in rich text. Images keep alt text only.
   captioned_images: false,
@@ -339,6 +369,105 @@ const dateField = (name: string, label: string, timezone: string, extra: Field =
   input_timezone: timezone,
   ...extra,
 });
+
+const CLOCK = {
+  opens: '^([01]\\d|2[0-3]):[0-5]\\d$',
+  closes: '^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$',
+};
+const spansField = (name: string, label: string): Field => ({
+  name,
+  label,
+  widget: 'list',
+  required: false,
+  max: PLACE_LIMITS.spans,
+  summary: '{{fields.opens}}–{{fields.closes}}',
+  fields: [
+    {
+      name: 'opens',
+      label: 'Opens',
+      widget: 'string',
+      pattern: [CLOCK.opens, 'Use a 24-hour time such as 09:00.'],
+    },
+    {
+      name: 'closes',
+      label: 'Closes',
+      widget: 'string',
+      pattern: [CLOCK.closes, 'Use a 24-hour time such as 17:30, or 24:00 for midnight.'],
+    },
+  ],
+});
+
+/** Saved places (CP-0007): what the Place block and the home page's LocalBusiness facts show. */
+function placesField(tz: string): Field {
+  return {
+    name: 'places',
+    label: 'Places',
+    widget: 'list',
+    required: false,
+    max: PLACE_LIMITS.places,
+    summary: '{{fields.name}}',
+    hint: 'Your shop, venue or office. The Place block shows one in a post, with its current hours.',
+    fields: [
+      {
+        name: 'key',
+        label: 'Short name',
+        widget: 'string',
+        pattern: [
+          PLACE_KEY.source,
+          'Use lowercase letters, digits and single hyphens, such as hall.',
+        ],
+        hint: 'How a Place or Event block names this place, such as hall.',
+      },
+      { name: 'name', label: 'Name', widget: 'string', pattern: chars(100, 1) },
+      { name: 'address', label: 'Address', widget: 'text', pattern: chars(300, 1) },
+      {
+        name: 'phone',
+        label: 'Phone',
+        widget: 'string',
+        required: false,
+        hint: 'Such as +44 20 7946 0000. Readers can tap it to call.',
+      },
+      { name: 'email', label: 'Email', widget: 'string', required: false },
+      {
+        name: 'timezone',
+        label: 'Time zone',
+        widget: 'select',
+        options: timeZoneOptions(tz),
+        required: false,
+        hint: 'Leave it empty to use the site’s.',
+      },
+      {
+        name: 'hours',
+        label: 'Opening hours',
+        widget: 'object',
+        hint: 'In 24-hour time. Hours past midnight, such as 18:00 to 01:00, belong to the day they start. Leave a day empty when closed.',
+        fields: DAYS.map((day, i) => spansField(day, DAY_LABELS[i] ?? day)),
+      },
+      {
+        name: 'exceptions',
+        label: 'Changes to these hours',
+        widget: 'list',
+        required: false,
+        max: PLACE_LIMITS.exceptions,
+        summary: '{{fields.date}} {{fields.label}}',
+        hint: 'Holidays and other days with different hours. Each replaces that whole day; leave its hours empty to close.',
+        fields: [
+          { name: 'date', label: 'Date', widget: 'datetime', type: 'date', picker_utc: true },
+          {
+            name: 'label',
+            label: 'What for',
+            widget: 'string',
+            required: false,
+            pattern: chars(60),
+            hint: 'Such as New Year.',
+          },
+          spansField('hours', 'Hours'),
+        ],
+      },
+    ],
+  };
+}
+const DAY_LABELS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 /** A settings field and the fields of its objects, made optional; list items keep their rules. */
 function optional(field: Field): Field {
@@ -384,7 +513,10 @@ export function timeZoneOptions(current: string): string[] {
   return [...new Set([...listed, 'UTC', current])].sort();
 }
 
-function palette(mode: 'light' | 'dark'): Field {
+/** A site with no installed theme: Design starts from Shinuchi's own look. */
+const NO_THEMES = chooseTheme({}, DEFAULT_THEME).themes;
+
+function palette(mode: 'light' | 'dark', { colors }: ThemeDefaults): Field {
   return {
     name: mode,
     label: mode === 'light' ? 'Light mode' : 'Dark mode',
@@ -393,18 +525,47 @@ function palette(mode: 'light' | 'dark'): Field {
       name: key,
       label: key.charAt(0).toUpperCase() + key.slice(1),
       widget: 'color',
-      default: DEFAULT_PALETTES[mode][key],
+      default: colors[mode][key],
     })),
   };
 }
 
-function font(name: 'body' | 'heading'): Field {
+/**
+ * Design → Theme (CP-0001): the installed themes. A site with none has no such field, unless its
+ * file names a theme that is gone, when Default is the way back.
+ */
+function themeField({ installed, pinned }: Themes, chosen: string): Field[] {
+  if (installed.length === 0 && (pinned !== null || chosen === DEFAULT_THEME)) return [];
+  return [
+    {
+      name: 'theme',
+      label: 'Theme',
+      widget: 'select',
+      options: [
+        { label: 'Default', value: DEFAULT_THEME },
+        ...installed.map((name) => ({ label: name, value: name })),
+      ],
+      default: DEFAULT_THEME,
+      required: true, // no (None): Default is that choice
+      hint:
+        pinned === null
+          ? 'The look of the whole site. What you haven’t changed below follows the theme.'
+          : `This site’s code sets the theme to ${pinned}, so a choice here changes nothing. To choose here, take theme out of shell() in astro.config.ts.`,
+    },
+  ];
+}
+
+function font(name: 'body' | 'heading', { fonts }: ThemeDefaults): Field {
+  const own = fonts[name];
   return {
     name,
     label: name === 'body' ? 'Body font' : 'Heading font',
     widget: 'object',
     required: false,
-    hint: 'Leave empty for the system fonts, which load nothing.',
+    hint:
+      own === null
+        ? 'Leave empty for the system fonts, which load nothing.'
+        : `Leave empty for the theme’s font, ${own.family}.`,
     fields: [
       { name: 'family', label: 'Family', widget: 'string', pattern: chars(100, 1) },
       {
@@ -453,9 +614,12 @@ export function cmsConfig({
   branch,
   prefix = '',
   modules,
+  blockKinds = [],
   choices = { posts: [], tags: [] },
   publishChanges = false,
+  themes = NO_THEMES,
 }: CmsConfigInput): CmsConfig {
+  const look = themes.defaults;
   const { site, newsletter, features } = settings;
   const math = features.math;
   const tz = site.timezone;
@@ -506,7 +670,7 @@ export function cmsConfig({
       // The writing comes after the title and subtitle, and the post's settings follow it
       // (CP-0018 A4). The body isn't a front matter key, so its place here changes the editor's
       // order only, never the order of a saved file's keys.
-      bodyField(math),
+      bodyField(math, features.blocks.enabled, blockKinds),
       dateField('date', 'Publish time', tz, {
         hint: publishChanges
           ? `Times are in ${tz}. A future time schedules the post, once you publish your changes.`
@@ -674,7 +838,7 @@ export function cmsConfig({
         pattern: lines(300),
       },
       { name: 'draft', label: 'Draft', widget: 'boolean', default: true },
-      bodyField(math),
+      bodyField(math, features.blocks.enabled, blockKinds),
       urlName('Empty uses the file name.'),
       {
         name: 'layout',
@@ -888,19 +1052,25 @@ export function cmsConfig({
     icon: 'palette',
     file: `${prefix}src/settings/design.json`,
     fields: [
+      ...themeField(themes, settings.design.theme),
       {
         name: 'colors',
         label: 'Colours',
         widget: 'object',
-        fields: [palette('light'), palette('dark')],
+        fields: [palette('light', look), palette('dark', look)],
       },
-      { name: 'fonts', label: 'Fonts', widget: 'object', fields: [font('body'), font('heading')] },
+      {
+        name: 'fonts',
+        label: 'Fonts',
+        widget: 'object',
+        fields: [font('body', look), font('heading', look)],
+      },
       {
         name: 'scale',
         label: 'Text size',
         widget: 'select',
         options: ['small', 'medium', 'large'],
-        default: 'medium',
+        default: look.scale,
       },
       {
         name: 'measure',
@@ -909,7 +1079,7 @@ export function cmsConfig({
         value_type: 'int',
         min: 50,
         max: 90,
-        default: 68,
+        default: look.measure,
         hint: 'In characters.',
       },
       {
@@ -934,7 +1104,7 @@ export function cmsConfig({
         value_type: 'int',
         min: 0,
         max: 16,
-        default: 4,
+        default: look.radius,
         hint: 'In pixels.',
       },
     ],
@@ -1136,15 +1306,26 @@ export function cmsConfig({
         required: false,
         field: { name: 'origin', label: 'Origin', widget: 'string', pattern: ORIGIN },
       },
-      ...modules.map((m) => ({
-        name: m.settingsKey,
-        label: m.name,
+      {
+        name: 'blocks',
+        label: 'Post blocks',
         widget: 'object',
         fields: [
           { name: 'enabled', label: 'On', widget: 'boolean', default: false },
-          ...(m.cmsFields ?? []).filter((g) => g.target === 'settings').flatMap((g) => g.fields),
+          placesField(tz),
         ],
-      })),
+      },
+      ...modules
+        .filter((m) => m.name !== 'blocks')
+        .map((m) => ({
+          name: m.settingsKey,
+          label: m.name,
+          widget: 'object',
+          fields: [
+            { name: 'enabled', label: 'On', widget: 'boolean', default: false },
+            ...(m.cmsFields ?? []).filter((g) => g.target === 'settings').flatMap((g) => g.fields),
+          ],
+        })),
     ],
   };
 
@@ -1269,7 +1450,10 @@ export function cmsConfig({
           redirectsFile,
           layoutFile(`${prefix}src/settings/layout.json`, settings.layout, choices),
           customCssFile,
-        ].map((file) => ({ ...file, fields: file.fields.map(optional) })),
+        ].map((file) => ({
+          ...file,
+          fields: file.fields.map((field) => (field.name === 'theme' ? field : optional(field))),
+        })),
       },
     ],
   };

@@ -1,5 +1,6 @@
 // shinuchi check's static checks and the URL guard (Tooling and release tab, Tests): each must fail
 // on the problem it exists to catch.
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -175,6 +176,34 @@ describe('headers, limits, drafts and contrast', () => {
         ),
       ),
     ).toEqual([]);
+  });
+
+  it('passes a sealed frame under its hash, and fails a stray, renamed or undeclared one', () => {
+    const body = '<!doctype html><p>0</p>';
+    const file = `_shell/frames/${createHash('sha256').update(body).digest('hex')}.html`;
+    const framed = page('').replace("default-src 'self'", "default-src 'self'; frame-src 'self'");
+    const headers = HEADERS + '\n/_shell/frames/*\n  ! Content-Security-Policy\n';
+    const frames = { files: ['/' + file], pages: ['/a/'] };
+    const good = { [file]: body, 'a/index.html': framed, _headers: headers };
+    expect(checkHeaders(site(good, { headers, frames }))).toEqual([]);
+
+    expect(checkHeaders(site(good, { headers }))).toHaveLength(2); // the file, and the page's policy
+    expect(checkHeaders(site({ ...good, [file]: body + ' ' }, { headers, frames }))).toEqual([
+      `/${file} isn't named by the hash of its contents`,
+    ]);
+    expect(checkHeaders(site({ ...good, 'a/index.html': page('') }, { headers, frames }))).toEqual([
+      '/a/ holds a simulation, but its policy blocks the frame',
+    ]);
+    expect(checkHeaders(site({ ...good, 'index.html': framed }, { headers, frames }))).toEqual([
+      "/'s policy allows frames from the site, but it holds no simulation",
+    ]);
+    expect(checkHeaders(site({ ...good, _headers: HEADERS }, { frames }))).toEqual([
+      'dist/_headers has no rule that seals the frames',
+    ]);
+    const missing = checkHeaders(
+      site({ 'a/index.html': framed, _headers: headers }, { headers, frames }),
+    );
+    expect(missing).toEqual([`/${file} is missing from the build`]);
   });
 
   it('fails too many redirects', () => {

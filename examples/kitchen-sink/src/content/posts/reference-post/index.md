@@ -22,6 +22,9 @@ email:
 This post holds every kind of content M1 has to render: a figure, a table, footnotes and math.[^why]
 It also costs $5 and $10 to print, which stays prose rather than becoming a formula.
 
+```block contents
+```
+
 # A first section
 
 Here is the lake again, as a figure with a caption:
@@ -48,6 +51,24 @@ $$
 
 ```js
 const answer = 6 * 7;
+```
+
+With Post blocks on, code can name its file, mark lines, and show added and removed lines:
+
+```js title="answer.js" {1} ins={2} del={3}
+const answer = 6 * 7;
+console.log(answer);
+console.log('forty-two');
+```
+
+Code blocks side by side with a `tab` become tabs:
+
+```sh tab="npm"
+npm install
+```
+
+```sh tab="pnpm"
+pnpm install
 ```
 
 - [x] Render the post

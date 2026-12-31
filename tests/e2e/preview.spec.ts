@@ -128,6 +128,30 @@ test.describe('in the editor', () => {
     await expect(frame.locator('.shell-post-title')).toHaveText('A walk at dawn');
   });
 
+  test('gets the preview ready while the editor starts, before a post is opened', async ({
+    page,
+  }) => {
+    const worker = page.waitForEvent('worker', (w) => w.url().endsWith('/admin/preview/worker.js'));
+    const data = page.waitForResponse('**/admin/preview/data.json');
+    await page.goto('/admin/');
+    await Promise.all([worker, data]);
+    await expect(page.locator('iframe')).toHaveCount(0);
+  });
+
+  test('draws a post after its settings failed to load once', async ({ page }) => {
+    let failed = 0;
+    await page.route('**/admin/preview/data.json', async (route) => {
+      if (failed++ === 0) await route.fulfill({ status: 503 });
+      else await route.continue();
+    });
+    await openNewPost(page);
+    await page.locator('[data-key-path="title"] input').fill('Second try');
+    await expect(
+      page.locator('iframe').first().contentFrame().locator('.shell-post-title'),
+    ).toHaveText('Second try');
+    expect(failed).toBeGreaterThan(1);
+  });
+
   test('shows an image that is uploaded but not saved yet, and asks only for its description', async ({
     page,
   }) => {

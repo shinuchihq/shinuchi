@@ -7,6 +7,7 @@ import {
   parseFrontmatter,
 } from '@astrojs/markdown-remark';
 import { SHIKI_CONFIG, webPipeline, type PipelineOptions } from '../../markdown/pipeline.js';
+import type { SimulationFact } from '../../markdown/simulation.js';
 import type { BodyResult } from './types.js';
 
 export type RenderBody = (markdown: string) => Promise<BodyResult>;
@@ -29,13 +30,20 @@ export async function previewMarkdown(options: PipelineOptions): Promise<RenderB
     const facts = result.metadata.frontmatter as {
       readingMinutes?: unknown;
       hasMath?: unknown;
+      shellBlocks?: string[];
       shellWarnings?: { message: string }[];
+      shellSimulations?: SimulationFact[];
     };
     return {
       html: result.code,
       readingMinutes: typeof facts.readingMinutes === 'number' ? facts.readingMinutes : 1,
       hasMath: facts.hasMath === true,
+      blocks: facts.shellBlocks ?? [],
       warnings: (facts.shellWarnings ?? []).map((w) => w.message),
+      simulations: (facts.shellSimulations ?? []).flatMap((s) =>
+        s.settings === undefined ? [s.file] : [],
+      ),
+      sealed: (facts.shellSimulations ?? []).some((s) => s.settings !== undefined),
     };
   };
 }

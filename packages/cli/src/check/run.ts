@@ -1,7 +1,7 @@
 // shinuchi check (Interfaces tab, Command line; Tooling and release tab, Tests). Runs the site-level
 // checks against dist/ after a build.
 import type { Io } from '../main.js';
-import { checkAccessibility, checkPageWeight } from './browser.js';
+import { checkAccessibility, checkPageWeight, checkResponsiveness } from './browser.js';
 import { checkEmails } from './email.js';
 import { readBuild, type Build } from './files.js';
 import { checkLighthouse } from './lighthouse.js';
@@ -42,6 +42,7 @@ const CHECKS: Record<string, Check> = {
   'url-guard': (build, deps) => checkUrls(build, deps.fetchManifest),
   accessibility: async (build) => ({ problems: await checkAccessibility(build) }),
   'page-weight': async (build) => ({ problems: await checkPageWeight(build) }),
+  responsiveness: async (build) => ({ problems: await checkResponsiveness(build) }),
   lighthouse: sync(checkLighthouse),
 };
 

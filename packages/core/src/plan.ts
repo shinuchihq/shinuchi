@@ -7,9 +7,17 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { readBuildInfo, type BuildInfo } from './build-info.js';
 import { originsOf } from './csp/config.js';
+import {
+  blockStyles,
+  readBlockFiles,
+  type BlockFiles,
+  type BlockStyle,
+} from './content/block-files.js';
+import { readModuleBlocks, type ModuleBlocks } from './content/module-blocks.js';
 import { Problems } from './errors.js';
 import { loadSettings } from './settings/load.js';
 import type { Settings } from './settings/schemas.js';
+import { chooseTheme, designWith, type Themes } from './theme/choose.js';
 import { checkContrast, contrastMessage } from './theme/contrast.js';
 import { validateOptions } from './options.js';
 import {
@@ -22,14 +30,25 @@ import {
 const require = createRequire(import.meta.url);
 
 /** First-party modules ship inside core and start after 1.0 (§14). */
-const FIRST_PARTY_MODULES: ShellModule[] = [];
+const FIRST_PARTY_MODULES: ShellModule[] = [
+  {
+    name: 'blocks',
+    settingsKey: 'blocks',
+    clientJs: { pages: [], maxBytes: 8 * 1024 },
+    degrade:
+      'Charts keep their tables, explorers keep their settings and formulas, and simulations keep their pictures.',
+  },
+];
 
 /** The font files a page may load (§10.4): weights times styles, a variable range counting once. */
 const FONT_FILE_BUDGET = 4;
 
 export interface SitePlan {
   root: string;
+  /** The options as given, but `theme` is the one this build uses (CP-0001). */
   options: ShellOptions;
+  /** The themes Settings → Design offers, and what its fields start from. */
+  themes: Themes;
   settings: Settings;
   build: BuildInfo;
   /** The settings files read, for astro dev to watch. */
@@ -40,6 +59,10 @@ export interface SitePlan {
   overrides: OverridableName[];
   /** Components an override or the theme replaces; the CMS preview draws core's in their place. */
   overridden: OverridableName[];
+  /** The blocks the site's files and modules add, and those files (CP-0008). */
+  blockFiles: Pick<BlockFiles, 'kinds' | 'files' | 'hashes'> & { styles: BlockStyle[] };
+  /** What draws the blocks of the modules that are on (CP-0008, tier 3). */
+  moduleBlocks: Pick<ModuleBlocks, 'components' | 'emails' | 'scripts'>;
   /** KaTeX's version, and its stylesheet under /_astro/katex/<version>/. */
   katex: { version: string; css: string };
   /**
@@ -62,12 +85,19 @@ export function planSite(
   astroCacheDir: string = join(root, 'node_modules/.astro'),
 ): { plan: SitePlan; problems: Problems } {
   const problems = new Problems();
-  const { options, errors } = validateOptions(rawOptions);
+  const { options: given, errors } = validateOptions(rawOptions);
   for (const error of errors) problems.error(error);
 
   const loaded = loadSettings({ root, command });
   problems.absorb(loaded.problems);
-  const { settings } = loaded;
+
+  // One theme for the whole build (CP-0001), its tokens under what design.json says.
+  const { options, themes, warning } = chooseTheme(given, loaded.settings.design.theme);
+  if (warning !== undefined) problems.warn(warning);
+  const settings: Settings = {
+    ...loaded.settings,
+    design: designWith(options.theme?.tokens, loaded.design),
+  };
 
   // The contrast check: a warning in the build, a failure in shinuchi check (§10.3).
   const contrast = checkContrast(settings.design.colors).map(contrastMessage);
@@ -81,6 +111,10 @@ export function planSite(
       `src/settings/design.json → fonts: these choices need ${String(fontFiles)} font files on a page, and the budget is ${String(FONT_FILE_BUDGET)}. Choose fewer weights or styles, or a variable font, which holds every weight in one file.`,
     );
   }
+
+  // Read even while Post blocks are off: a use's plain list takes its labels from the file.
+  const blockFiles = readBlockFiles(root);
+  for (const message of blockFiles.warnings) problems.warn(message);
 
   const build = readBuildInfo(root);
   if (build.repo === null) {
@@ -105,6 +139,13 @@ export function planSite(
   const modulesOn = modules.filter(
     (m) => (features[m.settingsKey] as { enabled?: unknown } | undefined)?.enabled === true,
   );
+  const moduleBlocks = readModuleBlocks(
+    root,
+    modules,
+    modulesOn,
+    blockFiles.kinds.map((kind) => kind.name),
+  );
+  for (const message of moduleBlocks.errors) problems.error(message);
   const declared = originsOf(modulesOn);
   const origins = [
     ...new Set([
@@ -131,12 +172,24 @@ export function planSite(
     plan: {
       root,
       options,
+      themes,
       settings,
       build,
       settingsFiles: loaded.files,
       modulesOn,
       overrides,
       overridden,
+      blockFiles: {
+        kinds: [...blockFiles.kinds, ...moduleBlocks.kinds],
+        files: blockFiles.files,
+        hashes: blockFiles.hashes,
+        styles: blockStyles(blockFiles.kinds),
+      },
+      moduleBlocks: {
+        components: moduleBlocks.components,
+        emails: moduleBlocks.emails,
+        scripts: moduleBlocks.scripts,
+      },
       katex: { version: katexVersion, css: `/_astro/katex/${katexVersion}/katex.min.css` },
       cacheDir: join(astroCacheDir, 'shinuchi'),
       checks: { contrast, fontFiles, origins },

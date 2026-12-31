@@ -4,5 +4,6 @@
   "url": "https://shinuchi.dev",
   "language": "en",
   "timezone": "UTC",
-  "author": "shinuchi"
+  "author": "shinuchi",
+  "logo": "/media/shinuchi-logo.svg"
 }

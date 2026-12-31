@@ -1,0 +1,67 @@
+---
+format: shell-block
+version: 1
+name: rosehip/bouquet
+title: Bouquet price
+description: Readers choose how many stems they want of each flower and see the price.
+author: Rosehip Flowers
+license: CC0-1.0
+tier: sealed
+fields:
+  - { name: currency, label: Currency sign, widget: string, default: £ }
+  - name: flowers
+    label: Flowers
+    widget: list
+    min: 1
+    max: 8
+    fields:
+      - { name: name, label: Name, widget: string }
+      - { name: price, label: Price a stem, widget: number, min: 0 }
+  - { name: wrap, label: Add wrapping, widget: number, min: 0, required: false }
+example:
+  currency: £
+  flowers:
+    - { name: Ranunculus, price: 3 }
+    - { name: Anemone, price: 2.5 }
+  wrap: 4
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Bouquet price</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; padding: 1rem; font: 1rem/1.5 system-ui, sans-serif; }
+  label { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.5rem; }
+  input { box-sizing: border-box; width: 5rem; min-height: 44px; padding: 0 0.5rem; font: inherit; }
+  output { display: block; font-size: 1.5rem; font-weight: 700; }
+</style>
+</head>
+<body>
+<form id="stems"></form>
+<output id="total" for="stems"></output>
+<script type="application/json" id="shell-settings"></script>
+<script>
+  const settings = JSON.parse(document.getElementById('shell-settings').textContent);
+  const form = document.getElementById('stems');
+  for (const flower of settings.flowers) {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    Object.assign(input, { type: 'number', min: 0, max: 99, value: 0 });
+    label.append(`${flower.name}, ${settings.currency}${flower.price.toFixed(2)}`, input);
+    form.append(label);
+  }
+  const show = () => {
+    const stems = [...form.querySelectorAll('input')].map((input) => Math.max(0, Number(input.value)));
+    const flowers = stems.reduce((sum, count, i) => sum + count * settings.flowers[i].price, 0);
+    const total = flowers > 0 ? flowers + (settings.wrap ?? 0) : 0;
+    document.getElementById('total').textContent = `Total ${settings.currency}${total.toFixed(2)}`;
+  };
+  form.addEventListener('input', show);
+  form.addEventListener('submit', (event) => event.preventDefault());
+  show();
+</script>
+</body>
+</html>

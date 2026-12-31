@@ -2,6 +2,15 @@
 // optional key takes its default; an invalid value fails the build with a plain-language message.
 import { z } from 'astro/zod';
 import { isKnownTimeZone, parseDateTimeText } from '../content/dates.js';
+import {
+  DAYS,
+  isDate,
+  PLACE_KEY,
+  PLACE_LIMITS,
+  spansProblem,
+  weekProblem,
+  type Day,
+} from '../markdown/place.js';
 import { POST_ID, SLUG, SLUG_RULE } from '../content/slugs.js';
 import { FEATURED_STYLES, HOME_POST_CAP, POSTS_STYLES, postsAskedFor } from '../layout/home.js';
 
@@ -64,6 +73,9 @@ const mediaPath = z.string().refine((v) => v.startsWith('/media/'), {
 const dateTime = z.string().refine((v) => parseDateTimeText(v).ok, {
   error: (iss) => `${JSON.stringify(iss.input)} is not a date. Use the form 2026-11-02T09:00`,
 });
+
+/** design.json → theme, for Shinuchi's own look. */
+export const DEFAULT_THEME = 'default';
 
 export const DEFAULT_PALETTES = {
   light: {
@@ -163,6 +175,10 @@ export const siteSchema = z
 
 export const designSchema = z
   .looseObject({
+    // CP-0001. Any text is accepted: a name nobody installed is a warning (theme/choose.ts).
+    theme: z
+      .string({ error: 'expected the name of an installed theme, or default' })
+      .default(DEFAULT_THEME),
     colors: z
       .looseObject({ light: palette(DEFAULT_PALETTES.light), dark: palette(DEFAULT_PALETTES.dark) })
       .prefault({}),
@@ -253,8 +269,82 @@ const newsletterSchema = z
 const signal = (fallback: 'yes' | 'no' | 'omit') =>
   z.enum(['yes', 'no', 'omit'], { error: 'expected yes, no or omit' }).default(fallback);
 
+// CP-0007: saved places, which every place block and the home page's LocalBusiness JSON-LD draw.
+const span = z.looseObject({ opens: z.string(), closes: z.string() });
+const spans = z
+  .array(span)
+  .default([])
+  .superRefine((value, ctx) => {
+    const problem = spansProblem(value);
+    if (problem !== null) ctx.addIssue({ code: 'custom', message: problem });
+  });
+const PHONE = /^\+?[0-9 ().-]{3,30}$/;
+const place = z.looseObject({
+  key: z.string().regex(PLACE_KEY, {
+    error: 'expected a short name of lowercase letters, digits and single hyphens, such as hall',
+  }),
+  name: text(100, 1),
+  address: text(300, 1),
+  phone: z
+    .string()
+    .refine((v) => v === '' || (PHONE.test(v) && (v.match(/\d/g) ?? []).length >= 3), {
+      error: 'expected a phone number such as +44 20 7946 0000, or nothing',
+    })
+    .default(''),
+  email: optionalEmail.default(''),
+  timezone: z
+    .string()
+    .refine((v) => v === '' || isKnownTimeZone(v), {
+      error: 'expected a time zone such as Europe/London, or nothing for the site’s',
+    })
+    .default(''),
+  hours: z
+    .looseObject(Object.fromEntries(DAYS.map((day) => [day, spans])) as Record<Day, typeof spans>)
+    .prefault({})
+    .superRefine((value, ctx) => {
+      const problem = weekProblem(value);
+      if (problem !== null) ctx.addIssue({ code: 'custom', message: problem });
+    }),
+  exceptions: z
+    .array(
+      z.looseObject({
+        date: z.string().refine(isDate, { error: 'expected a date such as 2027-01-02' }),
+        label: text(60).default(''),
+        hours: spans,
+      }),
+    )
+    .max(PLACE_LIMITS.exceptions, {
+      error: `at most ${String(PLACE_LIMITS.exceptions)} dated changes`,
+    })
+    .default([])
+    .superRefine((value, ctx) => {
+      const dates = value.map((e) => e.date);
+      const repeated = dates.find((d, i) => dates.indexOf(d) !== i);
+      if (repeated !== undefined)
+        ctx.addIssue({ code: 'custom', message: `${repeated} is listed twice; keep one` });
+    }),
+});
+
 const featuresSchema = z
   .looseObject({
+    blocks: z
+      .looseObject({
+        enabled: z.boolean({ error: 'expected true or false' }).default(false),
+        places: z
+          .array(place)
+          .max(PLACE_LIMITS.places, { error: `at most ${String(PLACE_LIMITS.places)} places` })
+          .default([])
+          .superRefine((value, ctx) => {
+            const keys = value.map((p) => p.key);
+            const repeated = keys.find((k, i) => keys.indexOf(k) !== i);
+            if (repeated !== undefined)
+              ctx.addIssue({
+                code: 'custom',
+                message: `two places use the short name ${repeated}; give each its own`,
+              });
+          }),
+      })
+      .prefault({}),
     math: z.boolean({ error: 'expected true or false' }).default(false),
     contentSignals: z
       .looseObject({ search: signal('yes'), aiInput: signal('omit'), aiTrain: signal('no') })

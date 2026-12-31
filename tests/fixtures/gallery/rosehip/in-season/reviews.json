@@ -1,0 +1,18 @@
+[
+  {
+    "file": "rosehip/in-season/v1.block.html",
+    "sha256": "2d51c82f27795700a326807a5eeed1e4234f31983a32bba447608f37cd4dcb9b",
+    "maker": "rosehip",
+    "reviewer": "keeper",
+    "kind": "human",
+    "date": "2027-01-04"
+  },
+  {
+    "file": "rosehip/in-season/v2-compatible.block.html",
+    "sha256": "e64b2fca66e28a2ffb10c1c6f407f71ff98cdd70c320fcc559fa7f1879d1c484",
+    "maker": "rosehip",
+    "reviewer": "keeper",
+    "kind": "human",
+    "date": "2027-02-01"
+  }
+]

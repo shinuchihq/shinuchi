@@ -1,0 +1,11 @@
+[
+  {
+    "file": "sealed/counter/v1.block.html",
+    "sha256": "ee1422ed60256d01a522e08cc8fb389bf34a87719bb121a408b8461a1350d67d",
+    "maker": "sealed",
+    "reviewer": "keeper",
+    "kind": "human",
+    "everyLine": true,
+    "date": "2027-01-20"
+  }
+]

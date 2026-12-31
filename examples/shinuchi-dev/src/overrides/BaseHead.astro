@@ -1,0 +1,21 @@
+---
+// Shinuchi's own BaseHead with one change: pages that would share the drawn site card share the
+// glass seal instead.
+import BaseHead from '@shinuchi/core/components/BaseHead.astro';
+import type { ComponentProps } from 'astro/types';
+
+type Props = ComponentProps<typeof BaseHead>;
+
+const { image, ...rest } = Astro.props;
+const drawn = new URL(image.url);
+const seal =
+  drawn.pathname === '/og/site.png'
+    ? {
+        ...image,
+        url: new URL('/media/shinuchi-card.jpg', drawn).href,
+        alt: 'The Shinuchi seal: the characters 真打 in clear glass, joined by a glowing seam',
+      }
+    : image;
+---
+
+<BaseHead {...rest} image={seal} />

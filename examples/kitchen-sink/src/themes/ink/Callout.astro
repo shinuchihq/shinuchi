@@ -1,0 +1,13 @@
+---
+// The ink theme's callout: Shinuchi's own, with a class for the theme's stylesheet.
+import type { ComponentProps } from 'astro/types';
+import Callout from '@shinuchi/core/components/Callout.astro';
+
+type Props = ComponentProps<typeof Callout>;
+
+const { class: className } = Astro.props;
+---
+
+<Callout {...Astro.props} class={['ink-callout', className].filter(Boolean).join(' ')}>
+  <slot />
+</Callout>

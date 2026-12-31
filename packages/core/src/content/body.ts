@@ -12,6 +12,8 @@ export interface ImagePlaceholder {
   alt: string;
   title: string | null;
   caption: string | null;
+  /** The classes a block's template gives the picture (CP-0008), or an empty string. */
+  className: string;
   /** Line in the Markdown body, or null. */
   line: number | null;
 }
@@ -68,8 +70,27 @@ function toImage(raw: string, kind: 'img' | 'figure', attributeText: string): Im
     alt: a.alt ?? '',
     title: a.title ?? null,
     caption: a['data-caption'] ?? null,
+    className: a['data-class'] ?? '',
     line: lineOf(a['data-line']),
   };
+}
+
+export type ModuleSegment =
+  { type: 'html'; html: string } | { type: 'block'; index: number; fallback: string };
+
+const MODULE_BLOCK = /<shell-block data-use="(\d+)">([\s\S]*?)<\/shell-block>/g;
+
+/** HTML split at the blocks modules draw (CP-0008); each holds its own plain list as a fallback. */
+export function splitModuleBlocks(html: string): ModuleSegment[] {
+  const segments: ModuleSegment[] = [];
+  let last = 0;
+  for (const match of html.matchAll(MODULE_BLOCK)) {
+    if (match.index > last) segments.push({ type: 'html', html: html.slice(last, match.index) });
+    segments.push({ type: 'block', index: Number(match[1]), fallback: match[2] ?? '' });
+    last = match.index + match[0].length;
+  }
+  if (last < html.length) segments.push({ type: 'html', html: html.slice(last) });
+  return segments;
 }
 
 /** Every image placeholder, figures included, in document order. */

@@ -48,6 +48,9 @@ describe('shinuchi eject', () => {
     expect(first.code).toBe(0);
     const file = readFileSync(join(dir, 'src/overrides/PostHeader.astro'), 'utf8');
     expect(file.startsWith('---\n// Ejected from @shinuchi/core')).toBe(true);
+    expect(file).toContain(
+      '// Licence: https://github.com/shinuchihq/shinuchi/blob/main/LICENSE\n',
+    );
     expect(existsSync(join(dir, 'src/overrides/Footer.astro'))).toBe(true);
     const again = await run(['eject', 'PostHeader', '--cwd', dir]);
     expect(again).toMatchObject({ code: 1 });

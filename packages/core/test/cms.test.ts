@@ -21,7 +21,9 @@ import {
   publishing,
 } from '../src/cms/browser/status.js';
 import { cmsConfigProblems } from '../src/cms/check-config.js';
+import { insertBlocks } from '../src/cms/browser/insert-blocks.js';
 import { publishMode } from '../src/finish.js';
+import type { BlockInfo } from '../src/markdown/block-file.js';
 import { collectionOf } from '../src/cms/browser/nav.js';
 import { isPostEditor } from '../src/cms/browser/post-form.js';
 import {
@@ -41,6 +43,7 @@ import {
   settingsSchemas,
   type Settings,
 } from '../src/settings/schemas.js';
+import { chooseTheme } from '../src/theme/choose.js';
 import type { CmsConfig, Field } from '../src/types.js';
 import { parse } from 'yaml';
 
@@ -110,11 +113,14 @@ describe('the CMS configuration follows the schemas (§9.2)', () => {
     ['pages', pageSchema, collection('pages').fields ?? []],
     ['authors', authorSchema, collection('authors').fields ?? []],
     ['tags', tagSchema, collection('tags').fields ?? []],
-    ...settingsFiles().map((file): [string, Schema, Field[]] => [
-      file.name,
-      settingsSchemas[file.name as keyof typeof settingsSchemas] as unknown as Schema,
-      file.fields,
-    ]),
+    // The Theme field shows once a theme is installed (CP-0001).
+    ...settingsFiles({ themes: chooseTheme({ themes: [{ name: 'ink' }] }, 'default').themes }).map(
+      (file): [string, Schema, Field[]] => [
+        file.name,
+        settingsSchemas[file.name as keyof typeof settingsSchemas] as unknown as Schema,
+        file.fields,
+      ],
+    ),
   ];
 
   // Layout's Start from a preset is the editor's alone: the save hook turns it into sections.
@@ -454,6 +460,13 @@ describe('the finished configuration (§9.2)', () => {
     'a new, empty site': {},
     'a site with posts and tags': { choices },
     'math on': { settings: math },
+    'Post blocks on, with a block file': {
+      settings: {
+        ...settings,
+        features: { ...settings.features, blocks: { ...settings.features.blocks, enabled: true } },
+      },
+      blockKinds: ['maker/kind'],
+    },
     'a site in a folder': { prefix: 'sites/blog/' },
     'Publish Changes on': { publishChanges: true },
     'a module on': { modules: [module] },
@@ -489,8 +502,9 @@ describe('the finished configuration (§9.2)', () => {
     const file: unknown = parse(cmsConfigYaml(config(input)));
     valid(file);
     expect(valid.errors ?? []).toEqual([]);
-    const mathOn = input.settings?.features.math === true;
-    expect(cmsConfigProblems(file as CmsConfig, facts(componentIds(mathOn)))).toEqual([]);
+    const { math: mathOn, blocks } = input.settings?.features ?? settings.features;
+    const components = componentIds(mathOn, blocks.enabled, input.blockKinds);
+    expect(cmsConfigProblems(file as CmsConfig, facts(components))).toEqual([]);
   });
 
   it('is checked against a schema that does refuse a mistake', () => {
@@ -569,6 +583,18 @@ describe('the finished configuration (§9.2)', () => {
       );
       expect(registered).toEqual(componentIds(on));
     }
+    const kind = {
+      name: 'maker/kind',
+      title: 'Kind',
+      description: 'A block file.',
+      author: 'Maker',
+      license: 'MIT',
+      tier: 1,
+      fields: [],
+    } as unknown as BlockInfo;
+    expect(insertBlocks([kind]).map(({ id }) => id)).toEqual(
+      componentIds(false, true, ['maker/kind']),
+    );
   });
 });
 
@@ -1107,4 +1133,32 @@ describe('the writing-focused post form (CP-0018 A4)', () => {
     expect(isPostEditor('#/collections/pages/new')).toBe(false);
     expect(isPostEditor('#/collections/settings/entries/site')).toBe(false);
   });
+});
+
+it('offers Post blocks even while off, and Chart in both body menus only when on', () => {
+  for (const enabled of [false, true]) {
+    const cms = config({
+      settings: {
+        ...settings,
+        features: { ...settings.features, blocks: { enabled, places: [] } },
+      },
+    });
+    const features = cms.collections
+      .flatMap((c) => c.files ?? [])
+      .find((f) => f.name === 'features');
+    expect(features?.fields.find((f) => f.name === 'blocks')).toMatchObject({
+      label: 'Post blocks',
+      fields: [
+        { name: 'enabled', default: false },
+        { name: 'places', widget: 'list' },
+      ],
+    });
+    for (const name of ['posts', 'pages']) {
+      const field = cms.collections
+        .find((c) => c.name === name)
+        ?.fields?.find((f) => f.name === 'body');
+      expect((field?.editor_components as string[]).includes('chart')).toBe(enabled);
+      expect((field?.editor_components as string[]).includes('explorer')).toBe(enabled);
+    }
+  }
 });

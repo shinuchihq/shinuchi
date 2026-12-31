@@ -1,0 +1,11 @@
+---
+import { plantsThatFit, type BedProps } from './plants';
+
+type Props = BedProps;
+const { plant, length, width, spacing } = Astro.props;
+---
+
+<p style="margin:0 0 16px">
+  <strong>{plant}</strong>: {plantsThatFit(length, width, spacing)} plants fit a bed of {length} by{' '}
+  {width} cm, {spacing} cm apart.
+</p>

@@ -207,7 +207,7 @@ describe("the status line's admin parts", () => {
     expect(
       describeStatus({ ...base, notices: 2, unseen: 'Something failed.', nextScheduled: next }),
     ).toEqual({
-      text: 'Site rebuilt 3 minutes ago. Next scheduled post: 20 Nov, 09:00 GMT+5:30.',
+      text: 'Site rebuilt 3 minutes ago. Next scheduled update: 20 Nov, 09:00 GMT+5:30.',
       tone: 'warn',
       link: {
         href: '/admin/#/pages/subscribers',
@@ -238,7 +238,7 @@ describe("the status line's admin parts", () => {
   it('says when a scheduled post is due, which the minutely check rebuilds (CP-0018 A2, A9)', () => {
     const next = { at: Date.parse('2026-11-13T09:50:00Z'), timeZone: 'UTC' };
     expect(describeStatus({ ...base, nextScheduled: next }).text).toBe(
-      'Site rebuilt 3 minutes ago. A scheduled post is due. The site rebuilds to put it live within a few minutes.',
+      'Site rebuilt 3 minutes ago. A scheduled update is due, such as a post going live or an event ending. The site rebuilds within a few minutes.',
     );
   });
 

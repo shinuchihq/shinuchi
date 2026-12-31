@@ -585,6 +585,8 @@ describe('oEmbed', () => {
 describe('writeEmails', () => {
   const candidate = (over: Partial<EmailCandidate> = {}): EmailCandidate => ({
     kind: 'issue',
+    live: true,
+    recipes: [],
     visibility: 'public',
     postId: 'pm3fqk7c2xw5ze4tb6nd3ryla2',
     url: postUrl,

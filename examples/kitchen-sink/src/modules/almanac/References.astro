@@ -1,0 +1,17 @@
+---
+interface Props {
+  sources: { title: string; by?: string; url?: string }[];
+}
+
+const sources = Astro.props.sources.toSorted((a, b) => a.title.localeCompare(b.title, 'en'));
+const address = (url: string | undefined) => (/^https?:\/\//.test(url ?? '') ? url : undefined);
+---
+
+<ol class="almanac-references">
+  {sources.map(({ title, by, url }) => (
+    <li>
+      {address(url) ? <a href={address(url)}>{title}</a> : title}
+      {by && `, by ${by}`}
+    </li>
+  ))}
+</ol>

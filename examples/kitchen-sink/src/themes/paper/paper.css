@@ -1,0 +1,4 @@
+/* The paper theme: a double rule above the footer. */
+.paper-footer {
+  border-top: 3px double var(--shell-color-border);
+}

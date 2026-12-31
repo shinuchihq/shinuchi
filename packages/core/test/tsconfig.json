@@ -3,11 +3,17 @@
   "compilerOptions": {
     "composite": true,
     "emitDeclarationOnly": true,
-    "rootDir": "..",
+    "rootDir": "../../..",
     "outDir": "../../../node_modules/.cache/tsc/core-test",
     "types": ["node"]
   },
-  "include": ["**/*.ts"],
+  "include": [
+    "**/*.ts",
+    "../../../tests/fixtures/github.ts",
+    "../../../tests/fixtures/gallery-rules.ts",
+    "../../../examples/kitchen-sink/src/modules/**/*.ts"
+  ],
+  "exclude": ["../../../examples/kitchen-sink/src/modules/**/*.client.ts"],
   "references": [
     {
       "path": ".."

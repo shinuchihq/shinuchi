@@ -132,5 +132,19 @@ export function bodyStyles(colors: EmailColors) {
       'background-color': PANEL,
     }),
     calloutTitle: join({ ...margin('0', '0', '8px', '0'), 'font-weight': '700' }),
+    button: join({ ...margin('0', '0', '16px', '0'), 'border-collapse': 'separate' }),
+    buttonCell: join({
+      'background-color': colors.accent,
+      'border-radius': '6px',
+      ...padding('12px', '20px', '12px', '20px'),
+    }),
+    buttonLink: join({
+      color: colors.background,
+      'font-family': FONTS.sans,
+      'font-size': '16px',
+      'font-weight': '700',
+      'text-decoration': 'none',
+      display: 'inline-block',
+    }),
   };
 }

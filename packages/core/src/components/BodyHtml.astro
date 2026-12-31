@@ -1,0 +1,26 @@
+---
+// BodyHtml (internal; CP-0008, tier 3). A run of a body's HTML, with each block of the site's
+// modules drawn in its place by the module's own component.
+import { components } from 'virtual:shell/module-blocks';
+import { splitModuleBlocks, type ModuleUse } from '@shinuchi/core/internal';
+import BlockGuard from './BlockGuard.astro';
+
+interface Props {
+  html: string;
+  moduleBlocks: { use: ModuleUse; where: string }[];
+}
+
+const { html, moduleBlocks } = Astro.props;
+---
+
+{splitModuleBlocks(html).map((segment) => {
+  if (segment.type === 'html') return <Fragment set:html={segment.html} />;
+  const placed = moduleBlocks[segment.index];
+  const Block = placed && components[placed.use.name];
+  if (!placed || !Block) return <Fragment set:html={segment.fallback} />;
+  return (
+    <BlockGuard name={placed.use.name} where={placed.where} fallback={segment.fallback}>
+      <Block {...placed.use.values} />
+    </BlockGuard>
+  );
+})}

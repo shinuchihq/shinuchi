@@ -1,0 +1,35 @@
+---
+// The links from one page of a long tag or author list to the pages beside it (CP-0025; Build tab,
+// Pages), in the form of a post's previous and next. Nothing for a list of one page. Internal, not
+// an overridable component.
+import { listPages, type ListPage } from '@shinuchi/core/internal';
+
+interface Props {
+  /** The list's own address, such as /tags/essays/. */
+  path: string;
+  /** How many posts the whole list has. */
+  posts: number;
+  page: ListPage;
+  oldestFirst?: boolean;
+}
+
+const { path, posts, page, oldestFirst = false } = Astro.props;
+const pages = listPages(path, posts);
+const previous = pages[page.number - 2];
+const next = pages[page.number];
+---
+
+{(previous || next) && (
+  <nav class="shell-post-nav" aria-label="More pages">
+    {previous && (
+      <a class="shell-post-nav-previous" href={previous.path} rel="prev">
+        <span>{oldestFirst ? 'Older posts' : 'Newer posts'}</span>Page {previous.number}
+      </a>
+    )}
+    {next && (
+      <a class="shell-post-nav-next" href={next.path} rel="next">
+        <span>{oldestFirst ? 'Newer posts' : 'Older posts'}</span>Page {next.number}
+      </a>
+    )}
+  </nav>
+)}

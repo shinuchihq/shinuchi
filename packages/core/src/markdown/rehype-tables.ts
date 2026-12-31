@@ -21,11 +21,15 @@ export function rehypeTables() {
   };
 }
 
-/** Gives each task-list checkbox a name that says whether it is done. */
+/**
+ * Gives each task-list checkbox a name that says whether it is done. GFM's are disabled; a menu
+ * block's filters are live controls with labels of their own (CP-0007), so they keep those.
+ */
 export function rehypeTaskLists() {
   return (tree: Root): void => {
     visit(tree, 'element', (node: Element) => {
       if (node.tagName !== 'input' || node.properties.type !== 'checkbox') return;
+      if (node.properties.disabled !== true) return;
       node.properties.ariaLabel = node.properties.checked === true ? 'Done' : 'Not done';
     });
   };

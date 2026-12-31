@@ -25,7 +25,10 @@ const asToken = (name: string) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`);
 describe('stable class names', () => {
   it('lists each class once', () => {
     expect(new Set(STABLE_CLASS_LIST).size).toBe(STABLE_CLASS_LIST.length);
-    expect(STABLE_CLASS_LIST).toHaveLength(53);
+    expect(STABLE_CLASS_LIST).toHaveLength(67);
+    expect(STABLE_CLASSES.insidePosts).toEqual(
+      expect.arrayContaining(['shell-block', 'shell-block-chart']),
+    );
   });
 
   it.each(STABLE_CLASS_LIST.filter((c) => !c.startsWith('shell-list-')))(

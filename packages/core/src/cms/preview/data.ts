@@ -1,5 +1,6 @@
 // The build's side of the CMS preview (Writer and CMS tab, Preview pane): the page frame cut from the
 // built home page, and /admin/preview/data.json.
+import type { BlockInfo } from '../../markdown/block-file.js';
 import { decodeEntities } from '../../content/body.js';
 import { consentNoticeHtmlFrom, subscribeWordsFrom } from '../../content/reader.js';
 import type { Settings } from '../../settings/schemas.js';
@@ -73,6 +74,9 @@ export type PreviewContent = Pick<PreviewData, 'authors' | 'tagTitles' | 'posts'
 /** /admin/preview/data.json: the site's settings, the build's content, and the page frame. */
 export function previewData(input: {
   settings: Settings;
+  /** The blocks the site's files add (CP-0008). */
+  kinds: readonly BlockInfo[];
+  hashes: Record<string, string>;
   katexCss: string;
   overridden: OverridableName[];
   content: PreviewContent;
@@ -89,6 +93,12 @@ export function previewData(input: {
     siteAuthor: site.author,
     postWidth: design.postWidth,
     math: features.math,
+    blocks: {
+      enabled: features.blocks.enabled,
+      places: features.blocks.places,
+      kinds: input.kinds,
+      hashes: input.hashes,
+    },
     frameOrigins: [...features.frameOrigins],
     katexCss: input.katexCss,
     newsletter: newsletter.enabled,

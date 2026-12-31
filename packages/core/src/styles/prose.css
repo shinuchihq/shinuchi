@@ -395,3 +395,484 @@
 .shell-prose sup {
   line-height: 0;
 }
+
+/* A block from a file (CP-0008): nothing it draws or counts can leave its box. The padding leaves
+   room for a focus ring at its edge. */
+[data-shell-kind] {
+  position: relative;
+  margin-inline: -0.25rem;
+  padding: 0.25rem;
+  contain: paint style;
+}
+
+.shell-block-explorer {
+  display: block;
+  margin-block: 1.5em;
+  padding: 1em;
+  border: 1px solid var(--shell-color-border);
+  overflow-wrap: anywhere;
+}
+.shell-block-explorer label,
+.shell-block-explorer input {
+  display: block;
+  width: 100%;
+}
+.shell-block-explorer input {
+  min-height: 32px;
+  margin: 0 0 1em;
+  accent-color: var(--shell-color-accent);
+}
+.shell-block-explorer output,
+.shell-block-explorer span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.shell-block-explorer math {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/*
+ * Post blocks, phase 2 (CP-0007): details, button, menu, gallery and stepper. None needs a script:
+ * native details, a link, checkboxes with :has(), scroll snapping, and radio buttons.
+ */
+.shell-block-details,
+.shell-block-menu,
+.shell-block-gallery,
+.shell-block-stepper {
+  margin-block: 1.5em;
+}
+
+/* Contents (CP-0007, phase 3): a list of links to the post's headings. */
+.shell-block-contents {
+  margin-block: 1.5em;
+  padding: 0.75em 1em;
+  border: 1px solid var(--shell-color-border);
+}
+
+.shell-contents-title {
+  margin: 0 0 0.25em;
+  font-family: var(--shell-font-heading);
+  font-weight: 700;
+}
+
+.shell-block-contents ul {
+  margin: 0;
+}
+
+.shell-block-contents li,
+.shell-block-contents li > p {
+  margin: 0.15em 0;
+}
+
+.shell-block-details details,
+.shell-details-item {
+  padding-block: 0.5em;
+  border-bottom: 1px solid var(--shell-color-border);
+}
+
+.shell-block-details summary {
+  font-family: var(--shell-font-heading);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.shell-details-body {
+  padding-top: 0.5em;
+}
+
+.shell-details-body > :last-child,
+.shell-details-item > :last-child {
+  margin-bottom: 0;
+}
+
+.shell-block-button .shell-button {
+  max-width: 100%;
+  padding-block: 0.5em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.shell-menu-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25em;
+  margin: 0 0 1em;
+  padding: 0.25em 1em 0.5em;
+  border: 1px solid var(--shell-color-border);
+}
+
+.shell-menu-filter legend {
+  padding-inline: 0.25em;
+  font-weight: 700;
+}
+
+.shell-menu-filter label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.shell-menu-filter input {
+  width: 1.25em;
+  height: 1.25em;
+  margin: 0;
+  accent-color: var(--shell-color-accent);
+}
+
+.shell-prose .shell-menu-items {
+  padding: 0;
+  list-style: none;
+}
+
+.shell-menu-item {
+  margin: 0 0 1em;
+}
+
+.shell-prose .shell-menu-item p {
+  margin: 0;
+}
+
+.shell-menu-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  font-weight: 700;
+}
+
+.shell-menu-price {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.shell-menu-description,
+.shell-menu-tags {
+  color: var(--shell-color-muted);
+}
+
+.shell-menu-tags {
+  font-size: var(--shell-step--1);
+}
+
+/* A ticked tag hides every item without it, so two ticks show the items that have both. */
+.shell-block-menu:has(.shell-menu-f1:checked) .shell-menu-item:not(.shell-menu-t1),
+.shell-block-menu:has(.shell-menu-f2:checked) .shell-menu-item:not(.shell-menu-t2),
+.shell-block-menu:has(.shell-menu-f3:checked) .shell-menu-item:not(.shell-menu-t3),
+.shell-block-menu:has(.shell-menu-f4:checked) .shell-menu-item:not(.shell-menu-t4),
+.shell-block-menu:has(.shell-menu-f5:checked) .shell-menu-item:not(.shell-menu-t5),
+.shell-block-menu:has(.shell-menu-f6:checked) .shell-menu-item:not(.shell-menu-t6),
+.shell-block-menu:has(.shell-menu-f7:checked) .shell-menu-item:not(.shell-menu-t7),
+.shell-block-menu:has(.shell-menu-f8:checked) .shell-menu-item:not(.shell-menu-t8),
+.shell-block-menu:has(.shell-menu-f9:checked) .shell-menu-item:not(.shell-menu-t9),
+.shell-block-menu:has(.shell-menu-f10:checked) .shell-menu-item:not(.shell-menu-t10),
+.shell-block-menu:has(.shell-menu-f11:checked) .shell-menu-item:not(.shell-menu-t11),
+.shell-block-menu:has(.shell-menu-f12:checked) .shell-menu-item:not(.shell-menu-t12) {
+  display: none;
+}
+
+/* Without :has(), the filters couldn't work, so they don't show and every item stays. */
+@supports not selector(:has(*)) {
+  .shell-menu-filter {
+    display: none;
+  }
+}
+
+.shell-block-gallery[role='region'] {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+}
+
+.shell-prose .shell-gallery-list {
+  display: flex;
+  gap: 1em;
+  margin: 0;
+  padding: 0 0 0.5em;
+  list-style: none;
+}
+
+.shell-gallery-list > li {
+  flex: 0 0 85%;
+  margin: 0;
+  scroll-snap-align: start;
+}
+
+.shell-gallery-list > li:only-child {
+  flex-basis: 100%;
+}
+
+.shell-prose .shell-block-gallery figure {
+  margin: 0 0 1em;
+}
+
+.shell-stepper-radio {
+  width: 1.25em;
+  height: 1.25em;
+  margin: 0 0.5em 1em 0;
+  accent-color: var(--shell-color-accent);
+  cursor: pointer;
+}
+
+.shell-prose .shell-stepper-radio ~ .shell-stepper-steps {
+  padding: 0;
+  list-style: none;
+}
+
+.shell-stepper-radio ~ .shell-stepper-steps > li {
+  display: none;
+}
+
+/* The checked radio shows its own step. */
+.shell-stepper-radio:nth-of-type(1):checked ~ .shell-stepper-steps > li:nth-child(1),
+.shell-stepper-radio:nth-of-type(2):checked ~ .shell-stepper-steps > li:nth-child(2),
+.shell-stepper-radio:nth-of-type(3):checked ~ .shell-stepper-steps > li:nth-child(3),
+.shell-stepper-radio:nth-of-type(4):checked ~ .shell-stepper-steps > li:nth-child(4),
+.shell-stepper-radio:nth-of-type(5):checked ~ .shell-stepper-steps > li:nth-child(5),
+.shell-stepper-radio:nth-of-type(6):checked ~ .shell-stepper-steps > li:nth-child(6),
+.shell-stepper-radio:nth-of-type(7):checked ~ .shell-stepper-steps > li:nth-child(7),
+.shell-stepper-radio:nth-of-type(8):checked ~ .shell-stepper-steps > li:nth-child(8),
+.shell-stepper-radio:nth-of-type(9):checked ~ .shell-stepper-steps > li:nth-child(9),
+.shell-stepper-radio:nth-of-type(10):checked ~ .shell-stepper-steps > li:nth-child(10),
+.shell-stepper-radio:nth-of-type(11):checked ~ .shell-stepper-steps > li:nth-child(11),
+.shell-stepper-radio:nth-of-type(12):checked ~ .shell-stepper-steps > li:nth-child(12),
+.shell-stepper-radio:nth-of-type(13):checked ~ .shell-stepper-steps > li:nth-child(13),
+.shell-stepper-radio:nth-of-type(14):checked ~ .shell-stepper-steps > li:nth-child(14),
+.shell-stepper-radio:nth-of-type(15):checked ~ .shell-stepper-steps > li:nth-child(15),
+.shell-stepper-radio:nth-of-type(16):checked ~ .shell-stepper-steps > li:nth-child(16),
+.shell-stepper-radio:nth-of-type(17):checked ~ .shell-stepper-steps > li:nth-child(17),
+.shell-stepper-radio:nth-of-type(18):checked ~ .shell-stepper-steps > li:nth-child(18),
+.shell-stepper-radio:nth-of-type(19):checked ~ .shell-stepper-steps > li:nth-child(19),
+.shell-stepper-radio:nth-of-type(20):checked ~ .shell-stepper-steps > li:nth-child(20) {
+  display: block;
+}
+
+.shell-prose .shell-stepper-steps figure {
+  margin: 0 0 0.5em;
+}
+
+.shell-stepper-nav {
+  display: flex;
+  gap: 1em;
+}
+
+.shell-stepper-nav label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--shell-color-accent);
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.shell-stepper-next {
+  margin-left: auto;
+}
+
+/*
+ * Compare (CP-0007, phase 3): two labelled figures side by side, or stacked when narrow. compare.js
+ * lays the second over the first, cropped to the first's shape (object-fit: cover, centred), and
+ * clips it at the divider, which --shell-compare places.
+ */
+.shell-block-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1em;
+  margin-block: 1.5em;
+}
+
+.shell-prose .shell-block-compare figure {
+  margin: 0;
+}
+
+.shell-compare-on {
+  display: block;
+}
+
+.shell-compare-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--shell-radius);
+}
+
+.shell-prose .shell-compare-frame img {
+  display: block;
+  width: 100%;
+}
+
+.shell-prose .shell-compare-frame > figure + figure {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 0 var(--shell-compare, 50%));
+}
+
+.shell-prose .shell-compare-frame > figure + figure img {
+  height: 100%;
+  object-fit: cover;
+}
+
+.shell-prose .shell-compare-frame figcaption {
+  position: absolute;
+  top: 0.5em;
+  left: 0.5em;
+  margin: 0;
+  padding: 0.1em 0.5em;
+  border-radius: var(--shell-radius);
+  background: var(--shell-color-background);
+  color: var(--shell-color-text);
+}
+
+.shell-prose .shell-compare-frame > figure + figure figcaption {
+  right: 0.5em;
+  left: auto;
+}
+
+.shell-compare-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--shell-compare, 50%);
+  border-inline-start: 2px solid var(--shell-color-background);
+  translate: -1px 0;
+  pointer-events: none;
+}
+
+.shell-compare-range {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--shell-color-accent);
+  cursor: pointer;
+}
+
+/*
+ * Simulation (CP-0007, phase 4): a still picture that is a link, with its label over the foot.
+ * simulation.js puts the sealed frame and a Stop button in its place.
+ */
+.shell-prose .shell-simulation-start {
+  position: relative;
+  display: block;
+}
+
+/* A sealed block's picture is a button once simulation.js has run, since its file has no link. */
+.shell-prose button.shell-simulation-start {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.shell-prose .shell-simulation-on .shell-simulation-start {
+  display: none;
+}
+
+.shell-simulation-start img {
+  display: block;
+  width: 100%;
+}
+
+.shell-simulation-start > span {
+  position: absolute;
+  bottom: 0.75em;
+  left: 0.75em;
+  padding: 0.5em 1em;
+  border-radius: var(--shell-radius);
+  background: var(--shell-color-background);
+  color: var(--shell-color-text);
+}
+
+.shell-block-simulation iframe {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.75em;
+  border: 1px solid var(--shell-color-border);
+  border-radius: var(--shell-radius);
+}
+
+/*
+ * Recipe (CP-0007, phase 3): a card with the facts line, ingredients, method and notes. recipe.js
+ * turns "Serves 4" into a number input and adds a status line under it.
+ */
+.shell-block-recipe {
+  margin-block: 2em;
+  padding: 1em 1.25em;
+  border: 1px solid var(--shell-color-border);
+  border-radius: var(--shell-radius);
+}
+
+.shell-block-recipe > h2:first-child {
+  margin-top: 0;
+}
+
+.shell-recipe-facts,
+.shell-recipe-status {
+  color: var(--shell-color-muted);
+}
+
+.shell-recipe-status {
+  margin-top: -0.5em;
+  font-size: var(--shell-step--1);
+}
+
+.shell-recipe-status:empty {
+  display: none;
+}
+
+.shell-recipe-serves input,
+.shell-print-button {
+  min-height: 44px;
+  padding: 0 0.5em;
+  border: 1px solid var(--shell-color-border);
+  border-radius: var(--shell-radius);
+  background: var(--shell-color-background);
+  color: var(--shell-color-text);
+  font: inherit;
+}
+
+.shell-recipe-serves input {
+  width: 5em;
+}
+
+.shell-print-button {
+  cursor: pointer;
+}
+
+.shell-recipe-jump,
+.shell-recipe-print {
+  font-weight: 700;
+}
+
+/* CP-0007: an event and a saved place, as cards. */
+.shell-block-event,
+.shell-block-place {
+  margin-block: 2em;
+  padding: 1em 1.25em;
+  border: 1px solid var(--shell-color-border);
+  border-radius: var(--shell-radius);
+}
+
+.shell-block-event > h2:first-child,
+.shell-place-name {
+  margin-top: 0;
+}
+
+.shell-event-when,
+.shell-event-actions {
+  font-weight: 700;
+}
+
+.shell-place-contact {
+  font-style: normal;
+}
+
+.shell-place-hours,
+.shell-place-changes ul {
+  padding-left: 0;
+  list-style: none;
+}

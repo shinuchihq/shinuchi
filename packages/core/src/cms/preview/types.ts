@@ -45,6 +45,15 @@ export interface PreviewData {
   siteAuthor: string;
   postWidth: 'narrow' | 'wide';
   math: boolean;
+  /** Post blocks: the switch and the saved places (CP-0007). */
+  blocks?: {
+    enabled: boolean;
+    places?: import('../../markdown/place.js').Place[];
+    /** The blocks the site's files add (CP-0008). */
+    kinds?: readonly import('../../markdown/block-file.js').BlockInfo[];
+    /** SHA-256 of each one's file: which version the live site has. */
+    hashes?: Record<string, string>;
+  };
   frameOrigins: string[];
   /** KaTeX's stylesheet, which the preview adds when a body has math. */
   katexCss: string;
@@ -71,7 +80,13 @@ export interface BodyResult {
   html: string;
   readingMinutes: number;
   hasMath: boolean;
+  /** The blocks of the site's files it uses, whose CSS the preview adds (CP-0008). */
+  blocks?: string[];
   warnings: string[];
+  /** The HTML file of each simulation, as written (CP-0007). */
+  simulations?: string[];
+  /** It holds a block with code of its own, which never runs here (CP-0008). */
+  sealed?: boolean;
 }
 
 /** A line the preview shows above the page. */

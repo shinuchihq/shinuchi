@@ -33,8 +33,10 @@ From the lightest touch to the deepest:
 1. **Settings.** Colours, fonts, text size, line length, layouts and navigation, under **Site settings** → **Design** in the editor. No code.
 2. **CSS.** Anything in `src/styles/custom.css`, which loads after Shinuchi's CSS. The theme's values are CSS custom properties named `--shell-*`, such as `--shell-color-accent` and `--shell-measure`; setting one restyles everything that uses it. To style one part of the page, select its class from the list below: those names stay the same through every 1.x update.
 3. **Overrides.** A component in `src/overrides/` with the same name as one of Shinuchi's replaces it everywhere: `BaseHead`, `Header`, `Footer`, `PostHeader`, `PostFooter`, `PostCard`, `Byline`, `TagList`, `SubscribeForm`, `Figure`, `EmbedCard`, `Callout`, `ArchiveList` or `AuthorCard`. Start from Shinuchi's own with `pnpm shinuchi eject PostHeader`. Each component's props stay the same through version 1, so overrides survive upgrades; the build log lists the overrides it found.
-4. **A theme.** A package or folder that exports `{ name, components, styles, tokens }`, passed as `shell({ theme })` in `astro.config.ts`. Your `src/overrides/` still beats a theme's component of the same name.
-5. **Eject everything.** `pnpm shinuchi eject --all` copies all of Shinuchi's site code into `src/shell/` and points `astro.config.ts` at it. From then on you own it all, and upgrades become manual merges.
+4. **A theme.** A package or folder that exports `{ name, components, styles, tokens }`, passed as `shell({ theme })` in `astro.config.ts`. Your `src/overrides/` still beats a theme's component of the same name. To let the writer choose, install several with `shell({ themes: [paper, ink] })` instead: the editor lists them under **Site settings** → **Design** → **Theme**, and the choice is saved in `src/settings/design.json`.
+
+   Give each theme a name of its own; `default` is Shinuchi's. `tokens` are the theme's own colours, fonts, text size, line length and corner rounding, and what the writer sets under **Design** wins over them. Setting `theme` in code wins over the writer's choice. If you remove a theme the site was using, the site goes back to the default look and the build says so.
+5. **Eject everything.** `pnpm shinuchi eject --all` copies all of Shinuchi's site code into `src/shell/` and points `astro.config.ts` at it. From then on it's yours to look after, and upgrades become manual merges. The copy keeps Shinuchi's [licence](https://github.com/shinuchihq/shinuchi/blob/main/LICENSING.md).
 
 Pages ship no JavaScript, load nothing from other sites, and must stay within the page budgets: 50 KB for a post, one CSS file of at most 15 KB, and at most 4 font files. `pnpm check` measures them, with accessibility, contrast, links and Lighthouse, and CI runs it on every push.
 
@@ -55,6 +57,7 @@ These classes keep their names, and the parts of the page they mark, through eve
 ## Adding behaviour
 
 - **Worker routes.** `createWorker({ routes: { hello: handler } })` in `worker/index.ts` serves `handler` at `/api/x/hello`, beside Shinuchi's own routes. A handler is `(request, env, ctx) => Promise<Response>`. Keep each one to 10 outside calls or fewer and no work that grows with your subscriber count: the Free plan allows 10 ms of CPU and 50 outside calls per request.
+- **Blocks.** Writers can add blocks to the **Insert** menu from one text file, with no code change. A module adds blocks drawn by your own Astro components, with data fetched at build or a small script: pass it as `shell({ modules: [almanac] })` and turn it on in `src/settings/features.json`. [Making a block](blocks.md) covers both.
 - **The editor.** `shell({ cms: { extend: (config) => config } })` lets you change the editor's generated configuration, for example to add a field. Content stays plain Markdown files, so the editor can change without touching them.
 - **Pages of your own.** Astro pages in `src/pages/` build like any Astro site's. Keep them off the addresses Shinuchi uses, such as `/archive/`, `/tags/`, `/subscribe/` and `/admin/`, and off your posts' addresses.
 

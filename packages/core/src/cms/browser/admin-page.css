@@ -28,7 +28,7 @@
     --line: var(--sui-primary-border-color, #42474d);
     --control: var(--sui-control-background-color, #26292d);
     --control-line: var(--sui-control-border-color, #5a6067);
-    --accent: var(--sui-primary-accent-color, #1f7ae0);
+    --accent: var(--sui-primary-accent-color, #1870d2);
     --accent-text: var(--sui-primary-accent-color-text, #7db6ff);
     --accent-fg: var(--sui-primary-accent-color-inverted, #fff);
     --focus: var(--sui-focus-ring-color, #7db6ff);

@@ -18,8 +18,10 @@ export async function replaceBodyImages(
   sizes: string,
 ): Promise<{ html: string; figures: Map<string, ResolvedImage> }> {
   const resolved = new Map<string, ResolvedImage>();
+  const classes = new Map<string, string>();
   for (const image of findImages(html)) {
     if (resolved.has(image.raw)) continue;
+    classes.set(image.raw, image.className);
     resolved.set(image.raw, await resolve(image.src, image.alt));
   }
   let out = html;
@@ -31,7 +33,7 @@ export async function replaceBodyImages(
     }
     const replacement =
       value.kind === 'image'
-        ? imgTag(value.ref, sizes)
+        ? imgTag(value.ref, sizes, false, classes.get(raw))
         : `<a href="${escapeAttribute(value.href)}">Image: ${escapeAttribute(value.alt)}</a>`;
     out = out.split(raw).join(replacement);
   }

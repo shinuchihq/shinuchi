@@ -6,7 +6,9 @@
 //
 // It is the one admin script that inserts HTML: the body HTML has been through the web stage's
 // cleaning, as the published page's has, and /admin's policy runs no inline script.
+import { activate } from './explorer.js';
 import type { PipelineOptions } from '../../markdown/pipeline.js';
+import { FRAME_MESSAGES } from '../../markdown/simulation.js';
 import type { RenderBody } from '../preview/markdown.js';
 import { renderHomePreview } from '../preview/home.js';
 import { renderPreview, type PreviewOutput } from '../preview/page.js';
@@ -14,9 +16,8 @@ import type { BodyResult, PreviewData, PreviewKind, PreviewNote } from '../previ
 
 /** How long after the last change the pane redraws. */
 const DELAY_MS = 300;
-/** How often, and how many times, to look again for images Sveltia is still fetching. */
-const ASSET_RETRY_MS = 500;
-const ASSET_RETRIES = 20;
+/** How long to wait before each new look for images Sveltia is still fetching: about 16 s in all. */
+const ASSET_RETRY_MS = [50, 100, 200, 400, ...Array<number>(31).fill(500)];
 
 // What Sveltia hands a preview template (Sveltia's CustomPreviewTemplateProps), as far as it's used.
 interface EntryLike {
@@ -49,6 +50,9 @@ function loadData(): Promise<PreviewData> {
     if (!response.ok)
       throw new Error(`/admin/preview/data.json answered ${String(response.status)}`);
     return (await response.json()) as PreviewData;
+  });
+  data.catch(() => {
+    data = undefined; // tried again on the next draw
   });
   return data;
 }
@@ -146,9 +150,31 @@ function startEngine(): Promise<Engine> {
   return engine;
 }
 
+/** The last body drawn, so a look for images doesn't run the Markdown step again. */
+let last: { markdown: string; result: BodyResult } | undefined;
+
 async function renderBody(markdown: string, settings: PreviewData): Promise<BodyResult> {
-  const { math, frameOrigins } = settings;
-  return (await startEngine()).render(markdown, { math, frameOrigins });
+  if (last?.markdown === markdown) return last.result;
+  const { math, frameOrigins, blocks = { enabled: false } } = settings;
+  const result = await (
+    await startEngine()
+  ).render(markdown, {
+    math,
+    frameOrigins,
+    blocks: { ...blocks, timeZone: settings.timezone, language: settings.language },
+  });
+  last = { markdown, result };
+  return result;
+}
+
+/**
+ * Starts the worker and loads its Markdown code while the editor starts, so the first post opened
+ * doesn't wait for five files, one after another. A failure here is met again, and shown, by the draw.
+ */
+function warmUp(): void {
+  loadData()
+    .then((settings) => renderBody('', settings))
+    .catch(() => undefined);
 }
 
 /** Where the Markdown step runs now, for tests/e2e/preview.spec.ts. */
@@ -167,7 +193,13 @@ export async function previewPage(
   if (kind === 'home') {
     const home = renderHomePreview(fields, settings);
     return {
-      output: { article: home.main, page: home.page, hasMath: false, notes: home.notes },
+      output: {
+        article: home.main,
+        page: home.page,
+        hasMath: false,
+        blocks: [],
+        notes: home.notes,
+      },
       settings,
     };
   }
@@ -181,7 +213,33 @@ export async function previewPage(
     preview: settings,
     now: new Date(),
   });
+  for (const src of body.simulations ?? []) {
+    const size = await fileSize(asset(src));
+    if (size > FRAME_WARN_BYTES)
+      output.notes.push({
+        level: 'warning',
+        message: (size > FRAME_MAX_BYTES ? FRAME_MESSAGES.tooBig : FRAME_MESSAGES.big)(src),
+      });
+  }
   return { output, settings };
+}
+
+/** §7.4's limits, as content/frames.ts applies them at build. */
+const FRAME_WARN_BYTES = 5 * 1024 * 1024;
+const FRAME_MAX_BYTES = 10 * 1024 * 1024;
+const sizes = new Map<string, number>();
+/** The size of a file the editor holds, read once; 0 while it isn't there to read. */
+async function fileSize(url: string | undefined): Promise<number> {
+  if (url?.startsWith('blob:') !== true) return 0;
+  const known = sizes.get(url);
+  if (known !== undefined) return known;
+  try {
+    const { size } = await (await fetch(url)).blob();
+    sizes.set(url, size);
+    return size;
+  } catch {
+    return 0;
+  }
 }
 
 const plain = (value: unknown): unknown =>
@@ -190,13 +248,21 @@ const plain = (value: unknown): unknown =>
     : value;
 
 /** The frame's <html> and <body> attributes, the web fonts, and KaTeX's styles when there is math. */
-function dress(doc: Document, settings: PreviewData, hasMath: boolean): void {
+function dress(
+  doc: Document,
+  settings: PreviewData,
+  hasMath: boolean,
+  blocks: readonly string[],
+): void {
   const { frame } = settings;
   for (const [name, value] of Object.entries(frame.htmlAttributes))
     doc.documentElement.setAttribute(name, value);
   for (const [name, value] of Object.entries(frame.bodyAttributes))
     doc.body.setAttribute(name, value);
-  if (frame.headStyles.length > 0 && doc.querySelector('style[data-shell-preview]') === null) {
+  if (
+    frame.headStyles.length > 0 &&
+    doc.querySelector('style[data-shell-preview="fonts"]') === null
+  ) {
     const style = doc.createElement('style');
     style.dataset.shellPreview = 'fonts';
     style.textContent = frame.headStyles.join('\n');
@@ -213,6 +279,18 @@ function dress(doc: Document, settings: PreviewData, hasMath: boolean): void {
     link.dataset.shellPreview = 'katex';
     doc.head.append(link);
   }
+  // The CSS each block's file gives it, already limited to the block (CP-0008).
+  const css = (settings.blocks?.kinds ?? [])
+    .filter((kind) => blocks.includes(kind.name))
+    .map((kind) => kind.css ?? '')
+    .join('\n');
+  let style = doc.querySelector<HTMLStyleElement>('style[data-shell-preview="blocks"]');
+  if (style === null && css !== '') {
+    style = doc.createElement('style');
+    style.dataset.shellPreview = 'blocks';
+    doc.head.append(style);
+  }
+  if (style !== null && style.textContent !== css) style.textContent = css;
 }
 
 /**
@@ -286,10 +364,14 @@ function template(CMS: CmsLike, kind: PreviewKind) {
     const [drawn, setDrawn] = useState<{ page: string; notes: PreviewNote[] } | null>(null);
     const [failure, setFailure] = useState<string | null>(null);
     const [look, setLook] = useState(0);
-    const first = useRef(true);
+    const drawnKey = useRef<string | null>(null);
     const retries = useRef(0);
 
     useEffect(() => guard(props.document), [props.document]);
+    useEffect(() => {
+      props.document.querySelectorAll<HTMLElement>('shell-explorer').forEach(activate);
+      return undefined;
+    }, [props.document, drawn]);
 
     useEffect(() => {
       let cancelled = false;
@@ -304,18 +386,16 @@ function template(CMS: CmsLike, kind: PreviewKind) {
           previewPage(kind, fields, slug, asset).then(
             ({ output, settings }) => {
               if (cancelled) return;
-              dress(props.document, settings, output.hasMath);
+              dress(props.document, settings, output.hasMath, output.blocks);
               setDrawn({ page: output.page, notes: output.notes });
               setFailure(null);
               // Sveltia replaces an image's repository path with its file once fetched; look again.
-              if (
-                urls.some((u) => !/^(blob|data|https?):/.test(u)) &&
-                retries.current < ASSET_RETRIES
-              ) {
+              const wait = ASSET_RETRY_MS[retries.current];
+              if (wait !== undefined && urls.some((u) => !/^(blob|data|https?):/.test(u))) {
                 retries.current += 1;
                 setTimeout(() => {
                   if (!cancelled) setLook((n) => n + 1);
-                }, ASSET_RETRY_MS);
+                }, wait);
               }
             },
             (error: unknown) => {
@@ -323,9 +403,10 @@ function template(CMS: CmsLike, kind: PreviewKind) {
             },
           );
         },
-        first.current ? 0 : DELAY_MS,
+        // Only typing waits: the first draw and a new look for images start at once.
+        drawnKey.current === null || drawnKey.current === key ? 0 : DELAY_MS,
       );
-      first.current = false;
+      drawnKey.current = key;
       return () => {
         cancelled = true;
         clearTimeout(timer);
@@ -360,4 +441,5 @@ export function register(CMS: CmsLike): void {
   }
   // Settings → Layout, by its file's name (CP-0009).
   CMS.registerPreviewTemplate('layout', template(CMS, 'home'));
+  warmUp();
 }

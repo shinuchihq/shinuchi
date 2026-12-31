@@ -160,7 +160,8 @@ export function emailText(tree: Root, options: TextOptions): string {
       case 'thematicBreak':
         return '* * *';
       case 'html':
-        return node.value.replace(/<[^>]*>/g, '').trim();
+        if (node.data?.shellPlain) return blocks(node.data.shellPlain, depth);
+        return node.data?.shellText ?? node.value.replace(/<[^>]*>/g, '').trim();
       case 'footnoteDefinition':
       case 'definition':
       case 'yaml':

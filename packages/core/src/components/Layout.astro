@@ -23,12 +23,15 @@ interface Props {
   bare?: boolean;
   /** KaTeX's CSS loads only on pages whose hasMath is true (Theme and visuals tab). */
   hasMath?: boolean;
+  /** The blocks of the site's files on the page, whose CSS loads only there (CP-0008). */
+  blocks?: readonly string[];
 }
 
-const { head, bare = false, hasMath = false } = Astro.props;
+const { head, bare = false, hasMath = false, blocks = [] } = Astro.props;
 const { tags = [], ...withoutTags } = head;
 const path = Astro.url.pathname;
 const { site, navigation } = settings;
+const blockCss = blocks.flatMap((name) => assets.blockCss[name] ?? []);
 const logo = site.logo === undefined ? undefined : mediaImage(site.logo, site.title);
 ---
 
@@ -40,6 +43,9 @@ const logo = site.logo === undefined ? undefined : mediaImage(site.logo, site.ti
       <meta property="article:tag" content={tag} />
     ))}
     {hasMath && <link rel="stylesheet" href={assets.katexCss} />}
+    {blockCss.map((href) => (
+      <link rel="stylesheet" href={href} />
+    ))}
   </head>
   <body>
     <a class="shell-skip" href="#main">

@@ -1,7 +1,7 @@
 # Trademarks
 
-The code in this repository is licensed under Apache-2.0, which grants no rights to the Shinuchi
-name or logo (Apache License 2.0, section 6). This policy says how you may use them.
+The [licences](LICENSING.md) of Shinuchi's code grant no rights to the Shinuchi name or logo. This
+policy says how you may use them.
 
 ## Uses that need no permission
 

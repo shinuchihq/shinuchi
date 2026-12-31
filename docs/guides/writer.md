@@ -65,6 +65,111 @@ The editor's toolbar covers most of this: rest the pointer on a button to see it
 
 Tables, code blocks and links work as in any Markdown editor. Raw HTML works too, except scripts, which are removed. Frames, such as a map, load only from the addresses you list under **Site settings** → **Features** → **Allowed embeds**; any other becomes a link.
 
+## Charts
+
+Turn on **Post blocks** under **Site settings** → **Features**, save and publish the change. Once the site rebuilds, reload the editor and choose **Insert** → **Chart** in a post or page.
+
+Choose a line, bar, area or scatter chart. Name both axes and paste up to 200 rows from two spreadsheet columns without headings. Put labels in the first column and numbers in the second. A scatter plot needs numbers in both columns. You can also type one pair per line, such as `Mon,2` and `Tue,5`.
+
+Describe the main point of the chart, then check the preview. Readers can open **View data** for the exact values. Email and feed readers get a picture with your description as alternative text. A test email for an unpublished post shows a table so the picture stays private. Turning Post blocks off leaves the description and table in place.
+
+## Explorers
+
+With **Post blocks** on, choose **Insert** → **Explorer**. An explorer lets readers change a number and see what happens. Describe what they can try and what the starting values show.
+
+To try one, choose **values**. Add a slider named `n` and label it **Number**. Set its minimum to 0, maximum to 10, step to 0.5 and starting value to 3. Add a formula labelled **Double** and enter `n * 2`. The preview starts at 6. Press the right arrow once on the slider to see 7.
+
+Choose **plot** to draw a curve such as `sin(n * x)`. Choose **map** to shade an area with a formula such as `n * x + y`. On a map you can add points with names and coordinates. Both axes run from −5 to 5 unless you change the edges.
+
+Use up to eight sliders and four formulas, or one formula for a map. Give each slider a different name starting with a letter. Use letters, digits and underscores. Keep `x`, `y`, `pi`, `e`, `constructor` and `prototype` free. Make sure the starting value falls on a step from the minimum.
+
+Readers can drag a slider or use the arrow keys. Without JavaScript they see the starting state. Email and feed readers get a picture and a link to try it. Turning Post blocks off leaves the settings and formulas in the text.
+
+## Questions and answers, buttons, menus, galleries and steps
+
+With **Post blocks** on, **Insert** has five more blocks. None needs JavaScript, and email and feed readers get everything written out.
+
+- **Details**: titles that readers open to see the text under them, for questions and answers, a spoiler or a proof. The text can use bold, links and lists.
+- **Button**: a label and a link, such as **Book a table** with `/visit/`, a web address, or `mailto:` or `tel:` with an email address or phone number.
+- **Menu**: sections of items, each with a name and, if you like, a description, a price written as you want it shown, and tags such as `vegan`. Readers tick tags to show only the items that have all of them. Use up to 12 different tags in one menu.
+- **Gallery**: images readers swipe through, each with a description for someone who can't see it and, if you like, a caption.
+- **Steps**: images shown one at a time with **Previous** and **Next**, each with a description and a caption saying what happens. A title, such as Folding a crane, names the steps for screen readers.
+
+Turning Post blocks off leaves all of it on the page as plain text, lists and images.
+
+## Contents
+
+With **Post blocks** on, **Insert → Contents** puts a list of the post's headings where you place it, each a link to its section. **Deepest heading level** sets how far it goes: 2 lists only the main sections, 3 (the default) or 4 add the smaller headings inside them. The list follows your headings as you rename or move them. Headings inside a **Details** answer aren't listed. In email and feeds, the links open the post on the web at that section.
+
+## Before and after
+
+With **Post blocks** on, **Insert → Compare** takes two images, each with a description and a short label such as Before or After. Readers move a divider across them, with a slider, a finger or the arrow keys. Use two photos of the same shape: the second is cropped to the first one's shape. Without JavaScript, on paper, in email and in feeds, readers see the two images one after the other, labelled, and email and feeds link to the post to use the divider.
+
+## Recipes
+
+With **Post blocks** on, **Insert → Recipe** asks for a name, how many it serves, the ingredients, the method and, if you like, a photo, the preparation and cooking times in minutes, and notes. Give each ingredient its quantity and unit separately, such as 250 and g, or 1/2 with no unit, so readers can scale it. Leave the quantity empty for things like salt to taste; they stay as written.
+
+Readers get the recipe as a card, with **Jump to recipe** at the top of the post. They can change how many it serves, and the quantities follow from the ones you wrote. **Print the recipe** opens it on a page of its own, ready to print. Email and feed readers get the whole recipe, with a link to print or scale it on the web.
+
+**Short name** names the print page, such as `lemon-cake`. Leave it empty and it's made from the name when you save; after that it stays the same even if you rename the recipe. Two recipes on your site can't share one: if you copy a post with a recipe, give the copy's recipe a new short name.
+
+## Places and events
+
+Save your shop, venue or office once under **Site settings** → **Features** → **Post blocks** → **Places**: its name, address, phone, email and opening hours for each day, in 24-hour time. Hours that run past midnight, such as 18:00 to 01:00, belong to the day they start. Under **Changes to these hours**, add holidays and other days with different hours; leave a day's hours empty to say it's closed. Give each place a **Short name**, such as `hall`.
+
+With **Post blocks** on, **Insert → Place** shows a saved place in a post or page: its address, a phone number readers can tap to call, directions in OpenStreetMap, Apple Maps or Google Maps, the week's hours and coming changes. Every post shows the place as it's saved now, so change the hours once and every old post follows. Your home page also tells search engines about each saved place.
+
+**Insert → Event** asks for a title, when it starts and ends, and if you like, a place (a saved place's short name, or an address), a price, a tickets link and a description. Times are in the place's time zone, or the site's. Readers get the event with **Add to calendar**, **Google Calendar** and **Tickets**. Once the event ends, the site rebuilds by itself within a few minutes, and the card says **This event has passed**, without those links. Each event costs one rebuild, about 2 minutes of your build time. **Calendar id** is made for you: keep it, so calendars that added the event update; if you copy a post with an event, clear the copy's id.
+
+## Simulations
+
+With **Post blocks** on, **Insert → Simulation** puts a small interactive page of your own in a post: a model, a game, a drawing that moves. It asks for:
+
+- **HTML file**: one web page with its code, pictures and data all inside it, up to 10 MB. It can't load anything from the internet, so copy in any library it needs.
+- **Picture**: what readers see until they start it, and what email and feed readers get. A screenshot works well.
+- **Description**: what the picture shows and what readers can try, for someone who can't see it.
+- **Height**: how tall it is, in pixels.
+
+Readers press **Start the simulation**, and nothing from the file loads before that. It runs sealed off from your site: it can't read or change the page, your readers' cookies or their other tabs. In some browsers it could still send out a reader's IP address and anything they type into the simulation, so only add files you wrote or trust. The editor's preview shows only the picture; publish, or build the site on your computer, to try it. If you publish the post, anyone can open and copy the file.
+
+## Blocks other people made
+
+With **Post blocks** on, the **Blocks** page in the editor's menu adds new kinds of block to your **Insert** menu. A block is one text file whose name ends in `.block.html`: a list of tour dates, a quiz, a timetable. Anyone can make one, and so can an AI assistant.
+
+1. Open **Blocks**. Under **Add a block**, choose the file, or paste its text.
+2. Look at what it shows you: who made it, its licence, what you'll fill in, an example in your site's own style, and any parts your site leaves out because they aren't allowed.
+3. Press **Add this block**, then **Publish Changes**.
+4. After about 2 minutes, reload the editor. The block is in the **Insert** menu.
+
+Most blocks have no code of their own. They can only arrange your words and pictures inside their own box, and they can't load anything from other sites or change the rest of your page.
+
+**Some blocks run code**, such as a calculator or a game. The page says so and asks whether you trust whoever made it, because the code is theirs. It starts only when a reader presses **Start**, in a frame sealed off from your site: it can't read or change your page, your readers' cookies or their other tabs. In some browsers it could still send out a reader's IP address and anything they type into the block. It can also keep their device busy while it runs. Your privacy page tells readers about it. These blocks also ask you for a **Picture** and a **Description**, which readers see until they press Start, and which email and feed readers get. Publish one in an unlisted post to try it.
+
+**To update a block**, add the newer file the same way. If one of your posts wouldn't fit the new version, the page names it and saves nothing. Change those posts first, or keep the version you have. Blocks never update by themselves.
+
+**To remove a block**, press **Remove** on its card. You see every post and page that uses it. Their words stay, and show as a plain list until you edit them. Add the block again to bring it back.
+
+If something goes wrong:
+
+- **"This block can't be added"** lists the mistakes and their lines. Send them to whoever made the block.
+- **"Something else was saved to your site just now"** means nothing was changed. Look again, then press the button again.
+- **"GitHub didn't answer"** means it wasn't saved. Try again in a minute.
+- **"Sign in to the editor"** means your sign-in ended. Sign in, then open the page again.
+
+Some cards say **From a module your site's developer added**. Use those blocks like any other. Only your developer can change or remove them.
+
+To make a block of your own, see [Making a block](blocks.md).
+
+## Code: file names, marked lines and tabs
+
+With **Post blocks** on, a code block can show more. Switch the body to Markdown mode and write these after the code block's language:
+
+- `title="app.js"` shows a file name above the code.
+- `{2,4-6}` marks lines 2 and 4 to 6. `ins={3}` and `del={5}` show line 3 as added and line 5 as removed, with a + and a −.
+- `tab="npm"` on code blocks that follow one another turns them into tabs, up to eight. Readers pick a tab to see its code.
+
+Readers also get a **Copy** button above each code block. If the build can't read what you wrote, it says so, and the code shows without these extras.
+
 ## Images
 
 - Drag an image into the post, or use the image button. Images are resized and saved as WebP when you upload them, and each one is 10 MB at most.
@@ -93,7 +198,7 @@ Each author has a page at `/authors/` and their name, with their **Photo**, a **
 | Section | What it holds |
 | --- | --- |
 | **Site** | Name, address, language, time zone, main author, logo, social links, footer note, postal address and contact email |
-| **Design** | Colours for light and dark mode, fonts, text size, line length, the home page's layout, post width and corner rounding |
+| **Design** | The theme, when your site has more than one, and colours for light and dark mode, fonts, text size, line length, the home page's layout, post width and corner rounding |
 | **Navigation** | The links in the header and footer |
 | **Newsletter** | The email provider and its details, the sender, the test address, the **Subscribe box** heading and text, the welcome email and the consent notice readers see |
 | **Features** | Math, the signals for search engines and AI crawlers, and the addresses frames may come from |
@@ -102,6 +207,8 @@ Each author has a page at `/authors/` and their name, with their **Photo**, a **
 | **Custom CSS** | Your own CSS, for changes **Design** doesn't cover |
 
 The **Subscribe box** heading is the first thing readers see in the box at the end of every post and on your subscribe page, so say why someone would subscribe, such as "Letters from the harbour, every Friday". The text under it can say what they get and how often. Left empty, the heading reads "Subscribe to" and your site's name.
+
+If your site has more than one theme, **Design** starts with **Theme**. Choose one, save and publish, and the whole site takes its look. The colours, fonts and sizes you changed yourself stay; everything else follows the theme. **Default** brings Shinuchi's own look back, and no post changes either way. Reload the editor after the site has rebuilt, and **Design** shows the new theme's values.
 
 A change under **Design** restyles every page once you publish it. Colours you choose are checked for contrast, and a pair that's hard to read is reported, never blocked.
 

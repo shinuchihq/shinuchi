@@ -4,6 +4,7 @@
 // - virtual:shell/media        the size and hash of every image under public/media/
 // - virtual:shell/tokens.css   the design tokens, written to Astro's codegen folder
 // - virtual:shell/styles.css   theme styles, then src/styles/custom.css, after core's CSS
+// - virtual:shell/module-blocks  the components that draw the blocks of the site's modules (CP-0008)
 // - virtual:shell/components/<Name>  an override beats a theme's component, which beats core's
 import { existsSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
@@ -39,6 +40,9 @@ export interface VirtualState {
 const SETTINGS = 'virtual:shell/settings';
 const POST_IMAGES = 'virtual:shell/post-images';
 const MEDIA = 'virtual:shell/media';
+const MODULE_BLOCKS = 'virtual:shell/module-blocks';
+/** One component of a module's block: `<component or email>/<module name>/<kind>`. */
+const MODULE_BLOCK_PREFIX = `${MODULE_BLOCKS}/`;
 const COMPONENT_PREFIX = 'virtual:shell/components/';
 
 export function virtualModules(state: VirtualState): VitePluginLike {
@@ -46,7 +50,20 @@ export function virtualModules(state: VirtualState): VitePluginLike {
     name: '@shinuchi/core:virtual-modules',
     enforce: 'pre',
     async resolveId(id, importer) {
-      if (id === SETTINGS || id === POST_IMAGES || id === MEDIA) return `\0${id}`;
+      if ([SETTINGS, POST_IMAGES, MEDIA, MODULE_BLOCKS].includes(id)) return `\0${id}`;
+      if (id.startsWith(MODULE_BLOCK_PREFIX)) {
+        const { root, moduleBlocks } = state.plan;
+        const [part, ...name] = id.slice(MODULE_BLOCK_PREFIX.length).split('/');
+        const path = moduleBlocks[part === 'email' ? 'emails' : 'components'][name.join('/')];
+        if (path === undefined) return null;
+        if (isAbsolute(path)) return path;
+        const resolved = await this.resolve(path, join(root, 'astro.config.mjs'));
+        if (resolved === null)
+          throw new Error(
+            `The block ${name.join('/')}: its ${part ?? ''}, ${path}, can't be found from the site. Check the module's package is installed and exports that file`,
+          );
+        return resolved.id;
+      }
       if (id === 'virtual:shell/tokens.css') return state.tokensFile;
       if (id === 'virtual:shell/styles.css') return state.stylesFile;
       if (id.startsWith(COMPONENT_PREFIX)) {
@@ -68,6 +85,7 @@ export function virtualModules(state: VirtualState): VitePluginLike {
     },
     async load(id) {
       if (id === `\0${SETTINGS}`) return settingsModule(state.plan, state.generator);
+      if (id === `\0${MODULE_BLOCKS}`) return moduleBlocksModule(state.plan);
       if (id === `\0${MEDIA}`)
         return `export const media = ${JSON.stringify(await state.media.index())};\n`;
       if (id === `\0${POST_IMAGES}`) {
@@ -83,6 +101,28 @@ export function virtualModules(state: VirtualState): VitePluginLike {
 export const IMAGE_GLOB = `{${IMAGE_EXTENSIONS.map((ext) =>
   ext.slice(1).replace(/[a-z]/g, (c) => `[${c}${c.toUpperCase()}]`),
 ).join(',')}}`;
+
+/** virtual:shell/module-blocks: only what the site's modules declared, never a word from a post. */
+export function moduleBlocksModule({ moduleBlocks }: Pick<SitePlan, 'moduleBlocks'>): string {
+  const imports: string[] = [];
+  const map = (part: 'component' | 'email', paths: Record<string, string>): string =>
+    Object.keys(paths)
+      .map((name) => {
+        const local = `C${String(imports.length)}`;
+        imports.push(
+          `import ${local} from ${JSON.stringify(`${MODULE_BLOCK_PREFIX}${part}/${name}`)};`,
+        );
+        return `${JSON.stringify(name)}: ${local}`;
+      })
+      .join(', ');
+  const components = map('component', moduleBlocks.components);
+  const emails = map('email', moduleBlocks.emails);
+  return [
+    ...imports,
+    `export const components = { ${components} };`,
+    `export const emails = { ${emails} };`,
+  ].join('\n');
+}
 
 /** virtual:shell/settings, as VIRTUAL_TYPES declares it. */
 export function settingsModule(plan: SitePlan, generator: string): string {
@@ -100,7 +140,11 @@ export function settingsModule(plan: SitePlan, generator: string): string {
     moduleOrigins: Object.fromEntries(
       modulesOn.map((m) => [m.name, [...new Set(Object.values(m.origins ?? {}).flat())]]),
     ),
-    assets: { katexCss: plan.katex.css },
+    assets: {
+      katexCss: plan.katex.css,
+      blockCss: Object.fromEntries(plan.blockFiles.styles.map((s) => [s.name, s.href])),
+      blockScripts: Object.fromEntries(plan.moduleBlocks.scripts.map((s) => [s.name, s.src])),
+    },
     cacheDir: plan.cacheDir,
     tagsDir: join(plan.root, 'src/content/tags'),
     pagesDir: join(plan.root, 'src/content/pages'),
@@ -118,7 +162,11 @@ export const VIRTUAL_TYPES = `declare module 'virtual:shell/settings' {
   export const modulesOn: string[];
   /** Each module that is on, with the outside origins it declares (for /privacy/). */
   export const moduleOrigins: Record<string, string[]>;
-  export const assets: { katexCss: string };
+  export const assets: {
+    katexCss: string;
+    blockCss: Record<string, string>;
+    blockScripts: Record<string, string>;
+  };
   /** The build cache: shinuchi/ inside Astro's cacheDir. */
   export const cacheDir: string;
   /** src/content/tags/ under the site's root (CP-0009). */
@@ -131,6 +179,11 @@ declare module 'virtual:shell/post-images' {
 }
 declare module 'virtual:shell/media' {
   export const media: Record<string, { hash: string; width: number; height: number; raster: boolean }>;
+}
+declare module 'virtual:shell/module-blocks' {
+  type Component = (props: Record<string, unknown>) => unknown;
+  export const components: Record<string, Component | undefined>;
+  export const emails: Record<string, Component | undefined>;
 }
 declare module 'virtual:shell/tokens.css' {}
 declare module 'virtual:shell/styles.css' {}

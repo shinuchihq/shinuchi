@@ -20,9 +20,13 @@ test-results/
 # Local machine files
 .DS_Store
 .claude/settings.local.json
+.claude/worktrees/
 
 # Astro's generated types and codegen, per site
 .astro/
 
 # The extra posts scripts/check-layouts.mjs writes into the example, and removes afterwards
 examples/kitchen-sink/src/content/posts/layout-check-*/
+
+# The copies of the example scripts/check-themes.mjs builds, and removes afterwards
+examples/.themes/

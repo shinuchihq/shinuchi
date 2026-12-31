@@ -74,6 +74,7 @@ describe('the build handoff', () => {
       'feed',
       'check',
       'preview',
+      'blocks',
     ]);
   });
 });

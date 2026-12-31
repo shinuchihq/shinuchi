@@ -57,7 +57,8 @@ describe('the Markdown renderer stays pure, so cached renders stay true', () => 
   });
 
   it('never fetches, reads the environment, the clock or chance', () => {
-    const impure = /\bfetch\(|\bprocess\.|\bDate\.now\(|\bnew Date\(|\bMath\.random\(|\bimport\(/;
+    // new Date(x) only converts a value it is given; new Date() reads the clock.
+    const impure = /\bfetch\(|\bprocess\.|\bDate\.now\(|\bnew Date\(\)|\bMath\.random\(|\bimport\(/;
     const problems = [...modules].flatMap(([file, source]) =>
       source
         .split('\n')

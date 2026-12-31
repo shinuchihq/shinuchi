@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "name": "sealed/counter",
+      "title": "Counter",
+      "description": "Counts how many times a reader presses a button.",
+      "license": "MIT-0",
+      "tier": "sealed",
+      "reviewed": true,
+      "category": "Science and teaching",
+      "file": "sealed/counter/v1.block.html",
+      "sha256": "ee1422ed60256d01a522e08cc8fb389bf34a87719bb121a408b8461a1350d67d",
+      "updated": "2027-01-20",
+      "maintainers": [
+        "sealed"
+      ],
+      "formerly": []
+    },
+    {
+      "name": "rosehip/in-season",
+      "title": "In season this week",
+      "description": "The flowers we have this week, with a photo, a price and a note.",
+      "license": "CC0-1.0",
+      "tier": "template",
+      "category": "Shops",
+      "file": "rosehip/in-season/v2-compatible.block.html",
+      "sha256": "e64b2fca66e28a2ffb10c1c6f407f71ff98cdd70c320fcc559fa7f1879d1c484",
+      "updated": "2027-02-01",
+      "maintainers": [
+        "rosehip"
+      ],
+      "formerly": []
+    }
+  ]
+}

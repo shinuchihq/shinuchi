@@ -1,0 +1,11 @@
+/* The glass seal above the site's name on the home page. It is decorative: the name follows it. */
+.shell-home-title:not(.sr-only)::before {
+  content: '';
+  display: block;
+  width: 240px;
+  max-width: 60vw;
+  aspect-ratio: 1;
+  margin-bottom: var(--shell-space-6);
+  border-radius: 15%;
+  background: #000 url('/media/shinuchi-seal.webp') center / cover;
+}

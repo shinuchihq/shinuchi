@@ -154,6 +154,11 @@ video {
   width: auto;
 }
 
+/* An image's baseline is its bottom edge, which would lift a logo above the links; centre it instead. */
+.shell-site-title:has(img) {
+  align-self: center;
+}
+
 .shell-nav {
   display: flex;
   flex-wrap: wrap;

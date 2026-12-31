@@ -145,15 +145,16 @@ export function unseenNotice(
 }
 
 /**
- * The scheduled post: its time and zone, or once that has passed, that it goes live within minutes,
- * since the site checks for a due post every minute and then rebuilds (CP-0018 A2, A9).
+ * The next scheduled update, a post going live or an event ending (CP-0007): its time and zone, or
+ * once that has passed, that the site rebuilds within minutes, since it checks every minute
+ * (CP-0018 A2, A9).
  */
 function scheduledText(state: State): string {
   const next = state.nextScheduled;
   if (next === null || next === undefined) return '';
   if (state.now < next.at)
-    return ` Next scheduled post: ${scheduleTime(new Date(next.at).toISOString(), next.timeZone)} ${zoneName(next.at, next.timeZone)}.`;
-  return ' A scheduled post is due. The site rebuilds to put it live within a few minutes.';
+    return ` Next scheduled update: ${scheduleTime(new Date(next.at).toISOString(), next.timeZone)} ${zoneName(next.at, next.timeZone)}.`;
+  return ' A scheduled update is due, such as a post going live or an event ending. The site rebuilds within a few minutes.';
 }
 
 /** UTC, or GMT+5:30: the zone's short name at that moment. */
@@ -695,6 +696,15 @@ export function start(
   setTimeout(() => void loadAdmin(), 3_000);
 }
 
+/** The Blocks page saves by itself, in its frame, and says so (CP-0008). */
+export function hearSaves(win: Pick<Window, 'addEventListener' | 'location'> = window): void {
+  win.addEventListener('message', (event) => {
+    if (event.origin !== win.location.origin || event.data !== 'shell-saved') return;
+    commitWaited = null; // it wasn't Sveltia's commit
+    markSaved();
+  });
+}
+
 /**
  * Get started, in its frame, says when Check publishing has seen the site rebuilt (CP-0020). The line
  * then looks at once, and not up to a minute later.
@@ -941,6 +951,53 @@ export function applyLayoutPreset(presets: Record<string, unknown[]>) {
     return (sections === undefined ? data : data.set('home', sections)).delete('preset');
   };
 }
+
+/** The parts of a theme's look that Design can change (types.ts, ThemeDefaults). */
+interface ThemeLook {
+  colors: { light: object; dark: object };
+  fonts: object;
+  scale: string;
+  measure: number;
+  radius: number;
+}
+
+/**
+ * Settings → Design on a site with themes (CP-0001). Sveltia fills every field's default into the
+ * file, which would hold the look of the theme in use through every later choice of theme. So a value
+ * equal to that theme's own is left out of the file, and an empty font too: both follow the theme.
+ */
+export function followTheme(look: ThemeLook | undefined) {
+  const differing = (at: ImmutableMap, own: object): ImmutableMap =>
+    Object.entries(own).reduce<ImmutableMap>((map, [key, value]) => {
+      if (!map.has(key)) return map;
+      const held = map.get(key);
+      if (isMap(held)) {
+        // A font the writer chose is one choice; colours are compared one by one.
+        const isGroup = value !== null && !('family' in (value as object));
+        return isGroup ? map.set(key, differing(held, value as object)) : map;
+      }
+      const same =
+        held === null ||
+        held === undefined ||
+        held === '' ||
+        held === value ||
+        // #7A1F5C and #7a1f5c are one colour.
+        (typeof held === 'string' &&
+          typeof value === 'string' &&
+          held.toLowerCase() === value.toLowerCase());
+      return same ? map.delete(key) : map;
+    }, at);
+  return ({ entry }: { entry: ImmutableLike }): ImmutableMap | undefined => {
+    const path = entry.get('path');
+    const data = entry.get('data');
+    if (look === undefined || typeof path !== 'string' || !isMap(data)) return;
+    if (!path.endsWith('src/settings/design.json')) return;
+    return differing(data, look);
+  };
+}
+
+const isMap = (value: unknown): value is ImmutableMap =>
+  typeof value === 'object' && value !== null && 'has' in value && 'delete' in value;
 
 /** The starter site's address, until the writer gives the site its own (template/src/settings/site.json). */
 const PLACEHOLDER = 'https://example.com';

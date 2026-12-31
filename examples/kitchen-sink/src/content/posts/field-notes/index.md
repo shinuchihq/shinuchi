@@ -40,3 +40,112 @@ https://www.youtube.com/watch?v=aqz-KE-bpKQ
 </details>
 
 > A plain quote, which stays a quote.
+
+```block chart
+type: bar
+x: Day
+y: Visitors
+description: Visits rose.
+data: |-
+  Mon,2
+  Tue,5
+```
+
+## Visiting
+
+Post blocks that need no script: questions readers open, a button, a menu they can filter, photos to swipe through and steps to follow.
+
+```block details
+items:
+  - title: Can I bring a friend?
+    body: Yes, **one** friend. [Directions](/about/)
+  - title: Is it free?
+    body: Yes.
+```
+
+```block button
+label: Book a table
+href: /about/
+```
+
+```block menu
+sections:
+  - title: Lunch
+    items:
+      - name: Soup
+        description: Lentil
+        price: £4
+        tags:
+          - vegan
+          - seasonal
+      - name: Toast
+        description: Rye
+        price: £3
+        tags:
+          - vegan
+      - name: Pie
+        description: Apple
+        price: £5
+```
+
+```block gallery
+images:
+  - image: ./lake.webp
+    alt: A lake at dawn
+    caption: Day one
+  - image: ./hill.webp
+    alt: A green hill under a pale sky
+    caption: Day two
+```
+
+```block stepper
+title: Finding the lake
+steps:
+  - image: ./hill.webp
+    alt: A green hill under a pale sky
+    caption: Climb the hill
+  - image: ./lake.webp
+    alt: A lake at dawn
+    caption: Walk down to the water
+  - image: ./hill.webp
+    alt: The same hill, seen from the water
+    caption: Look back at the hill
+```
+
+The hall's open day is still to come; the autumn fair has passed, so its card says so.
+
+```block event
+id: open2030
+title: Open day
+start: 2030-06-01T10:00
+end: 2030-06-01T16:00
+place: hall
+price: Free
+tickets: https://tickets.example.com/open-day
+description: Tours of the hall, every hour on the hour.
+```
+
+```block event
+id: fair2026
+title: Autumn fair
+start: 2026-10-03T10:00
+end: 2026-10-03T17:00
+place: The Barn, Hill Road
+price: £5
+tickets: https://tickets.example.com/autumn-fair
+```
+
+```block place
+```
+
+## From a module
+
+A module of the site can add blocks too:
+
+```block almanac/references
+sources:
+  - title: The planting year
+    by: A. Gardener
+    url: https://example.com/planting-year
+  - title: A field guide to hedges
+```

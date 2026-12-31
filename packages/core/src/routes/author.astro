@@ -2,59 +2,85 @@
 // /authors/<key>/ (Build tab, Pages): AuthorCard, with the author's banner and photo when they have
 // them (CP-0011), then that author's live public posts under a Posts heading, in the same form as a
 // tag page, or No posts yet. Every author file gets a page, and its own card for shared links at
-// /og/authors/<key>.png. The pictures' alt text is empty, since the name follows them.
+// /og/authors/<key>.png. The pictures' alt text is empty, since the name follows them. Past 300
+// posts the list runs on at /authors/<key>/2/ and so on (CP-0025), headed Posts by and the name.
 import Layout from '../components/Layout.astro';
 import AuthorCard from 'virtual:shell/components/AuthorCard';
+import ListPages from './ListPages.astro';
 import PostList from './PostList.astro';
 import {
   authorImage,
   authorRef,
   getAuthors,
+  listPages,
+  listPageTitle,
   mediaImage,
+  onListPage,
   publicPostIndex,
   simpleHead,
   toSummary,
   type AuthorView,
+  type ListPage,
 } from '@shinuchi/core/internal';
 
 export async function getStaticPaths() {
   const authors = await getAuthors();
-  return [...authors.values()].map((author) => ({
-    params: { key: author.key },
-    props: { author },
-  }));
+  const index = await publicPostIndex();
+  return [...authors.values()].flatMap((author) =>
+    listPages(author.path, index.authorPosts(author.key).length).map((page) => ({
+      params: { key: author.key, page: page.number === 1 ? undefined : String(page.number) },
+      props: { author, page },
+    })),
+  );
 }
 
 interface Props {
   author: AuthorView;
+  page: ListPage;
 }
 
-const { author } = Astro.props;
+const { author, page } = Astro.props;
 const authors = await getAuthors();
 const ref = authorRef(authors, author.key);
 const avatar = author.data.avatar === undefined ? undefined : mediaImage(author.data.avatar, '');
 const banner = author.data.banner === undefined ? undefined : mediaImage(author.data.banner, '');
 const posts = (await publicPostIndex()).authorPosts(author.key);
-const summaries = await Promise.all(posts.map((p) => toSummary(p, authors)));
+const summaries = await Promise.all(onListPage(posts, page).map((p) => toSummary(p, authors)));
+const heading = `Posts by ${author.data.name}`;
 const head = {
-  ...simpleHead(author.data.name, author.path),
+  ...simpleHead(page.number === 1 ? author.data.name : listPageTitle(heading, page), page.path),
   image: authorImage(author.key, author.data.name),
-  ...(author.data.bio ? { description: author.data.bio } : {}),
+  ...(author.data.bio && page.number === 1 ? { description: author.data.bio } : {}),
 };
 ---
 
 <Layout head={head}>
   <div class="shell-column">
-    <AuthorCard author={{ ...ref, ...(avatar ? { avatar } : {}), ...(banner ? { banner } : {}) }} />
-    {summaries.length > 0 ? (
-      <section aria-labelledby="shell-author-posts">
-        <h2 class="shell-section-heading" id="shell-author-posts">
-          Posts
-        </h2>
-        <PostList posts={summaries} headingLevel={3} />
-      </section>
+    {page.number === 1 ? (
+      <>
+        <AuthorCard
+          author={{ ...ref, ...(avatar ? { avatar } : {}), ...(banner ? { banner } : {}) }}
+        />
+        {summaries.length > 0 ? (
+          <section aria-labelledby="shell-author-posts">
+            <h2 class="shell-section-heading" id="shell-author-posts">
+              Posts
+            </h2>
+            <PostList posts={summaries} headingLevel={3} />
+          </section>
+        ) : (
+          <p>No posts yet.</p>
+        )}
+      </>
     ) : (
-      <p>No posts yet.</p>
+      <>
+        <h1 class="shell-page-title">{heading}</h1>
+        <p class="shell-tag-meta">
+          {posts.length} posts, page {page.number} of {page.count}
+        </p>
+        <PostList posts={summaries} compact />
+      </>
     )}
+    <ListPages path={author.path} posts={posts.length} page={page} />
   </div>
 </Layout>

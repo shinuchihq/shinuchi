@@ -52,6 +52,12 @@ export async function writeEmails(options: {
   cacheDir: string;
   builtAt: string;
   email: PrivateEmail;
+  charts?: ReadonlyMap<string, string>;
+  /** The blocks the site's files add (CP-0008). */
+  kinds?: readonly import('../markdown/block-file.js').BlockInfo[];
+  /** The email versions modules' components drew, by blockKey. */
+  drawn?: ReadonlyMap<string, string>;
+  drawKinds?: boolean;
   problems: Problems;
   fetch?: typeof fetch;
 }): Promise<{ publicItems: RenderedEmail[]; privateItems: PrivateItem[] }> {
@@ -92,7 +98,16 @@ export async function writeEmails(options: {
       item.cover === null ? null : asEmailImage(await images.fromFile(item.cover.source));
     const body = await emailBody(item.markdown, {
       postUrl: item.url,
+      live: item.live,
+      recipes: item.recipes,
+      events: item.events ?? [],
+      ...(context.site ? { site: context.site } : {}),
+      ...(options.kinds ? { kinds: options.kinds } : {}),
+      ...(options.drawn ? { drawn: options.drawn } : {}),
+      ...(options.drawKinds === true ? { drawKinds: true } : {}),
+      now: options.builtAt,
       math: context.math,
+      ...(options.charts ? { charts: options.charts } : {}),
       colors: context.colors,
       images: bodyImages,
       embeds,

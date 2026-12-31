@@ -5,12 +5,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DIALECT_POST } from '../fixtures/dialect.js';
 import {
-  bodyRich,
   hasGitHubTest,
   readGitHub,
   readOpfs,
   scrollTo,
   signInToGitHubTest,
+  typeAtEnd,
   useTestRepo,
   writeGitHub,
   writeOpfs,
@@ -55,9 +55,7 @@ async function editAndSave(page: Page): Promise<void> {
   await scrollTo(page, 'body');
   const preview = page.locator('iframe').first().contentFrame().locator('.shell-prose');
   await expect(preview.getByText(SENTINEL, { exact: true })).toBeVisible({ timeout: 15_000 });
-  await bodyRich(page).locator(':scope > :last-child').click();
-  await page.keyboard.press('End');
-  await page.keyboard.type('x');
+  await typeAtEnd(page, SENTINEL, 'x');
   await expect(preview.getByText(`${SENTINEL}x`, { exact: true })).toBeVisible({
     timeout: 15_000,
   });

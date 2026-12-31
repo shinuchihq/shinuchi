@@ -1,5 +1,8 @@
 // The static checks of shinuchi check (Tooling and release tab, Tests): links, feed, headers and CSP,
 // platform limits, draft privacy and contrast. Each returns its problems; none means it passes.
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { decodeEntities, htmlPages, isDynamic, pageUrl, type Build } from './files.js';
 import { xmlProblems } from './xml.js';
 
@@ -149,6 +152,7 @@ export function checkHeaders(build: Build): string[] {
   else if (build.read('/_headers') !== build.facts.headers)
     problems.push("dist/_headers differs from the Build tab's text");
   const allowed = new Set(build.facts.origins);
+  problems.push(...checkFrames(build));
   for (const file of htmlPages(build)) {
     if (file.startsWith('/admin/')) continue;
     const meta = /<meta http-equiv="content-security-policy" content="([^"]*)"/i.exec(
@@ -167,6 +171,44 @@ export function checkHeaders(build: Build): string[] {
   }
   return problems;
 }
+
+const FRAMES = '/_shell/frames/';
+
+/**
+ * Sealed frames (CP-0007, §15.1): dist/ holds exactly the frames of live posts, each under the hash
+ * of its bytes, and only the pages that open one may frame the site itself.
+ */
+function checkFrames(build: Build): string[] {
+  const problems: string[] = [];
+  const { files, pages } = build.facts.frames ?? { files: [], pages: [] };
+  for (const file of build.files) {
+    if (!file.startsWith(FRAMES)) continue;
+    if (!files.includes(file)) problems.push(`${file} is a frame that no live post uses`);
+    else if (file !== `${FRAMES}${hashOf(join(build.dist, file))}.html`)
+      problems.push(`${file} isn't named by the hash of its contents`);
+  }
+  for (const file of files)
+    if (!build.files.has(file)) problems.push(`${file} is missing from the build`);
+  if (files.length > 0 && !build.facts.headers.includes(`\n${FRAMES}*\n`))
+    problems.push('dist/_headers has no rule that seals the frames');
+  for (const file of htmlPages(build)) {
+    if (file.startsWith('/admin/')) continue;
+    const policy = /<meta http-equiv="content-security-policy" content="([^"]*)"/i.exec(
+      build.read(file),
+    )?.[1];
+    const own = /(?:^|;)\s*frame-src [^;]*'self'/.test(decodeEntities(policy ?? ''));
+    if (own !== pages.includes(pageUrl(file)))
+      problems.push(
+        own
+          ? `${pageUrl(file)}'s policy allows frames from the site, but it holds no simulation`
+          : `${pageUrl(file)} holds a simulation, but its policy blocks the frame`,
+      );
+  }
+  return problems;
+}
+
+const hashOf = (file: string): string =>
+  createHash('sha256').update(readFileSync(file)).digest('hex');
 
 const MAX_FILES = 18_000;
 const MAX_BYTES = 25 * 1024 * 1024;

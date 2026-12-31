@@ -1,8 +1,8 @@
 {
   "name": "@shinuchi/worker",
-  "version": "1.0.0",
+  "version": "1.1.0-rc.1",
   "description": "The Shinuchi Cloudflare Worker: subscriptions, CMS sign-in, webhooks, admin endpoints, the dispatcher and the D1 migrations.",
-  "license": "Apache-2.0",
+  "license": "FSL-1.1-ALv2",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/shinuchihq/shinuchi.git",

@@ -1,0 +1,7 @@
+/* The ink theme: a heavy line above the footer and beside each callout. */
+.ink-footer {
+  border-top: 2px solid var(--shell-color-text);
+}
+.ink-callout {
+  border-inline-start-width: 6px;
+}

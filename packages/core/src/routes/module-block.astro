@@ -1,0 +1,31 @@
+---
+// /_shell/_private/blocks/<n>/ (CP-0008, tier 3; D21): the email and feed version of a module's
+// block, drawn once for each set of values. astro:build:done reads it and deletes the folder before
+// anything can upload it. An empty file means the component failed, and the plain list travels.
+import { moduleBlockPages, type ModuleUse } from '@shinuchi/core/internal';
+import { emails } from 'virtual:shell/module-blocks';
+import BlockGuard from '../components/BlockGuard.astro';
+
+export const partial = true;
+
+export async function getStaticPaths() {
+  return (await moduleBlockPages()).map((page, n) => ({
+    params: { n: String(n) },
+    props: page,
+  }));
+}
+
+interface Props {
+  use: ModuleUse;
+  where: string;
+}
+
+const { use, where } = Astro.props;
+const Block = emails[use.name];
+---
+
+{Block && (
+  <BlockGuard name={use.name} where={where} fallback="" email={true}>
+    <Block {...use.values} />
+  </BlockGuard>
+)}

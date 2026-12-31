@@ -1,0 +1,42 @@
+---
+format: shell-block
+version: 1
+name: sealed/counter
+title: Counter
+description: Counts how many times a reader presses a button.
+author: Sealed Studio
+license: MIT-0
+tier: sealed
+fields:
+  - { name: label, label: Button text, widget: string }
+example:
+  label: Count me
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Counter</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; padding: 1rem; font: 1rem/1.5 system-ui, sans-serif; }
+  button { min-height: 44px; font: inherit; }
+</style>
+</head>
+<body>
+<button id="count" type="button"></button>
+<output id="total">0</output>
+<script type="application/json" id="shell-settings"></script>
+<script>
+  const settings = JSON.parse(document.getElementById('shell-settings').textContent);
+  const button = document.getElementById('count');
+  let total = 0;
+  button.textContent = settings.label;
+  button.addEventListener('click', () => {
+    total += 1;
+    document.getElementById('total').textContent = String(total);
+  });
+</script>
+</body>
+</html>

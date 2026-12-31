@@ -1,6 +1,7 @@
 // Helpers for core's own .astro files (Build tab, Package layout). Not a public interface: it may
 // change in any release, and ESLint bans importing it outside core.
 import { isoSeconds, resolveDateTime } from './content/dates.js';
+import { listPages } from './content/paging.js';
 import { tagName } from './content/slugs.js';
 import {
   getAuthors,
@@ -12,7 +13,9 @@ import {
   build,
   type AuthorView,
   type PostView,
+  type PageView,
   type TagView,
+  publicPostIndex,
 } from './content/query.js';
 import { buildManifest, type BuildJson, type PrivateOutbox } from './machine/files.js';
 import { computeRedirects, type RedirectRule } from './machine/redirects.js';
@@ -25,13 +28,15 @@ import {
   frequencyLine as frequencyLineAt,
   initialsOf,
   inlineMarkdown,
+  readingNotes,
   subscribeWordsFrom,
   tagCounts,
   yearIn,
 } from './content/reader.js';
 
 export { initialsOf, inlineMarkdown, tagCounts, tagName };
-export { publicPostIndex } from './content/query.js';
+export { publicPostIndex };
+export { listPages, listPageTitle, onListPage, type ListPage } from './content/paging.js';
 export { homeSections } from './layout/presets.js';
 export { homeShape, noteHtml } from './layout/home.js';
 export { mainSubset } from './theme/fonts.js';
@@ -39,7 +44,15 @@ export { resolveHome } from './layout/resolve.js';
 import { getImage } from 'astro:assets';
 import { images } from 'virtual:shell/post-images';
 import { resolveImageSrc } from './images/image-src.js';
-import { postImage, SIZES } from './images/variants.js';
+import { bodyImageSrc, postImage, SIZES } from './images/variants.js';
+import { cardId, isoDuration, printPath } from './markdown/recipe.js';
+import { addressLines, blockSite, DAYS, type Place, type Span } from './markdown/place.js';
+import { calendarPath, eventCardId } from './markdown/event.js';
+import { icsFile } from './markdown/ics.js';
+import { settle } from './markdown/settle.js';
+export { withFrames } from './markdown/simulation.js';
+import { nextRebuild } from './content/schedule.js';
+import type { PrintableRecipe, PublishedEvent } from './content/loader.js';
 import { findImages, splitBody } from './content/body.js';
 import type { AuthorRef, ImageRef, NavItem, PostSummary, TagRef } from './types.js';
 import type { Settings } from './settings/schemas.js';
@@ -59,9 +72,60 @@ import type { Handoff, HandoffName, PrivateFeed } from './machine/handoff.js';
 
 export { getAuthors, getPages, getPosts, getTags, settings, moduleOrigins, assets, isoSeconds };
 export type { AuthorView, PageView, PostView, TagView } from './content/query.js';
-export { splitBody } from './content/body.js';
+export { splitBody, splitModuleBlocks } from './content/body.js';
+import { blockKey, type ModuleUse } from './markdown/remark-blocks.js';
+import { recordWarnings } from './warnings.js';
+export type { ModuleUse };
 export { imgTag, resolveBodyImages, SIZES } from './images/variants.js';
 export type RuntimeSettings = Settings;
+
+/** The script that opens a simulation's frame (CP-0007). */
+export const SIMULATION_SCRIPT = '/_shell/blocks/simulation.js';
+
+/** A module's component failed (CP-0008): the plain list shows, and the build says why. */
+export function blockFailed(name: string, where: string, error: unknown, email = false): void {
+  const why = error instanceof Error ? error.message : String(error);
+  recordWarnings(`block ${name} ${where}${email ? ' email' : ''}`, [
+    `${where}: the block ${name} shows as a plain list${email ? ' in emails and feeds' : ''}, because its module failed: ${why}`,
+  ]);
+}
+
+const usePlace = (entry: PostView | PageView, use: ModuleUse): string =>
+  `${entry.filePath}${use.line === null ? '' : `, line ${String(entry.shell.bodyLine - 1 + use.line)}`}`;
+
+/** A post's or page's module blocks with the place each has in its file, for warnings. */
+export const placedModuleBlocks = (
+  entry: PostView | PageView,
+): { use: ModuleUse; where: string }[] =>
+  entry.shell.moduleBlocks.map((use) => ({ use, where: usePlace(entry, use) }));
+
+/** The scripts of the module blocks a page holds, each once. */
+export const moduleScripts = (uses: readonly ModuleUse[]): string[] => [
+  ...new Set(uses.flatMap(({ name }) => assets.blockScripts[name] ?? [])),
+];
+
+/** Every module block of the posts, once for each set of values: emails and feeds hold them. */
+export async function moduleBlockPages(): Promise<{ use: ModuleUse; where: string }[]> {
+  const pages = new Map<string, { use: ModuleUse; where: string }>();
+  for (const post of await getPosts())
+    for (const placed of placedModuleBlocks(post)) {
+      const key = blockKey(placed.use);
+      if (!pages.has(key)) pages.set(key, placed);
+    }
+  return [...pages.values()];
+}
+
+/** The recipe scaling script (CP-0007). */
+export const RECIPE_SCRIPT = '/_shell/blocks/recipe.js';
+
+/** What /privacy/ says about reading this site, as it is now: its settings and its live content. */
+export async function privacyReading(): Promise<string[]> {
+  const live = [...(await getPosts()), ...(await getPages())].filter((entry) => entry.live);
+  return readingNotes(
+    settings.features.blocks.enabled,
+    live.some((entry) => entry.shell.simulations.some(({ frame }) => frame !== null)),
+  );
+}
 
 export function authorRef(authors: Map<string, AuthorView>, key: string): AuthorRef {
   const author = authors.get(key);
@@ -251,11 +315,8 @@ export async function manifestJson() {
 
 /** The private outbox: the Worker's settings and private email items (§8.3). */
 export async function privateOutboxJson(): Promise<PrivateOutbox> {
-  const scheduled = (await getPosts()).filter((p) => p.scheduled);
-  const next = scheduled.reduce<Date | null>(
-    (min, p) => (min === null || p.shell.date < min ? p.shell.date : min),
-    null,
-  );
+  const [posts, pages] = await Promise.all([getPosts(), getPages()]);
+  const next = nextRebuild(posts, pages, buildTimeDate());
   const { site, newsletter } = settings;
   return {
     version: 1,
@@ -375,6 +436,240 @@ export function postJsonLd(
     mainEntityOfPage: post.url,
     inLanguage: settings.site.language,
   };
+}
+
+/**
+ * Recipe JSON-LD beside the post's BlogPosting (CP-0007, §11): from the values the writer gave, so
+ * it never changes as readers scale, with ISO 8601 durations and an absolute image address. No
+ * nutrition or rating is claimed, since the writer gives none.
+ */
+export async function recipeJsonLd(
+  post: PostView,
+  authors: Map<string, AuthorView>,
+): Promise<object[]> {
+  return Promise.all(
+    post.shell.recipes.map(async (recipe) => {
+      const image =
+        recipe.image === '' ? null : await bodyImageSrc(recipe.image, post.shell.folder);
+      const { prepMinutes: prep, cookMinutes: cook } = recipe;
+      return {
+        '@context': 'https://schema.org',
+        '@type': 'Recipe',
+        name: recipe.name,
+        ...(image === null ? {} : { image: [absolute(image)] }),
+        author: post.shell.authors.map((key) => ({
+          '@type': 'Person',
+          name: authors.get(key)?.data.name ?? key,
+        })),
+        datePublished: isoSeconds(post.shell.date),
+        description: post.shell.description,
+        recipeYield: String(recipe.servings),
+        ...(prep === null ? {} : { prepTime: isoDuration(prep) }),
+        ...(cook === null ? {} : { cookTime: isoDuration(cook) }),
+        ...(prep === null || cook === null ? {} : { totalTime: isoDuration(prep + cook) }),
+        recipeIngredient: recipe.ingredients,
+        recipeInstructions: recipe.steps.map((text) => ({ '@type': 'HowToStep', text })),
+        url: `${post.url}#${cardId(recipe.id)}`,
+      };
+    }),
+  );
+}
+
+/** A print link, as remarkBlocks draws it (markdown/recipe.ts). Ids are [a-z0-9-] only. */
+const printLink = (id: string) =>
+  new RegExp(`<p class="shell-recipe-print"><a href="${printPath(id)}">[^<]*</a></p>`);
+
+/**
+ * The body without the print links of recipes that have no print page: one in a draft, or one
+ * whose id another live entry used first (loader.ts). The stored HTML keeps them, as its cache is
+ * per file and this depends on the whole site.
+ */
+export function withPrintLinks(html: string, recipes: readonly PrintableRecipe[]): string {
+  let out = html;
+  for (const recipe of recipes) if (!recipe.printable) out = out.replace(printLink(recipe.id), '');
+  return out;
+}
+
+export interface PrintPage {
+  recipe: PrintableRecipe;
+  /** The post or page the recipe is in. */
+  title: string;
+  url: string;
+  folder: string | null;
+  /** The recipe's card, as drawn in its post, without its print link. */
+  card: string;
+}
+
+/** Every recipe print page, /_shell/print/<id>/ (CP-0007, §8.1). */
+export async function printPages(): Promise<PrintPage[]> {
+  const [posts, pages] = await Promise.all([getPosts(), getPages()]);
+  const entries = [
+    ...posts.map((p) => ({
+      live: p.live,
+      shell: p.shell,
+      title: p.front.title,
+      url: p.url,
+      html: p.html,
+      folder: p.shell.folder,
+    })),
+    ...pages.map((p) => ({
+      live: p.live,
+      shell: p.shell,
+      title: p.front.title,
+      url: p.url,
+      html: p.html,
+      folder: null,
+    })),
+  ];
+  return entries.flatMap((entry) =>
+    entry.live
+      ? entry.shell.recipes.flatMap((recipe) => {
+          if (!recipe.printable) return [];
+          const card = new RegExp(
+            `<section [^>]*id="${cardId(recipe.id)}"[^>]*>[\\s\\S]*?</section>`,
+          ).exec(entry.html)?.[0];
+          if (card === undefined) return [];
+          return [
+            {
+              recipe,
+              title: entry.title,
+              url: entry.url,
+              folder: entry.folder,
+              card: card.replace(printLink(recipe.id), ''),
+            },
+          ];
+        })
+      : [],
+  );
+}
+
+/**
+ * Event JSON-LD beside the post's BlogPosting (CP-0007, §11), for each event at a physical place
+ * that hasn't ended. The address is the writer's text, as Google's Event guide lets a PostalAddress
+ * hold (developers.google.com/search/docs/appearance/structured-data/event). A free-form price is
+ * not turned into an Offer, as its currency can't be known; a tickets link is.
+ */
+export function eventJsonLd(post: PostView): object[] {
+  const now = buildTimeDate().getTime();
+  return post.shell.events
+    .filter((event) => event.place !== null && Date.parse(event.end) > now)
+    .map((event) => ({
+      '@context': 'https://schema.org',
+      '@type': 'Event',
+      name: event.title,
+      startDate: isoSeconds(new Date(event.start)),
+      endDate: isoSeconds(new Date(event.end)),
+      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+      eventStatus: 'https://schema.org/EventScheduled',
+      location: {
+        '@type': 'Place',
+        name: event.place?.name || event.place?.address,
+        address: { '@type': 'PostalAddress', streetAddress: event.place?.address },
+      },
+      ...(event.description.length === 0 ? {} : { description: event.description.join('\n\n') }),
+      ...(event.tickets === '' ? {} : { offers: { '@type': 'Offer', url: event.tickets } }),
+      url: `${post.url}#${eventCardId(event.id)}`,
+    }));
+}
+
+const SCHEMA_DAYS = {
+  mon: 'Monday',
+  tue: 'Tuesday',
+  wed: 'Wednesday',
+  thu: 'Thursday',
+  fri: 'Friday',
+  sat: 'Saturday',
+  sun: 'Sunday',
+} as const;
+
+/** Google's forms: 24:00 as 23:59, and a closed day as 00:00 to 00:00 (its LocalBusiness guide). */
+const hoursSpec = (spans: readonly Span[]): { opens: string; closes: string }[] =>
+  spans.length === 0
+    ? [{ opens: '00:00', closes: '00:00' }]
+    : spans.map((s) => ({ opens: s.opens, closes: s.closes === '24:00' ? '23:59' : s.closes }));
+
+/**
+ * The home page's LocalBusiness JSON-LD, one per saved place, while Post blocks are on (CP-0007,
+ * §11), from the validated settings only. Weekly hours, hours past midnight in one span, and each
+ * coming dated change as hours valid on that day, as Google's LocalBusiness guide describes
+ * (developers.google.com/search/docs/appearance/structured-data/local-business).
+ */
+export function localBusinessJsonLd(): object[] {
+  const { blocks } = settings.features;
+  if (!blocks.enabled) return [];
+  const now = buildTimeDate().getTime();
+  return blocks.places.map((place: Place) => {
+    const zone = place.timezone || settings.site.timezone;
+    const weekly = DAYS.flatMap((day) =>
+      hoursSpec(place.hours[day]).map((h) => ({ dayOfWeek: SCHEMA_DAYS[day], ...h })),
+    );
+    const dated = place.exceptions
+      .filter((e) => (resolveDateTime(`${e.date}T23:59`, zone)?.getTime() ?? 0) >= now)
+      .flatMap((e) =>
+        hoursSpec(e.hours).map((h) => ({ ...h, validFrom: e.date, validThrough: e.date })),
+      );
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'LocalBusiness',
+      name: place.name,
+      url: `${settings.site.url}/`,
+      address: { '@type': 'PostalAddress', streetAddress: addressLines(place.address).join(', ') },
+      ...(place.phone === '' ? {} : { telephone: place.phone }),
+      ...(place.email === '' ? {} : { email: place.email }),
+      openingHoursSpecification: [...weekly, ...dated].map((h) => ({
+        '@type': 'OpeningHoursSpecification',
+        ...h,
+      })),
+    };
+  });
+}
+
+/** The calendar links of an event that has no calendar file, as remarkBlocks draws them. */
+const calendarLinks = (id: string) =>
+  new RegExp(
+    `<a href="${calendarPath(id).replace(/\./g, '\\.')}">[^<]*</a> · <a href="https://calendar\\.google\\.com/[^"]*">[^<]*</a>(?: · )?`,
+  );
+const EMPTY_ACTIONS = /<p class="shell-event-actions" data-shell-until="[^"]*"><\/p>/g;
+
+/**
+ * The body without the calendar links of events that have no calendar file: one in a draft, or
+ * one whose id another live entry used first (loader.ts). As with print links, the stored HTML
+ * keeps them, as its cache is per file and this depends on the whole site.
+ */
+export function withCalendarLinks(html: string, events: readonly PublishedEvent[]): string {
+  let out = html;
+  for (const event of events) if (!event.published) out = out.replace(calendarLinks(event.id), '');
+  return out.replace(EMPTY_ACTIONS, '');
+}
+
+/** A body as this build shows it: past events marked, passed dates and links gone (settle.ts). */
+export function settleHtml(html: string): string {
+  return settle(html, buildTimeDate());
+}
+
+/** Every calendar file, /_shell/events/<id>.ics, from live posts and pages (CP-0007, §8.1). */
+export async function calendarFiles(): Promise<{ id: string; body: string }[]> {
+  const [posts, pages] = await Promise.all([getPosts(), getPages()]);
+  const host = new URL(settings.site.url).host;
+  const entries = [
+    ...posts.map((p) => ({ entry: p, stamp: p.shell.updated ?? p.shell.date })),
+    ...pages.map((p) => ({ entry: p, stamp: null })),
+  ];
+  return entries.flatMap(({ entry, stamp }) =>
+    entry.live
+      ? entry.shell.events
+          .filter((event) => event.published)
+          .map((event) => ({
+            id: event.id,
+            body: icsFile(event, {
+              host,
+              // A page has no date of its own; its event's start stands in, so the file stays put.
+              stamp: (stamp ?? new Date(event.start)).toISOString(),
+              url: `${entry.url}#${eventCardId(event.id)}`,
+            }),
+          }))
+      : [],
+  );
 }
 
 /** JSON for a <script type="application/ld+json">, with < escaped so it can never close the element. */
@@ -520,6 +815,8 @@ export async function privateFeedJson(): Promise<PrivateFeed> {
         description: post.shell.description,
         markdown: post.body,
         images,
+        recipes: post.shell.recipes.filter((r) => r.printable).map((r) => r.id),
+        events: post.shell.events.filter((e) => e.published).map((e) => e.id),
       };
     }),
   );
@@ -610,6 +907,9 @@ export async function privateEmailJson(): Promise<PrivateEmail> {
     const sources = await emailSources(post);
     return {
       kind,
+      live: post.live,
+      recipes: post.shell.recipes.filter((r) => r.printable).map((r) => r.id),
+      events: post.shell.events.filter((e) => e.published).map((e) => e.id),
       visibility: post.front.visibility,
       postId: post.id,
       url: post.url,
@@ -638,6 +938,7 @@ export async function privateEmailJson(): Promise<PrivateEmail> {
   }
   const light = design.colors.light;
   return {
+    charts: posts.flatMap((post) => (post.live ? post.shell.charts : [])),
     context: {
       language: site.language,
       siteTitle: site.title,
@@ -652,6 +953,7 @@ export async function privateEmailJson(): Promise<PrivateEmail> {
       },
       bodySerif: bodyIsSerif(design.fonts.body?.family ?? null),
       math: features.math,
+      site: blockSite(settings),
     },
     publicItems: await Promise.all(
       selection.publicIssues.map(({ post }) => candidate(post, 'issue')),
@@ -688,17 +990,18 @@ export async function sitemapChunks(): Promise<{ loc: string; lastmod?: string }
   const posts = await livePublicPosts();
   const pages = (await getPages()).filter((p) => p.live);
   const authors = await getAuthors();
-  const withPosts = [...authors.values()].filter((a) =>
-    posts.some((p) => p.shell.authors.includes(a.key)),
-  );
+  const index = await publicPostIndex();
+  const withPosts = [...authors.values()].filter((a) => index.authorPosts(a.key).length > 0);
+  const pagesOf = (path: string, count: number) =>
+    listPages(path, count).map((page) => ({ loc: absolute(page.path) }));
   const urls: { loc: string; lastmod?: string }[] = [
     { loc: absolute('/') },
     ...posts.map((p) => ({ loc: p.url, lastmod: isoSeconds(p.shell.updated ?? p.shell.date) })),
     ...pages.map((p) => ({ loc: p.url })),
     { loc: absolute('/archive/') },
     { loc: absolute('/tags/') },
-    ...tagCounts(posts).map((t) => ({ loc: absolute(`/tags/${t.slug}/`) })),
-    ...withPosts.map((a) => ({ loc: absolute(a.path) })),
+    ...tagCounts(posts).flatMap((t) => pagesOf(`/tags/${t.slug}/`, t.count)),
+    ...withPosts.flatMap((a) => pagesOf(a.path, index.authorPosts(a.key).length)),
     { loc: absolute('/privacy/') },
     ...(newsletter.enabled ? [{ loc: absolute('/subscribe/') }] : []),
   ];
@@ -719,7 +1022,36 @@ export function robotsTxt(): string {
 export async function privateCheckJson(): Promise<Handoff['check']> {
   const [posts, pages] = await Promise.all([getPosts(), getPages()]);
   const drafts = posts.filter((p) => !p.live);
+  const framed = [...posts, ...pages].flatMap((p) =>
+    p.live
+      ? p.shell.simulations.flatMap(({ frame }) =>
+          frame === null ? [] : [{ page: p.path, frame }],
+        )
+      : [],
+  );
   return {
+    // Sealed frames are copied after the pages, once (content/frames.ts).
+    frames: framed.map(({ frame }) => frame),
+    framePages: [...new Set(framed.map(({ page }) => page))],
+    blockScripts: Object.fromEntries(
+      [...posts, ...pages].flatMap((p): [string, string[]][] => {
+        if (!p.live) return [];
+        const scripts = [
+          ...(p.shell.charts.some((block) => 'mode' in block) ? ['/_shell/blocks/start.js'] : []),
+          ...(p.shell.hasCode ? ['/_shell/blocks/copy.js'] : []),
+          ...(p.shell.hasCompare ? ['/_shell/blocks/compare.js'] : []),
+          ...(p.shell.recipes.length > 0 ? [RECIPE_SCRIPT] : []),
+          ...(p.shell.simulations.some((s) => s.frame !== null) ? [SIMULATION_SCRIPT] : []),
+          ...moduleScripts(p.shell.moduleBlocks),
+        ];
+        // Each recipe's print page loads the scaling script too.
+        const prints = p.shell.recipes
+          .filter((recipe) => recipe.printable)
+          .map((recipe): [string, string[]] => [printPath(recipe.id), [RECIPE_SCRIPT]]);
+        const own: [string, string[]][] = scripts.length === 0 ? [] : [[p.path, scripts]];
+        return [...own, ...prints];
+      }),
+    ),
     drafts: drafts.map((p) => ({
       id: p.id,
       text: p.shell.excerpt.replace(/…$/, '').slice(0, 40).trim(),
@@ -791,6 +1123,7 @@ export const handoffProducers: { [K in HandoffName]: () => Promise<Handoff[K]> }
   feed: privateFeedJson,
   check: privateCheckJson,
   preview: privatePreviewJson,
+  blocks: async () => (await moduleBlockPages()).map(({ use }) => ({ key: blockKey(use) })),
 };
 
 export { HANDOFF_NAMES, type HandoffName } from './machine/handoff.js';

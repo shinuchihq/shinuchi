@@ -19,12 +19,28 @@ import { readFrontMatter } from './frontmatter.js';
 import type { z } from 'astro/zod';
 import { authorSchema, pageSchema, postSchema, tagSchema } from './schemas.js';
 import { isReserved, isSlug } from './slugs.js';
+import { readBlockFiles } from './block-files.js';
+import { devFrames, readFrameFile, sealedFrame, type Frame } from './frames.js';
 import { recordWarnings } from '../warnings.js';
+import type { EventFact } from '../markdown/event.js';
+import type { RecipeFact } from '../markdown/recipe.js';
+import type { ModuleUse, Picture } from '../markdown/remark-blocks.js';
+import { FRAMES, type SimulationFact } from '../markdown/simulation.js';
+import { blockOptions } from '../markdown/pipeline.js';
 import { markdownFingerprint } from '../markdown/processor.js';
 
 export type CollectionName = 'posts' | 'pages' | 'authors' | 'tags';
 
 type Rendered = Awaited<ReturnType<LoaderContext['renderMarkdown']>>;
+
+/** A recipe as the loader keeps it, and whether its print page is built. */
+export type PrintableRecipe = RecipeFact & { printable: boolean };
+
+/** An event as the loader keeps it, and whether its calendar file is built. */
+export type PublishedEvent = EventFact & { published: boolean };
+
+/** A simulation as the loader keeps it: its frame, or null when only its picture shows. */
+export type PlacedSimulation = SimulationFact & { frame: Frame | null };
 
 interface StoredEntry {
   id: string;
@@ -47,18 +63,41 @@ export interface PostComputed {
   description: string;
   readingMinutes: number;
   excerpt: string;
+  charts: Picture[];
   hasMath: boolean;
+  /** The blocks of the site's files it uses, whose CSS its page loads (CP-0008). */
+  blocks: string[];
+  /** Whether the body holds a code block that gets a Copy button (CP-0007). */
+  hasCode: boolean;
+  /** Whether the body holds a comparison that loads compare.js (CP-0007). */
+  hasCompare: boolean;
+  /** Its recipes while Post blocks are on, and whether each gets a print page (CP-0007). */
+  recipes: PrintableRecipe[];
+  /** Its events while Post blocks are on, and whether each gets a calendar file (CP-0007). */
+  events: PublishedEvent[];
+  /** Its simulations while Post blocks are on, and the frame each opens (CP-0007). */
+  simulations: PlacedSimulation[];
+  /** Its blocks that modules draw, while Post blocks and the module are on (CP-0008). */
+  moduleBlocks: ModuleUse[];
   /** `/src/content/posts/<folder>/<file>`, the key in virtual:shell/post-images, or null. */
   cover: string | null;
   bodyLine: number;
 }
 
 export interface PageComputed {
+  charts: Picture[];
+  hasCode: boolean;
+  hasCompare: boolean;
+  recipes: PrintableRecipe[];
+  events: PublishedEvent[];
+  simulations: PlacedSimulation[];
+  moduleBlocks: ModuleUse[];
   name: string;
   slug: string;
   url: string;
   description: string;
   hasMath: boolean;
+  blocks: string[];
   bodyLine: number;
 }
 
@@ -150,7 +189,12 @@ async function loadContent(
   renders.rendered = 0;
   renders.reused = 0;
   const fingerprint =
-    context.watcher === undefined ? markdownFingerprint(context.config, settings.features) : null;
+    context.watcher === undefined
+      ? markdownFingerprint(context.config, {
+          ...settings.features,
+          blocks: blockOptions(settings, readBlockFiles(root).kinds),
+        })
+      : null;
   // Without a fingerprint, as in dev, nothing is reused, so there is no store to wait for.
   if (fingerprint !== null) await storesReady(contexts);
   const renderFor = (collection: 'posts' | 'pages'): Render => {
@@ -172,12 +216,38 @@ async function loadContent(
       });
       renders.rendered += 1;
       const frontmatter: Record<string, unknown> = rendered.metadata?.frontmatter ?? {};
-      const { readingMinutes, excerpt, hasMath, shellWarnings } = frontmatter;
+      const {
+        readingMinutes,
+        excerpt,
+        hasMath,
+        shellWarnings,
+        shellCharts,
+        shellCode,
+        shellCompare,
+        shellBlocks,
+        shellRecipes,
+        shellEvents,
+        shellSimulations,
+        shellModuleBlocks,
+      } = frontmatter;
       return {
         ...rendered,
         metadata: {
           ...rendered.metadata,
-          frontmatter: { readingMinutes, excerpt, hasMath, shellWarnings },
+          frontmatter: {
+            readingMinutes,
+            excerpt,
+            hasMath,
+            shellWarnings,
+            shellCharts,
+            shellCode,
+            shellCompare,
+            shellBlocks,
+            shellRecipes,
+            shellEvents,
+            shellSimulations,
+            shellModuleBlocks,
+          },
           shellRenderKey: key,
         },
       };
@@ -206,6 +276,9 @@ async function loadContent(
     slug: (entry.data.shell as PageComputed).slug,
     live: entry.data.draft === false,
   }));
+  printRecipes(posts, pages, postFacts, pageFacts, problems);
+  publishEvents(posts, pages, postFacts, pageFacts, problems);
+  placeFrames(root, posts, pages, postFacts, pageFacts, problems, context.watcher !== undefined);
   crossCheck(
     {
       posts: postFacts,
@@ -233,6 +306,127 @@ async function loadContent(
     for (const warning of problems.warnings) context.logger.warn(warning);
   problems.throwIfErrors();
   return { posts, pages, authors, tags };
+}
+
+/**
+ * Which recipes get a print page at /_shell/print/<id>/ (CP-0007): those of live posts and pages,
+ * the oldest post first and then pages by name, each id going to the first that uses it. Another
+ * live entry with the same id, such as a duplicated post, is told so and gets no print page.
+ */
+export function printRecipes(
+  posts: StoredEntry[],
+  pages: StoredEntry[],
+  postFacts: PostFacts[],
+  pageFacts: PageFacts[],
+  problems: Problems,
+): void {
+  const owners = new Map<string, string>();
+  for (const { entry } of liveInOrder(posts, pages, postFacts, pageFacts)) {
+    for (const recipe of (entry.data.shell as PostComputed | PageComputed).recipes) {
+      const owner = owners.get(recipe.id);
+      if (owner === undefined) {
+        owners.set(recipe.id, entry.filePath);
+        recipe.printable = true;
+      } else {
+        problems.warn(
+          `${entry.filePath}: the recipe id ${recipe.id} is already used by ${owner}, so this recipe gets no print page. Give it its own id`,
+        );
+      }
+    }
+  }
+}
+
+/**
+ * Which events get a calendar file at /_shell/events/<id>.ics (CP-0007), by the same rule as print
+ * pages: live entries only, the first to use an id keeps it, and another is told so.
+ */
+export function publishEvents(
+  posts: StoredEntry[],
+  pages: StoredEntry[],
+  postFacts: PostFacts[],
+  pageFacts: PageFacts[],
+  problems: Problems,
+): void {
+  const owners = new Map<string, string>();
+  for (const { entry } of liveInOrder(posts, pages, postFacts, pageFacts)) {
+    for (const event of (entry.data.shell as PostComputed | PageComputed).events) {
+      const owner = owners.get(event.id);
+      if (owner === undefined) {
+        owners.set(event.id, entry.filePath);
+        event.published = true;
+      } else {
+        problems.warn(
+          `${entry.filePath}: the event id ${event.id} is already used by ${owner}, so this event gets no calendar file. Give it its own id`,
+        );
+      }
+    }
+  }
+}
+
+/**
+ * Which simulations open a frame at /_shell/frames/<hash>.html (CP-0007): those of live posts and
+ * pages whose file can be used. The file is read at each build, never taken from the cache, so a
+ * change to it alone gets a new address. A post that isn't live is told of a problem and keeps no
+ * trace of its file, except under astro dev, which draws drafts.
+ */
+export function placeFrames(
+  root: string,
+  posts: StoredEntry[],
+  pages: StoredEntry[],
+  postFacts: PostFacts[],
+  pageFacts: PageFacts[],
+  problems: Problems,
+  dev = false,
+): void {
+  const documents: Parameters<typeof sealedFrame>[3] = new Map();
+  const place = (entry: StoredEntry, folder: string | null, live: boolean): void => {
+    const { simulations, bodyLine } = entry.data.shell as PostComputed | PageComputed;
+    for (const simulation of simulations) {
+      if (simulation.settings !== undefined) {
+        if (!(live || dev)) continue;
+        const { file, settings } = simulation;
+        simulation.frame = sealedFrame(root, file, settings, documents);
+        if (dev && simulation.frame !== null)
+          devFrames.set(`${FRAMES}${simulation.frame.hash}.html`, simulation.frame);
+        continue;
+      }
+      const at = simulation.line === null ? '' : `, line ${String(bodyLine - 1 + simulation.line)}`;
+      const read = readFrameFile(root, simulation.file, folder);
+      for (const message of 'problem' in read ? [read.problem] : read.warnings)
+        problems.warn(`${entry.filePath}${at}: ${message}`);
+      if ('problem' in read || !(live || dev)) continue;
+      simulation.frame = { hash: read.hash, file: read.file };
+      if (dev) devFrames.set(`${FRAMES}${read.hash}.html`, simulation.frame);
+    }
+  };
+  posts.forEach((entry, i) => {
+    place(entry, (entry.data.shell as PostComputed).folder, postFacts[i]?.live === true);
+  });
+  pages.forEach((entry, i) => {
+    place(entry, null, pageFacts[i]?.live === true);
+  });
+}
+
+/** Live posts, oldest first, then live pages by name. */
+function liveInOrder(
+  posts: StoredEntry[],
+  pages: StoredEntry[],
+  postFacts: PostFacts[],
+  pageFacts: PageFacts[],
+): { entry: StoredEntry }[] {
+  return [
+    ...posts
+      .map((entry, i) => ({ entry, live: postFacts[i]?.live === true }))
+      .sort(
+        (a, b) =>
+          (a.entry.data.shell as PostComputed).date.getTime() -
+            (b.entry.data.shell as PostComputed).date.getTime() ||
+          a.entry.id.localeCompare(b.entry.id),
+      ),
+    ...pages
+      .map((entry, i) => ({ entry, live: pageFacts[i]?.live === true }))
+      .sort((a, b) => a.entry.id.localeCompare(b.entry.id)),
+  ].filter((e) => e.live);
 }
 
 /** The JSON entries of src/content/authors/ or src/content/tags/, each keyed by its file name. */
@@ -284,7 +478,15 @@ type Render = (body: string, file: string, id: string) => Promise<Rendered>;
 interface Facts {
   readingMinutes: number;
   excerpt: string;
+  charts: Picture[];
   hasMath: boolean;
+  hasCode: boolean;
+  hasCompare: boolean;
+  blocks: string[];
+  recipes: RecipeFact[];
+  events: EventFact[];
+  simulations: SimulationFact[];
+  moduleBlocks: ModuleUse[];
 }
 
 function takeFacts(rendered: Rendered, rel: string, bodyLine: number, problems: Problems): Facts {
@@ -298,6 +500,14 @@ function takeFacts(rendered: Rendered, rel: string, bodyLine: number, problems: 
     readingMinutes: typeof fm.readingMinutes === 'number' ? fm.readingMinutes : 1,
     excerpt: typeof fm.excerpt === 'string' ? fm.excerpt : '',
     hasMath: fm.hasMath === true,
+    charts: (fm.shellCharts ?? []) as Picture[],
+    hasCode: fm.shellCode === true,
+    hasCompare: fm.shellCompare === true,
+    blocks: (fm.shellBlocks ?? []) as string[],
+    recipes: (fm.shellRecipes ?? []) as RecipeFact[],
+    events: (fm.shellEvents ?? []) as EventFact[],
+    simulations: (fm.shellSimulations ?? []) as SimulationFact[],
+    moduleBlocks: (fm.shellModuleBlocks ?? []) as ModuleUse[],
   };
   return facts;
 }
@@ -391,7 +601,15 @@ async function readPosts(
         description: post.description ?? post.subtitle ?? facts.excerpt,
         readingMinutes: facts.readingMinutes,
         excerpt: facts.excerpt,
+        charts: facts.charts,
         hasMath: facts.hasMath,
+        hasCode: facts.hasCode,
+        hasCompare: facts.hasCompare,
+        blocks: facts.blocks,
+        recipes: facts.recipes.map((recipe) => ({ ...recipe, printable: false })),
+        events: facts.events.map((event) => ({ ...event, published: false })),
+        simulations: facts.simulations.map((s) => ({ ...s, frame: null })),
+        moduleBlocks: facts.moduleBlocks,
         cover: post.cover === undefined ? null : `/src/content/posts/${folder}/${post.cover}`,
         bodyLine: fm.bodyLine,
       };
@@ -458,7 +676,15 @@ async function readPages(
         slug,
         url: `${settings.site.url}/${slug}/`,
         description: page.description ?? facts.excerpt,
+        charts: facts.charts,
         hasMath: facts.hasMath,
+        hasCode: facts.hasCode,
+        hasCompare: facts.hasCompare,
+        blocks: facts.blocks,
+        recipes: facts.recipes.map((recipe) => ({ ...recipe, printable: false })),
+        events: facts.events.map((event) => ({ ...event, published: false })),
+        simulations: facts.simulations.map((s) => ({ ...s, frame: null })),
+        moduleBlocks: facts.moduleBlocks,
         bodyLine: fm.bodyLine,
       };
       entries.push({ id: name, data: { ...page, shell }, filePath: rel, body: fm.body, rendered });

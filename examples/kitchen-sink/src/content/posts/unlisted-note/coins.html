@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coin tosses</title>
+<style>
+  :root { color-scheme: light dark; font: 18px/1.5 system-ui, sans-serif; }
+  body { margin: 0; padding: 24px; }
+  #bar { height: 48px; margin: 16px 0; border: 2px solid; border-radius: 4px; }
+  #heads { width: 0; height: 100%; background: #0b6e6e; }
+  button { min-height: 44px; padding: 0 20px; font: inherit; }
+</style>
+<p id="count" role="status">0 tosses</p>
+<div id="bar"><div id="heads"></div></div>
+<button type="button">Toss 10 coins</button>
+<script>
+  let tosses = 0;
+  let heads = 0;
+  document.querySelector('button').addEventListener('click', () => {
+    for (let i = 0; i < 10; i++) if (Math.random() < 0.5) heads++;
+    tosses += 10;
+    const share = Math.round((heads / tosses) * 100) + '%';
+    document.querySelector('#heads').style.width = share;
+    document.querySelector('#count').textContent = tosses + ' tosses, ' + share + ' heads';
+  });
+</script>
+</html>

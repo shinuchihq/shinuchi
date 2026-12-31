@@ -115,6 +115,12 @@ export function emailPreheader(
 
 export interface EmailCandidate {
   kind: 'issue' | 'test';
+  /** Whether the post is published, so the email may link to its interactive parts (CP-0007). */
+  live: boolean;
+  /** The ids of its recipes that have a print page, which the email links to (CP-0007). */
+  recipes: string[];
+  /** The ids of its events that have a calendar file, which the email links to (CP-0007). */
+  events?: string[];
   visibility: 'public' | 'unlisted';
   postId: string;
   url: string;
@@ -133,6 +139,8 @@ export interface EmailCandidate {
 }
 
 export interface PrivateEmail {
+  /** Only live posts contribute public images, including those outside the outbox window. */
+  charts?: import('../markdown/remark-blocks.js').Picture[];
   context: {
     language: string;
     siteTitle: string;
@@ -141,6 +149,8 @@ export interface PrivateEmail {
     colors: { text: string; muted: string; accent: string; border: string; background: string };
     bodySerif: boolean;
     math: boolean;
+    /** Saved places, the site's zone and language, for place and event blocks (CP-0007). */
+    site?: import('../markdown/place.js').BlockSite;
   };
   publicItems: EmailCandidate[];
   privateItems: EmailCandidate[];

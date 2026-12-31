@@ -1,0 +1,96 @@
+---
+format: shell-block
+version: 1
+name: rosehip/quiz
+title: One-question quiz
+description: A question with a few choices, which says at once whether the reader is right.
+author: Rosehip Flowers
+license: CC0-1.0
+tier: template
+fields:
+  - { name: question, label: Question, widget: string }
+  - name: choices
+    label: Choices
+    widget: list
+    min: 2
+    max: 6
+    fields:
+      - { name: text, label: Choice, widget: string }
+      - { name: right, label: The right one, widget: boolean, required: false }
+  - { name: percent, label: How many readers get it right (%), widget: number, min: 0, max: 100, required: false }
+  - { name: why, label: Why, widget: markdown, required: false }
+  - { name: asked, label: Asked on, widget: datetime, time_format: false, required: false }
+example:
+  question: Which of these is a ranunculus?
+  choices:
+    - { text: The buttercup, right: true }
+    - { text: The daisy }
+  percent: 64
+  why: Buttercups are **wild ranunculus**.
+  asked: 2027-03-12
+---
+<div class="quiz" role="radiogroup" aria-labelledby="question">
+  <h3 id="question">{{question}}</h3>
+  {{#choices}}
+  <p>
+    <label class="choice"><input type="radio" name="pick">
+      <span>{{text}}</span>
+      {{#right}}<strong class="mark right">Right</strong>{{/right}}
+      {{^right}}<span class="mark">Not this one</span>{{/right}}
+    </label>
+  </p>
+  {{/choices}}
+</div>
+{{#percent}}
+<p>
+  <span class="bar" style="--share: {{percent}}%" aria-hidden="true"></span>
+  {{percent}}% of readers get it right.
+</p>
+{{/percent}}
+{{#why}}
+<details>
+  <summary>Why?</summary>
+  <div>{{why}}</div>
+</details>
+{{/why}}
+{{#asked}}<p>Asked on <time datetime="{{asked_iso}}">{{asked}}</time>.</p>{{/asked}}
+
+<style>
+  .choice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--shell-space-2);
+    align-items: baseline;
+  }
+  .mark {
+    visibility: hidden;
+  }
+  :checked ~ .mark {
+    visibility: visible;
+  }
+  .right {
+    color: var(--shell-color-accent);
+  }
+  .bar {
+    display: block;
+    height: 0.5rem;
+    border: 1px solid var(--shell-color-border);
+    background: linear-gradient(var(--shell-color-accent), var(--shell-color-accent)) 0 0 / var(--share) 100% no-repeat;
+    animation: grow 1s ease-out;
+  }
+  @keyframes grow {
+    from {
+      background-size: 0% 100%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bar {
+      animation: none;
+    }
+  }
+  @media print {
+    .mark {
+      visibility: visible;
+    }
+  }
+</style>

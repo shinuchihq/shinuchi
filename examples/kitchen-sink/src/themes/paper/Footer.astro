@@ -1,0 +1,17 @@
+---
+// The paper theme's footer: Shinuchi's own, with a class for the theme's stylesheet and a word added to
+// the note, so it keeps every fix core's footer gets.
+import type { ComponentProps } from 'astro/types';
+import Footer from '@shinuchi/core/components/Footer.astro';
+
+type Props = ComponentProps<typeof Footer>;
+
+const { footerNote, class: className } = Astro.props;
+const note = [footerNote, 'Set in the paper theme.'].filter(Boolean).join(' ');
+---
+
+<Footer
+  {...Astro.props}
+  footerNote={note}
+  class={['paper-footer', className].filter(Boolean).join(' ')}
+/>

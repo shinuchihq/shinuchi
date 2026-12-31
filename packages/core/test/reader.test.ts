@@ -8,6 +8,7 @@ import {
   indexPublicPosts,
   initialsOf,
   inlineMarkdown,
+  readingNotes,
   subscribeWordsFrom,
   tagCounts,
   type ReaderPost,
@@ -154,5 +155,22 @@ describe("an author's initials (CP-0011)", () => {
     expect(initialsOf('  cleo  ', 'en')).toBe('C');
     expect(initialsOf('गिरीश कुमार', 'hi')).toBe('गिकु');
     expect(initialsOf('', 'en')).toBe('?');
+  });
+});
+
+describe('the privacy page on reading the site', () => {
+  it('says pages run no scripts only while that is true', () => {
+    expect(readingNotes(false, false)).toEqual([
+      'Pages set no cookies, run no scripts and load nothing from other sites.',
+    ]);
+    const [on, ...rest] = readingNotes(true, false);
+    expect(on).toContain('Some use small scripts from this site');
+    expect(rest).toEqual([]);
+  });
+
+  it('warns of code a reader can start', () => {
+    const notes = readingNotes(true, true);
+    expect(notes).toHaveLength(2);
+    expect(notes[1]).toContain('could still send out your IP address and anything you type');
   });
 });

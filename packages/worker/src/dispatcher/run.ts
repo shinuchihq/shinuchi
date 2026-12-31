@@ -158,8 +158,8 @@ export async function scheduleCheck(
 }
 
 /**
- * Step 1. When the bundle's nextScheduledAt has passed, the build is older than that post's time, so
- * the site needs a rebuild, unless one was asked for this time less than 30 minutes ago: call the
+ * Step 1. When the bundle's nextScheduledAt has passed, the build is older than that time, a scheduled
+ * post's or the end of an event (CP-0007), so the site needs a rebuild, unless one was asked for this time less than 30 minutes ago: call the
  * deploy hook when DEPLOY_HOOK_URL is set, else make an empty commit as the site's GitHub App
  * (CP-0004), which Workers Builds builds the same way. Returns what it did.
  */

@@ -383,6 +383,26 @@ it('makes no branch in a larger repository until Check publishing is pressed', a
   expect(line.added.at(-1)?.textContent).toContain('finish Get started');
 });
 
+it('counts a save the Blocks page made, and hears no other site (CP-0008)', async () => {
+  const line = stubPage();
+  stubNetwork({ branch: 'live', live: 'LIVE' });
+  const { hearSaves } = await import('../src/cms/browser/status.js');
+  start({ repo: 'me/site', branch: 'main', publishChanges: true });
+  await vi.waitFor(() => {
+    expect(line.textContent).toContain('Site rebuilt');
+  });
+  let hear: (event: { origin: string; data: unknown }) => void = () => undefined;
+  hearSaves({
+    location: { origin: 'https://site.example' },
+    addEventListener: (_: string, listener: typeof hear) => (hear = listener),
+  } as never);
+  hear({ origin: 'https://thief.example', data: 'shell-saved' });
+  hear({ origin: 'https://site.example', data: 'something else' });
+  expect(line.textContent).toContain('Site rebuilt');
+  hear({ origin: 'https://site.example', data: 'shell-saved' });
+  expect(line.textContent).toContain('1 saved change');
+});
+
 it('looks at the site as soon as Check publishing has seen it rebuilt, and hears no other site', async () => {
   vi.useFakeTimers();
   const line = stubPage();

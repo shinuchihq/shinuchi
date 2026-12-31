@@ -3,10 +3,14 @@
 // _headers.
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import type { ModuleScript } from '../content/module-blocks.js';
+import type { BlockInfo } from '../markdown/block-file.js';
+import { blocksPage } from './blocks/page.js';
 import { LIVE_BRANCH } from '../build-info.js';
 import { previewJson } from './preview/data.js';
+import type { ThemeDefaults } from '../types.js';
 import type { PreviewData } from './preview/types.js';
 
 const require = createRequire(import.meta.url);
@@ -30,6 +34,9 @@ export interface AdminInput {
     folder?: string;
     siteUrl: string;
     math: boolean;
+    blocks?: boolean;
+    /** The blocks the site's files add, whose forms the editor makes (CP-0008). */
+    blockKinds?: readonly BlockInfo[];
     timezone: string;
     /** Saves wait for Publish Changes (CP-0019): the site was built from live (CP-0020). */
     publishChanges?: boolean;
@@ -39,6 +46,8 @@ export interface AdminInput {
     defaultSend?: boolean;
     /** Each preset's sections, for Settings → Layout's Start from a preset (CP-0009). */
     layoutPresets?: Record<string, unknown[]>;
+    /** The theme's look, on a site with themes: Design saves only what differs from it (CP-0001). */
+    themeDefaults?: ThemeDefaults;
     /** The name of each collection's New button, such as New Post (M5.9; nav.ts). */
     newLabels?: Record<string, string>;
   };
@@ -321,7 +330,17 @@ if (!SHELL.repo) {
   await (await import('./editor-options.js')).syncScrollingOff(SHELL.repo);
   const { default: CMS } = await import('./sveltia/index.js');
   CMS.registerPreviewStyle('/_shell/cms-preview.css');
-  try {
+${
+  shell.blocks
+    ? `  try {
+    // The Insert menu's blocks, apart from the preview, so neither takes the other down.
+    (await import('./preview/insert-blocks.js')).register(CMS, SHELL.blockKinds);
+  } catch (error) {
+    console.error('The block forms could not start; blocks stay as they are, as code.', error);
+  }
+`
+    : ''
+}  try {
     // Posts and pages preview as the published site shows them (Writer and CMS tab, Preview pane).
     (await import('./preview/preview.js')).register(CMS);
   } catch (error) {
@@ -329,18 +348,23 @@ if (!SHELL.repo) {
   }
 ${SHELL_MATH_PLACEHOLDER}
   CMS.registerCustomPage({ id: 'setup', label: 'Get started', icon: 'checklist', url: '/admin/setup/' });
-  CMS.registerCustomPage({ id: 'subscribers', label: 'Subscribers', icon: 'group', url: '/admin/subscribers/' });
+${
+  shell.blocks
+    ? "  CMS.registerCustomPage({ id: 'blocks', label: 'Blocks', icon: 'widgets', url: '/admin/blocks/' });\n"
+    : ''
+}  CMS.registerCustomPage({ id: 'subscribers', label: 'Subscribers', icon: 'group', url: '/admin/subscribers/' });
   CMS.registerEventListener({ name: 'preSave', handler: status.checkCoverAlt });
   // A post's file without a draft or email.send line keeps the build's value (live, not sent).
   CMS.registerEventListener({ name: 'preSave', handler: status.keepUnwritten(SHELL) });
   CMS.registerEventListener({ name: 'preSave', handler: status.applyLayoutPreset(SHELL.layoutPresets ?? {}) });
+  CMS.registerEventListener({ name: 'preSave', handler: status.followTheme(SHELL.themeDefaults) });
   CMS.registerEventListener({ name: 'preSave', handler: status.fillAddress() });
   CMS.registerEventListener({ name: 'postSave', handler: status.markSaved });
 
   CMS.init({ config: { backend: { base_url: location.origin } } }); // merged into config.yml
   status.start(SHELL);
   status.hearPublished(); // Get started's Check publishing
-  (await import('./nav.js')).nameNewButtons(SHELL.newLabels ?? {}); // New Post, not just New
+${shell.blocks ? '  status.hearSaves(); // the Blocks page saves outside Sveltia\n' : ''}  (await import('./nav.js')).nameNewButtons(SHELL.newLabels ?? {}); // New Post, not just New
   (await import('./post-form.js')).writingMode(); // Title, Subtitle and Body; the rest behind Post settings
 }
 ` // A function, so the $$ and $' in the formula code aren't read as replacement patterns.
@@ -451,6 +475,22 @@ export async function writeAdmin(input: AdminInput): Promise<void> {
   );
   writeFileSync(join(setup, 'setup.js'), readFileSync(join(compiledDir, 'setup.js')));
   writeFileSync(join(setup, 'setup.css'), readFileSync(join(sourceDir, 'setup.css')));
+  const { shell } = input;
+  if (shell.blocks === true && shell.repo !== null) {
+    const blocks = join(admin, 'blocks');
+    mkdirSync(blocks, { recursive: true });
+    writeFileSync(
+      join(blocks, 'index.html'),
+      blocksPage({
+        siteTitle: input.siteTitle,
+        repo: shell.repo,
+        branch: shell.branch ?? 'main',
+        folder: shell.folder ?? '',
+        waits: shell.publishChanges === true,
+      }),
+    );
+    writeFileSync(join(blocks, 'blocks.css'), readFileSync(join(sourceDir, 'blocks.css')));
+  }
   const preview = join(admin, 'preview');
   await Promise.all([bundleSveltia(join(admin, 'sveltia')), bundlePreview(preview)]);
   writeFileSync(join(admin, 'editor-look.js'), readFileSync(join(compiledDir, 'editor-look.js')));
@@ -484,7 +524,7 @@ export function editorFontFace(sveltiaDir: string): string {
 
 /**
  * The preview's modules (Writer and CMS tab, Preview pane): preview.js, which Sveltia's preview pane
- * runs, and worker.js, the Markdown step in a Web Worker. Both import core's Markdown code and
+ * runs, worker.js, the Markdown step in a Web Worker, and the Blocks page's blocks.js. They import core's Markdown code and
  * Astro's processor by bare name, so they go through Astro's own Vite, as Sveltia does.
  */
 async function bundlePreview(outDir: string): Promise<void> {
@@ -526,7 +566,9 @@ async function bundlePreview(outDir: string): Promise<void> {
       rollupOptions: {
         input: {
           preview: join(compiledDir, 'preview.js'),
+          'insert-blocks': join(compiledDir, 'insert-blocks.js'),
           worker: join(compiledDir, 'preview-worker.js'),
+          blocks: join(compiledDir, 'blocks.js'), // the Blocks page shares their code (CP-0008)
         },
         preserveEntrySignatures: 'exports-only',
         output: {
@@ -538,4 +580,71 @@ async function bundlePreview(outDir: string): Promise<void> {
       },
     },
   });
+}
+
+// https://vite.dev/guide/api-javascript#build — use Astro's Vite as for the editor.
+// Separate entries keep the YAML parser and the editor out of the reader bundle, and keep the Copy
+// button's script apart from the explorer's.
+// A module's script is one file with everything it imports, so its size is its whole cost.
+export async function bundleBlockScripts(
+  dist: string,
+  modules: readonly ModuleScript[] = [],
+): Promise<string[]> {
+  const vite = await astroVite();
+  const outDir = join(dist, '_shell/blocks');
+  await vite.build({
+    root: compiledDir,
+    configFile: false,
+    envFile: false,
+    publicDir: false,
+    base: './',
+    logLevel: 'error',
+    build: {
+      outDir,
+      emptyOutDir: true,
+      target: 'es2022',
+      minify: true,
+      modulePreload: false,
+      rollupOptions: {
+        input: {
+          start: join(compiledDir, 'start-explorer.js'),
+          copy: join(compiledDir, 'start-copy.js'),
+          compare: join(compiledDir, 'start-compare.js'),
+          recipe: join(compiledDir, 'start-recipe.js'),
+          simulation: join(compiledDir, 'start-simulation.js'),
+        },
+        output: { format: 'es', entryFileNames: '[name].js', chunkFileNames: '[name]-[hash].js' },
+      },
+    },
+  });
+  const files = readdirSync(outDir)
+    .filter((name) => name.endsWith('.js'))
+    .sort()
+    .map((name) => '/_shell/blocks/' + name);
+  for (const { name, src, entry } of modules) {
+    try {
+      await vite.build({
+        configFile: false,
+        envFile: false,
+        publicDir: false,
+        logLevel: 'error',
+        build: {
+          outDir: dirname(join(dist, src)),
+          emptyOutDir: false,
+          copyPublicDir: false,
+          target: 'es2022',
+          minify: true,
+          modulePreload: false,
+          rollupOptions: {
+            input: entry,
+            output: { format: 'es', entryFileNames: basename(src), codeSplitting: false },
+          },
+        },
+      });
+    } catch (error) {
+      throw new Error(`The block ${name}: its script, ${entry}, can't be built`, { cause: error });
+    }
+    files.push(src);
+  }
+  return files;
 }

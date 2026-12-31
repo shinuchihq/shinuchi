@@ -35,6 +35,13 @@ to: the comment itself should say what matters. If one doesn't, that's a bug, so
   `git rebase --signoff main` and push with `--force-with-lease`.
 - Never commit secrets or real email addresses. Tests use `example.com`.
 
+## The licence of what you send
+
+You keep the copyright to what you contribute, and give it under
+[Apache-2.0](LICENSES/Apache-2.0.txt). That is the licence the sign-off below refers to. It lets your
+work be released as part of Shinuchi, which is under the [Functional Source License](LICENSING.md) from
+version 1.1, and under other terms later.
+
 ## Pull requests
 
 Say what changed and why, the decisions you took, the checks you ran, and anything left open.

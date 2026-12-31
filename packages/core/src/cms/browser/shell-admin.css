@@ -268,7 +268,9 @@
 :root[data-shell-writing]
   section.field[data-key-path]:not([data-key-path*='.']):not([data-key-path*=':']):not(
     [data-key-path='title']
-  ):not([data-key-path='subtitle']):not([data-key-path='body']):not(:has([aria-invalid='true'])) {
+  ):not([data-key-path='subtitle']):not([data-key-path='body']):not(
+    :has([aria-invalid='true'])
+  ):not([role='dialog'] *, dialog *) {
   display: none;
 }
 :root button.shell-post-settings {

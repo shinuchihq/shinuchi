@@ -52,6 +52,18 @@ export const bodyRaw = (page: Page) => page.locator('[data-key-path="body"] text
 export const bodyRich = (page: Page) =>
   page.locator('[data-key-path="body"] [contenteditable="true"]').last();
 
+/**
+ * Types after the body's last paragraph, once the rich text holds it. Sveltia fills the rich text a
+ * moment after a switch from Markdown, and a click before that is lost: typing then starts at the top.
+ */
+export async function typeAtEnd(page: Page, last: string, text: string): Promise<void> {
+  const end = bodyRich(page).locator(':scope > :last-child');
+  await expect(end).toHaveText(last, { timeout: 15_000 });
+  await end.click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(text);
+}
+
 /** The Body field's rich-text and Markdown switch. */
 export async function bodyToggle(page: Page) {
   const body = await scrollTo(page, 'body');

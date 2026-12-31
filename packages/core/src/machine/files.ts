@@ -173,6 +173,20 @@ export function countFiles(distDir: string, problems: Problems): number {
 
 /** .shell/check.json: what shinuchi check enforces, from this build (Tooling and release tab, Tests). */
 export interface CheckFacts {
+  /**
+   * Pages with block scripts (CP-0007): `scripts` names the entry scripts each must load, and
+   * `files` every file the block scripts may fetch, counted in full against `maxBytes`.
+   */
+  blocks?: {
+    pages: string[];
+    maxBytes: number;
+    files: string[];
+    scripts?: Record<string, string[]>;
+    /** Modules' block scripts (CP-0008): each one file, against its own `maxBytes` instead. */
+    modules?: { name: string; src: string; maxBytes: number }[];
+  };
+  /** Sealed frames (CP-0007): each file under /_shell/frames/, and the pages that may open one. */
+  frames?: { files: string[]; pages: string[] };
   version: 1;
   siteUrl: string;
   headers: string;

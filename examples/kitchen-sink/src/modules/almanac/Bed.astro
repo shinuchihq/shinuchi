@@ -1,0 +1,23 @@
+---
+import { plantsThatFit, type BedProps } from './plants';
+
+type Props = BedProps;
+const { plant, length, width, spacing } = Astro.props;
+---
+
+<div class="almanac-bed" data-length={length} data-width={width}>
+  <p>
+    <strong>{plant}</strong>, in a bed of {length} by {width} cm
+  </p>
+  <p>
+    <label>
+      Spacing, in cm
+      <input type="range" min="5" max="60" step="1" value={spacing} disabled />
+    </label>
+  </p>
+  <p>
+    <output>
+      {plantsThatFit(length, width, spacing)} plants, {spacing} cm apart
+    </output>
+  </p>
+</div>

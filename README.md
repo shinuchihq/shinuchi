@@ -45,7 +45,9 @@ too faint.
 
 When settings aren't enough, add your own CSS in the editor or replace any component in code.
 
-## Coming in 1.1: posts your readers can play with
+## Posts your readers can play with
+
+New in 1.1, now being tested. New sites start on 1.0 and get this as an update.
 
 <img src=".github/images/blocks.webp" width="100%" alt="Four posts: a harbour at high and low tide with a divider between them, a graph of the tide with sliders, a bar chart of foggy mornings, and a bread recipe with a servings box">
 
@@ -56,7 +58,7 @@ the **Insert** menu, fill in a form and see it in the preview. You write no code
 
 There are also menus, events with a calendar link, places with opening hours, photo galleries,
 step-by-step guides, questions and answers, and simulations. If the one you need is missing, anyone can
-make a block from a single text file.
+[make a block](docs/guides/blocks.md) from a single text file.
 
 Posts stay light. Most of these blocks need no JavaScript. The ones that move load a script of under
 3 KB, only on the posts that use them, and a simulation's own file waits until a reader presses Start.
@@ -68,7 +70,7 @@ With JavaScript off, and in email, readers still get the photos, the recipe and 
 - **Your readers** are a list you can export, with a record of how each one signed up.
 - **Your site** runs on your own Cloudflare account, at your own domain.
 - **Your newsletter** goes out through your own Resend or Kit account, and you can switch between them.
-- **Your code** is open source, so nobody can raise the price or take it back.
+- **Your code** is free to run, read and change. Each version becomes open source after two years.
 
 There's no server to look after, either. Every page is built ahead of time, and Cloudflare serves it.
 
@@ -129,6 +131,7 @@ No domain yet? Start on a free `workers.dev` address, and add the domain when yo
 
 [Setting up](docs/guides/setup.md) · [Writing](docs/guides/writer.md) ·
 [Moving from Substack](docs/guides/substack.md) · [Changing the code](docs/guides/forker.md) ·
+[Making a block](docs/guides/blocks.md) ·
 [Upgrading](docs/guides/upgrading.md) · [Changelog](CHANGELOG.md)
 
 **Developers:** it's an [Astro](https://astro.build) site with four small packages. Restyle it or replace
@@ -148,4 +151,6 @@ Bug reports and ideas are welcome in [issues](https://github.com/shinuchihq/shin
 [CONTRIBUTING](CONTRIBUTING.md) before you send code, and [SECURITY](SECURITY.md) to report a
 vulnerability privately.
 
-Licensed under [Apache-2.0](LICENSE). The name and logo have [their own rules](TRADEMARKS.md).
+From version 1.1, Shinuchi is under the [Functional Source License](LICENSE): free to use and change,
+but not to sell as a competing product. [The licence in plain words](LICENSING.md) says what that means
+for you. Version 1.0 is under Apache-2.0. The name and logo have [their own rules](TRADEMARKS.md).

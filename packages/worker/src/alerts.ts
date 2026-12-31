@@ -138,9 +138,9 @@ export const SECRET_NAMES: Record<string, string> = {
 
 export const MESSAGES = {
   schedule_hook_missing:
-    "A scheduled post is due, but the site can't rebuild by itself: it has no GitHub App of its own and no DEPLOY_HOOK_URL. Press Connect GitHub (Get started in the editor), or publish the post by hand.",
+    "A scheduled update is due, such as a post going live or an event ending, but the site can't rebuild by itself: it has no GitHub App of its own and no DEPLOY_HOOK_URL. Press Connect GitHub (Get started in the editor), or rebuild the site by hand.",
   schedule_app_failed:
-    "A scheduled post is due, but GitHub refused the site's rebuild. Check that the site's GitHub App is still installed on its repository (GitHub → Settings → Applications), or publish the post by hand.",
+    "A scheduled update is due, such as a post going live or an event ending, but GitHub refused the site's rebuild. Check that the site's GitHub App is still installed on its repository (GitHub → Settings → Applications), or rebuild the site by hand.",
   needs_attention: (title: string, provider: string) =>
     `The newsletter for "${title}" may or may not have gone out, because ${provider} didn't answer. It won't be retried, so nobody gets it twice. Check ${provider}'s dashboard, and if it wasn't sent, send it from there.`,
   send_failed: (title: string, error: string, provider: string) =>

@@ -13,15 +13,23 @@ import {
   getPages,
   getPosts,
   publicPostIndex,
+  moduleScripts,
   pageTitle,
+  placedModuleBlocks,
   postJsonLd,
+  eventJsonLd,
+  recipeJsonLd,
   settings,
+  settleHtml,
   siteImage,
   sizesFor,
   socialImage,
   toSummary,
   type PageView,
   type PostView,
+  withCalendarLinks,
+  withFrames,
+  withPrintLinks,
 } from '@shinuchi/core/internal';
 
 export async function getStaticPaths() {
@@ -41,6 +49,26 @@ interface Props {
 
 const { post, page } = Astro.props;
 const { design } = settings;
+const interactive = (post ?? page)?.shell.charts.some((block) => 'mode' in block);
+// CP-0007: Copy buttons on code blocks, only with Post blocks on (code-extras.ts sets hasCode).
+const copyable = (post ?? page)?.shell.hasCode === true;
+// CP-0007: the comparison divider (compare.ts sets hasCompare).
+const comparable = (post ?? page)?.shell.hasCompare === true;
+// CP-0007: recipes readers scale (recipe.ts), with print links only where a print page is built.
+const recipes = (post ?? page)?.shell.recipes ?? [];
+// CP-0007: events link to their calendar files only where one is built, and the body is settled
+// against this build's time: a past event is marked, passed dates and links go (settle.ts).
+const events = (post ?? page)?.shell.events ?? [];
+// CP-0007: simulations open a sealed frame from the site itself, which only this page may do
+// (§15.1); without one, frame-src stays as the site has it.
+const simulations = (post ?? page)?.shell.simulations ?? [];
+const framed = simulations.some((simulation) => simulation.frame !== null);
+if (framed) Astro.csp?.insertDirective("frame-src 'self'");
+const body = (html: string) =>
+  withFrames(settleHtml(withCalendarLinks(withPrintLinks(html, recipes), events)), simulations);
+// CP-0008: the blocks of the site's modules, and the scripts they bring.
+const moduleBlocks = placedModuleBlocks((post ?? page) as PostView | PageView);
+const ownScripts = moduleScripts(moduleBlocks.map(({ use }) => use));
 const authors = await getAuthors();
 
 const summary = post ? await toSummary(post, authors) : null;
@@ -68,7 +96,11 @@ const head = post
       noindex: post.front.visibility === 'unlisted' || !post.live,
       publishedTime: post.shell.date,
       ...(post.shell.updated ? { modifiedTime: post.shell.updated } : {}),
-      jsonLd: [postJsonLd(post, image, authors)],
+      jsonLd: [
+        postJsonLd(post, image, authors),
+        ...(await recipeJsonLd(post, authors)),
+        ...eventJsonLd(post),
+      ],
       tags: post.front.tags,
     }
   : {
@@ -86,6 +118,7 @@ const head = post
   head={head}
   bare={page?.front.layout === 'bare'}
   hasMath={(post ?? page)?.shell.hasMath ?? false}
+  blocks={(post ?? page)?.shell.blocks ?? []}
 >
   <article class={width === 'wide' ? 'shell-wide' : 'shell-column'}>
     {banner && <p class="shell-banner">{banner}</p>}
@@ -96,7 +129,12 @@ const head = post
           <Figure class="shell-post-cover" image={summary.cover} eager={true} sizes={sizes} />
         )}
         <div class="shell-post-body">
-          <ProseBody html={post.html} folder={post.shell.folder} sizes={sizes} />
+          <ProseBody
+            html={body(post.html)}
+            folder={post.shell.folder}
+            sizes={sizes}
+            moduleBlocks={moduleBlocks}
+          />
         </div>
         <PostFooter
           post={summary}
@@ -110,9 +148,22 @@ const head = post
       <>
         <h1 class="shell-page-title">{page.front.title}</h1>
         <div class="shell-page-body">
-          <ProseBody html={page.html} folder={null} sizes={sizes} />
+          <ProseBody
+            html={body(page.html)}
+            folder={null}
+            sizes={sizes}
+            moduleBlocks={moduleBlocks}
+          />
         </div>
       </>
     )}
   </article>
+  {interactive && <script is:inline type="module" src="/_shell/blocks/start.js"></script>}
+  {copyable && <script is:inline type="module" src="/_shell/blocks/copy.js"></script>}
+  {comparable && <script is:inline type="module" src="/_shell/blocks/compare.js"></script>}
+  {framed && <script is:inline type="module" src="/_shell/blocks/simulation.js"></script>}
+  {recipes.length > 0 && <script is:inline type="module" src="/_shell/blocks/recipe.js"></script>}
+  {ownScripts.map((src) => (
+    <script is:inline type="module" src={src} />
+  ))}
 </Layout>

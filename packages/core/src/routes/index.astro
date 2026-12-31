@@ -15,6 +15,7 @@ import {
   homeSections,
   homeShape,
   livePublicPosts,
+  localBusinessJsonLd,
   noteHtml,
   pageTitle,
   resolveHome,
@@ -58,7 +59,7 @@ const head = {
   image: siteImage(),
   type: 'website' as const,
   noindex: false,
-  jsonLd: [websiteJsonLd()],
+  jsonLd: [websiteJsonLd(), ...localBusinessJsonLd()],
 };
 ---
 

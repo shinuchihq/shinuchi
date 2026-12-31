@@ -25,7 +25,8 @@
     color: inherit;
   }
 
-  .shell-prose a[href^='http']:not(.shell-bare-link, .shell-embed)::after {
+  .shell-prose a[href^='http']:not(.shell-bare-link, .shell-embed)::after,
+  .shell-print-from a::after {
     content: ' (' attr(href) ')';
     font-size: 0.875em;
     overflow-wrap: anywhere;
@@ -71,6 +72,95 @@
   /* A closed details box prints its contents, where the browser allows it. */
   .shell-prose details::details-content {
     content-visibility: visible;
+  }
+
+  /* Paper shows every menu item, every step and every photo; the controls can't be used there. */
+  .shell-menu-filter,
+  .shell-stepper-radio,
+  .shell-stepper-nav {
+    display: none;
+  }
+
+  .shell-block-menu .shell-menu-item,
+  .shell-stepper-radio ~ .shell-stepper-steps > li {
+    display: block !important;
+  }
+
+  .shell-code-tabs > label,
+  .shell-tab-radio,
+  .shell-copy-bar {
+    display: none;
+  }
+
+  .shell-tab-panel {
+    display: block !important;
+  }
+
+  .shell-tab-name {
+    display: block;
+    margin: 1em 0 0.25em;
+    font-weight: 700;
+  }
+
+  /* A recipe prints as a card; its links and controls can't be used on paper. */
+  .shell-recipe-jump,
+  .shell-recipe-print,
+  .shell-recipe-status,
+  .shell-print-button {
+    display: none;
+  }
+
+  .shell-recipe-serves input {
+    width: 4ch;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    appearance: textfield;
+  }
+
+  /* An event's and a place's links lead to calendars, tickets and maps, which paper can't open. */
+  .shell-event-actions,
+  .shell-place-directions {
+    display: none;
+  }
+
+  /* Paper shows both images of a comparison, each with its label, and no divider. */
+  .shell-compare-line,
+  .shell-compare-range {
+    display: none;
+  }
+
+  .shell-prose .shell-compare-frame > figure + figure,
+  .shell-prose .shell-compare-frame figcaption {
+    position: static;
+    clip-path: none;
+  }
+
+  .shell-prose .shell-compare-frame > figure + figure {
+    margin-top: 1em;
+  }
+
+  .shell-prose .shell-compare-frame > figure + figure img {
+    height: auto;
+  }
+
+  /* Paper shows a simulation's picture, started or not. */
+  .shell-simulation-start > span,
+  .shell-block-simulation :is(iframe, button) {
+    display: none;
+  }
+
+  .shell-prose .shell-simulation-on .shell-simulation-start {
+    display: block;
+  }
+
+  .shell-block-gallery[role='region'] {
+    overflow: visible;
+  }
+
+  .shell-prose .shell-gallery-list {
+    display: block;
   }
 
   /* The marks and ticks are backgrounds, which browsers leave out of print unless asked. */

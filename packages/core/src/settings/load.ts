@@ -14,6 +14,8 @@ import {
 
 export interface LoadedSettings {
   settings: Settings;
+  /** design.json as written, or {} when it has a problem: a theme's tokens go under it. */
+  design: Record<string, unknown>;
   problems: Problems;
   /** Absolute paths of the seven files, for addWatchFile. */
   files: string[];
@@ -34,6 +36,7 @@ export function loadSettings({ root, command }: LoadSettingsOptions): LoadedSett
   const problems = new Problems();
   const files: string[] = [];
   const values: Partial<Record<SettingsName, unknown>> = {};
+  let design: Record<string, unknown> = {};
 
   for (const name of SETTINGS_NAMES) {
     const relative = settingsFile(name);
@@ -66,6 +69,7 @@ export function loadSettings({ root, command }: LoadSettingsOptions): LoadedSett
       continue;
     }
     values[name] = parsed.data;
+    if (name === 'design') design = raw as Record<string, unknown>;
   }
 
   // Files that failed still need values, so later checks can run; their errors already stop the build.
@@ -74,7 +78,7 @@ export function loadSettings({ root, command }: LoadSettingsOptions): LoadedSett
   }
   const settings = values as Settings;
   crossChecks(settings, { root, command }, problems);
-  return { settings, problems, files };
+  return { settings, design, problems, files };
 }
 
 function crossChecks(

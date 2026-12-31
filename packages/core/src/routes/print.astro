@@ -1,0 +1,45 @@
+---
+// /_shell/print/<id>/ (CP-0007, §8.1; Build tab, Pages): a recipe's card on its own, for paper. One
+// for each recipe of a live post or page while Post blocks are on, whose id no older entry uses
+// (loader.ts). It takes the site's header-less layout, styles and policy, links back to the post,
+// and loads the scaling script. robots.txt and _headers keep /_shell/ out of search engines.
+import Layout from '../components/Layout.astro';
+import ProseBody from '../components/ProseBody.astro';
+import {
+  absolute,
+  pageTitle,
+  printPages,
+  siteImage,
+  sizesFor,
+  type PrintPage,
+} from '@shinuchi/core/internal';
+
+export async function getStaticPaths() {
+  return (await printPages()).map((page) => ({ params: { id: page.recipe.id }, props: { page } }));
+}
+
+interface Props {
+  page: PrintPage;
+}
+
+const { page } = Astro.props;
+const head = {
+  title: pageTitle(page.recipe.name),
+  description: `${page.recipe.name}, from ${page.title}`,
+  canonical: absolute(`/_shell/print/${page.recipe.id}/`),
+  image: siteImage(),
+  type: 'website' as const,
+  noindex: true,
+  jsonLd: [],
+};
+---
+
+<Layout head={head} bare={true}>
+  <article class="shell-column shell-print-recipe">
+    <p class="shell-print-from">
+      From <a href={page.url}>{page.title}</a>
+    </p>
+    <ProseBody html={page.card} folder={page.folder} sizes={sizesFor('narrow')} />
+  </article>
+  <script is:inline type="module" src="/_shell/blocks/recipe.js"></script>
+</Layout>

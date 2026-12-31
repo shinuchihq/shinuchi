@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { basename, dirname, isAbsolute, join } from 'node:path';
 import { bundledFonts, writeCards, writerFont } from './cards/card.js';
 import { editBranch, liveBranch } from './build-info.js';
-import { writeAdmin } from './cms/admin.js';
+import { bundleBlockScripts, writeAdmin } from './cms/admin.js';
 import { cmsConfigProblems } from './cms/check-config.js';
 import {
   cmsConfig,
@@ -17,7 +17,9 @@ import {
 } from './cms/config.js';
 import { previewData } from './cms/preview/data.js';
 import { tagName } from './content/slugs.js';
-import { HEADERS } from './csp/config.js';
+import { writeFrames } from './content/frames.js';
+import { allowFrames, headersText } from './csp/config.js';
+import { writeChartImages } from './images/chart.js';
 import { writeEmails } from './email/build.js';
 import { Problems, problemsError } from './errors.js';
 import { dropDraftMedia, dropDraftPostImages } from './images/draft-media.js';
@@ -30,6 +32,7 @@ import { feedXml } from './machine/feed.js';
 import { HANDOFF_DIR, takeHandoff } from './machine/handoff.js';
 import { checkRedirects, isDynamic, redirectsText } from './machine/redirects.js';
 import { feedHtml } from './markdown/feed.js';
+import { blockSite } from './markdown/place.js';
 import type { SitePlan } from './plan.js';
 
 const require = createRequire(import.meta.url);
@@ -68,9 +71,15 @@ export async function finishBuild(input: {
     ]);
   }
   const { outbox, redirects, email, cards, feed, preview: content, check } = taken.handoff;
+  const moduleHtml = new Map(taken.handoff.blocks.map(({ key, html = '' }) => [key, html]));
 
   // 2. The emails and their images, then the Worker's private data.
+  const charts = await writeChartImages(dist, settings.design.colors.light, email.charts ?? []);
   const emails = await writeEmails({
+    charts,
+    kinds: plan.blockFiles.kinds,
+    drawn: moduleHtml,
+    drawKinds: settings.features.blocks.enabled,
     root,
     dist,
     cacheDir,
@@ -104,9 +113,21 @@ export async function finishBuild(input: {
     publicDir: join(root, 'public'),
   });
   const items = await Promise.all(
-    feed.items.map(async ({ markdown, images, ...item }) => ({
+    feed.items.map(async ({ markdown, images, recipes, events, ...item }) => ({
       ...item,
-      html: await feedHtml(markdown, { postUrl: item.link, images, math: feed.math }),
+      html: await feedHtml(markdown, {
+        postUrl: item.link,
+        images,
+        charts,
+        math: feed.math,
+        recipes,
+        events: events ?? [],
+        site: blockSite(settings),
+        kinds: plan.blockFiles.kinds,
+        drawn: moduleHtml,
+        drawKinds: settings.features.blocks.enabled,
+        now: outbox.builtAt,
+      }),
     })),
   );
   writeFileSync(join(dist, 'feed.xml'), feedXml(feed.channel, items));
@@ -121,7 +142,15 @@ export async function finishBuild(input: {
     problems,
   );
   writeFileSync(join(dist, '_redirects'), redirectsText(redirects.rules));
-  writeFileSync(join(dist, '_headers'), HEADERS);
+  // The sealed frames of live posts and pages, and the one rule that seals them (CP-0007).
+  const frames = writeFrames(root, dist, check.frames ?? []);
+  const framePages = frames.length === 0 ? [] : (check.framePages ?? []);
+  for (const path of framePages) {
+    const page = join(dist, decodeURI(path), 'index.html');
+    writeFileSync(page, allowFrames(readFileSync(page, 'utf8')));
+  }
+  const headers = headersText(frames.length > 0);
+  writeFileSync(join(dist, '_headers'), headers);
 
   // 6. The site's CSS under a stable name, for the CMS preview and the Worker's pages.
   const homeHtml = readFileSync(join(dist, 'index.html'), 'utf8');
@@ -139,6 +168,9 @@ export async function finishBuild(input: {
   for (const warning of home.warnings) problems.warn(warning);
 
   // 7. The admin files.
+  const offered = settings.features.blocks.enabled
+    ? plan.blockFiles.kinds.filter((kind) => kind.off !== true)
+    : [];
   const { canPublish, publishChanges } = publishMode(build.prefix, build.branch);
   const saveBranch = editBranch(build.branch, build.prefix);
   const live = liveBranch(build.prefix, build.branch);
@@ -149,7 +181,9 @@ export async function finishBuild(input: {
       branch: saveBranch,
       prefix: build.prefix,
       modules: plan.modulesOn,
+      blockKinds: offered.map((kind) => kind.name),
       publishChanges,
+      themes: plan.themes,
       choices: {
         posts: content.posts,
         tags: layoutTags.map((slug) => ({ slug, title: content.tagTitles[slug] ?? slug })),
@@ -160,9 +194,15 @@ export async function finishBuild(input: {
   const broken = cmsConfigProblems(cms, {
     repo: build.repo,
     branch: saveBranch,
-    components: componentIds(settings.features.math),
+    components: componentIds(
+      settings.features.math,
+      settings.features.blocks.enabled,
+      offered.map((kind) => kind.name),
+    ),
   });
   if (broken.length > 0) throw problemsError(broken);
+  // With a theme, Design saves only what differs from its look (CP-0001).
+  const followsTheme = plan.themes.installed.length > 0 || plan.themes.pinned !== null;
   await writeAdmin({
     dist,
     siteTitle: settings.site.title,
@@ -174,11 +214,23 @@ export async function finishBuild(input: {
       folder: build.prefix,
       siteUrl: settings.site.url,
       math: settings.features.math,
+      blocks: settings.features.blocks.enabled,
+      // The form needs the fields; the preview's data has the templates.
+      blockKinds: offered.map(({ name, title, description, author, license, tier, fields }) => ({
+        name,
+        title,
+        description,
+        author,
+        license,
+        tier,
+        fields,
+      })),
       timezone: settings.site.timezone,
       publishChanges,
       canPublish,
       defaultSend: settings.newsletter.defaultSend,
       layoutPresets: presets,
+      ...(followsTheme && { themeDefaults: plan.themes.defaults }),
       newLabels: newEntryLabels(cms),
     },
     settingsDir:
@@ -195,6 +247,8 @@ export async function finishBuild(input: {
       .map(([key]) => key),
     preview: previewData({
       settings,
+      kinds: plan.blockFiles.kinds,
+      hashes: plan.blockFiles.hashes,
       katexCss: plan.katex.css,
       overridden: plan.overridden,
       content,
@@ -205,6 +259,13 @@ export async function finishBuild(input: {
 
   // 8. KaTeX's CSS and fonts, only with math on.
   if (settings.features.math) copyKatex(dist, plan.katex.version);
+
+  // The CSS of the blocks in src/blocks (CP-0008). Only the pages that use one link to its file.
+  if (settings.features.blocks.enabled)
+    for (const { href, css } of plan.blockFiles.styles) {
+      mkdirSync(join(dist, dirname(href)), { recursive: true });
+      writeFileSync(join(dist, href), css);
+    }
 
   // A /media/ file only drafts name leaves dist/, once everything published or sent is written.
   dropDraftMedia({
@@ -230,15 +291,32 @@ export async function finishBuild(input: {
   });
 
   // 9. Count the files, and what shinuchi check enforces; .shell/ is never served.
-  const files = countFiles(dist, problems);
+
   const facts = checkFacts({
     siteUrl: settings.site.url,
-    headers: HEADERS,
+    headers,
     checks: plan.checks,
     drafts: check.drafts,
     rules: redirects.rules,
     postalAddress: settings.site.postalAddress,
   });
+  const blocks = plan.modulesOn.find((m) => m.name === 'blocks');
+  const scripts = check.blockScripts ?? {};
+  if (blocks?.clientJs && Object.keys(scripts).length > 0) {
+    const loaded = new Set(Object.values(scripts).flat());
+    const own = plan.moduleBlocks.scripts.filter(({ src }) => loaded.has(src));
+    facts.blocks = {
+      ...blocks.clientJs,
+      pages: Object.keys(scripts),
+      scripts,
+      files: await bundleBlockScripts(dist, own),
+      ...(own.length === 0
+        ? {}
+        : { modules: own.map(({ name, src, maxBytes }) => ({ name, src, maxBytes })) }),
+    };
+  }
+  if (frames.length > 0) facts.frames = { files: frames, pages: framePages };
+  const files = countFiles(dist, problems);
   writeFileSync(join(root, '.shell/check.json'), `${JSON.stringify(facts, null, 2)}\n`);
   const staticRules = redirects.rules.filter((r) => !isDynamic(r.from)).length;
   return {

@@ -1,0 +1,24 @@
+---
+// BlockGuard (internal; CP-0008, tier 3). Draws a module's block, and if its component throws, shows
+// the block's plain list and warns, so one block can't stop every post from publishing.
+import { blockFailed } from '@shinuchi/core/internal';
+
+interface Props {
+  name: string;
+  /** The post's file and line, for the warning. */
+  where: string;
+  fallback: string;
+  /** Whether this is its email and feed version. */
+  email?: boolean;
+}
+
+const { name, where, fallback, email = false } = Astro.props;
+let html = fallback;
+try {
+  html = await Astro.slots.render('default');
+} catch (error) {
+  blockFailed(name, where, error, email);
+}
+---
+
+<Fragment set:html={html} />

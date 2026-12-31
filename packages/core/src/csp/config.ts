@@ -81,3 +81,32 @@ export const HEADERS = `/*
   Cache-Control: no-cache
   X-Robots-Tag: noindex
 `;
+
+/**
+ * The sealed frame's rule (CP-0007, phase 4; §15.1): its own policy in place of the site's, which
+ * makes the browser treat the document as a stranger, framed or opened by itself.
+ */
+export const FRAME_HEADERS = `/_shell/frames/*
+  ! Content-Security-Policy
+  Content-Security-Policy: sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; worker-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'; webrtc 'block'
+  X-DNS-Prefetch-Control: off
+`;
+
+/** `_headers` for this build: the frame's rule comes after the machine files', only with a frame. */
+export function headersText(frames: boolean): string {
+  return frames ? HEADERS.replace('\n/admin/*\n', () => `\n${FRAME_HEADERS}\n/admin/*\n`) : HEADERS;
+}
+
+/**
+ * A page with a sealed frame allows frames from the site itself (entry.astro). Astro adds 'self' to
+ * the site-wide directive and leaves its 'none' beside it, which browsers ignore but warn about.
+ */
+export function allowFrames(html: string): string {
+  const policy = /<meta http-equiv="content-security-policy" content="[^"]*"/i;
+  const out = html.replace(policy, (meta) =>
+    meta.replace(/frame-src (?:'none' )?([^;"]*'self')/, 'frame-src $1'),
+  );
+  if (!/frame-src [^;"]*'self'/.test(policy.exec(out)?.[0] ?? ''))
+    throw new Error('A page with a simulation has no policy that allows its frame');
+  return out;
+}

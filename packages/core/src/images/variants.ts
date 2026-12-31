@@ -69,6 +69,12 @@ export function resolveBodyImages(
   return replaceBodyImages(html, (src, alt) => resolveOne(src, alt, folder), sizes);
 }
 
+/** A body image's main variant (or the original), as a site path; null when it can't be found. */
+export async function bodyImageSrc(src: string, folder: string | null): Promise<string | null> {
+  const resolved = await resolveOne(src, '', folder);
+  return resolved.kind === 'image' ? resolved.ref.src : null;
+}
+
 async function resolveOne(src: string, alt: string, folder: string | null): Promise<ResolvedImage> {
   const resolved = resolveImageSrc(src, folder);
   // A /media/ image takes its variants and size from the media index, as the logo and the feed do;

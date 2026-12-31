@@ -17,7 +17,14 @@ import type { RedirectRule } from './redirects.js';
 export interface PrivateFeed {
   math: boolean;
   channel: FeedChannel;
-  items: (Omit<FeedItem, 'html'> & { markdown: string; images: FeedImages })[];
+  items: (Omit<FeedItem, 'html'> & {
+    markdown: string;
+    images: FeedImages;
+    /** The ids of its recipes that have a print page (CP-0007). */
+    recipes: string[];
+    /** The ids of its events that have a calendar file (CP-0007). */
+    events?: string[];
+  })[];
 }
 
 /** What each private file holds. */
@@ -28,8 +35,21 @@ export interface Handoff {
   cards: CardInput[];
   feed: PrivateFeed;
   /** Drafts' text for the privacy check, and the source files of every post and page not live. */
-  check: { drafts: { id: string; text: string }[]; draftFiles: string[] };
+  check: {
+    /** Each live page with a block script, and the entry scripts it loads (CP-0007). */
+    blockScripts?: Record<string, string[]>;
+    drafts: { id: string; text: string }[];
+    draftFiles: string[];
+    /** The sealed frames of live posts and pages, and the pages that open one (CP-0007). */
+    frames?: { hash: string; file: string; settings?: string }[];
+    framePages?: string[];
+  };
   preview: PreviewContent;
+  /**
+   * The blocks modules draw for email and feeds, by blockKey (CP-0008). Pages write only the keys, in
+   * order; takeHandoff reads the HTML each names from blocks/<n>/index.html.
+   */
+  blocks: { key: string; html?: string }[];
 }
 
 export type HandoffName = keyof Handoff;
@@ -43,6 +63,7 @@ const NAMES: Record<HandoffName, true> = {
   feed: true,
   check: true,
   preview: true,
+  blocks: true,
 };
 
 export const HANDOFF_NAMES = Object.keys(NAMES) as HandoffName[];
@@ -74,6 +95,11 @@ export function takeHandoff(
   let found: { [K in HandoffName]: Handoff[K] | null };
   try {
     found = Object.fromEntries(HANDOFF_NAMES.map((name) => [name, read(name)])) as typeof found;
+    found.blocks = (found.blocks ?? []).flatMap(({ key }, n) => {
+      const file = join(dir, 'blocks', String(n), 'index.html');
+      const html = existsSync(file) ? readFileSync(file, 'utf8').trim() : '';
+      return html === '' ? [] : [{ key, html }];
+    });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -89,6 +115,7 @@ export function takeHandoff(
       feed: found.feed as PrivateFeed,
       check: { drafts: [], draftFiles: [], ...found.check },
       preview: found.preview ?? { authors: {}, tagTitles: {}, posts: [], homePosts: [] },
+      blocks: found.blocks,
     },
   };
 }

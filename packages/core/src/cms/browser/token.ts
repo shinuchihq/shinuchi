@@ -63,16 +63,29 @@ export async function renewToken(ended: string): Promise<string | null> {
   return locks === undefined ? renew() : locks.request(LOCK, renew);
 }
 
-/** fetch for GitHub's API with the writer's token: when GitHub says it ended, renews it and asks once more. */
+/** Tokens GitHub has refused on this page. A caller may hold one through a whole publish or read. */
+const ended = new Set<string>();
+
+/**
+ * fetch for GitHub's API with the writer's token: when GitHub says it ended, renews it and asks once
+ * more. A token known to have ended isn't sent again, because after several refused ones GitHub turns
+ * the account away for a while, its good tokens too (docs.github.com, Authenticating to the REST API,
+ * Failed login limit, read 31 Dec 2026).
+ */
 export async function githubFetch(input: string | URL | Request, init: RequestInit = {}) {
-  const response = await fetch(input, init);
+  const held = /^Bearer (.+)$/.exec(new Headers(init.headers).get('Authorization') ?? '')?.[1];
+  if (held === undefined) return fetch(input, init);
+  const send = (token: string) => {
+    const headers = new Headers(init.headers);
+    headers.set('Authorization', `Bearer ${token}`);
+    return fetch(input, { ...init, headers });
+  };
+  const sent = ended.has(held) ? (githubToken() ?? held) : held;
+  const response = await send(sent);
   if (response.status !== 401) return response;
-  const headers = new Headers(init.headers);
-  const sent = /^Bearer (.+)$/.exec(headers.get('Authorization') ?? '')?.[1];
-  const token = sent === undefined ? null : await renewToken(sent);
-  if (token === null) return response;
-  headers.set('Authorization', `Bearer ${token}`);
-  return fetch(input, { ...init, headers });
+  ended.add(sent);
+  const token = await renewToken(sent);
+  return token === null ? response : send(token);
 }
 
 /**

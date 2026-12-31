@@ -2,20 +2,21 @@
 // KaTeX as MathML only (feed readers drop KaTeX's CSS), and rehypeFeedBlocks. It runs through Astro's
 // own processor, so GFM and SmartyPants match the web pages, but without Shiki: code blocks stay plain
 // pre and code. It runs in astro:build:done, on core's side.
-import { createMarkdownProcessor } from '@astrojs/markdown-remark';
+import { type createMarkdownProcessor, unified } from '@astrojs/markdown-remark';
 
 type MarkdownRenderer = Awaited<ReturnType<typeof createMarkdownProcessor>>;
 import type { Element, ElementContent, Root } from 'hast';
 import rehypeKatex from 'rehype-katex';
 import rehypeRaw from 'rehype-raw';
 import { visit } from 'unist-util-visit';
+import type { ChartOutput } from './remark-blocks.js';
 import { remarkStage } from './pipeline.js';
 import { rehypeCleanRaw } from './rehype-clean-raw.js';
 
 /** An image's 960 px variant, absolute, keyed by the src written in the Markdown. */
 export type FeedImages = Record<string, { url: string; width: number; height: number }>;
 
-export interface FeedBlocksOptions {
+export interface FeedBlocksOptions extends ChartOutput {
   /** The post's absolute URL, which relative links resolve against. */
   postUrl: string;
   images: FeedImages;
@@ -70,8 +71,10 @@ function rehypeFeedBlocks(options: FeedBlocksOptions) {
           el('p', {}, [el('strong', {}, [text(str('dataTitle'))])]),
           ...node.children,
         ]);
-      } else if (node.tagName === 'a' && typeof p.href === 'string' && !p.href.startsWith('#')) {
-        p.href = absolute(p.href);
+      } else if (node.tagName === 'a' && typeof p.href === 'string') {
+        // Same-page links stay relative for footnotes; a contents list's links name the post.
+        if (!p.href.startsWith('#') || 'dataShellAbsolute' in p) p.href = absolute(p.href);
+        Reflect.deleteProperty(p, 'dataShellAbsolute');
       }
       if (replacement !== null) parent.children[index] = replacement;
     });
@@ -84,9 +87,8 @@ const processors = new Map<boolean, Promise<MarkdownRenderer>>();
 function feedProcessor(math: boolean): Promise<MarkdownRenderer> {
   let processor = processors.get(math);
   if (processor === undefined) {
-    processor = createMarkdownProcessor({
-      syntaxHighlight: false,
-      remarkPlugins: remarkStage({ math }),
+    processor = unified({
+      remarkPlugins: remarkStage({ math }, 'feed'),
       rehypePlugins: [
         rehypeRaw,
         [rehypeCleanRaw, { frameOrigins: [] }],
@@ -104,7 +106,7 @@ function feedProcessor(math: boolean): Promise<MarkdownRenderer> {
             if (options) rehypeFeedBlocks(options)(tree);
           },
       ] as never,
-    });
+    }).createRenderer({ syntaxHighlight: false });
     processors.set(math, processor);
   }
   return processor;
@@ -117,7 +119,7 @@ export async function feedHtml(
 ): Promise<string> {
   const processor = await feedProcessor(options.math);
   const result = await processor.render(markdown, {
-    frontmatter: { shellFeed: { postUrl: options.postUrl, images: options.images } },
+    frontmatter: { shellFeed: options },
   });
   return result.code;
 }

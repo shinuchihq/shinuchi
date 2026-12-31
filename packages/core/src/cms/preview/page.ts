@@ -9,6 +9,8 @@ import { IMAGE_MESSAGES } from '../../content/image-messages.js';
 import { replaceBodyImages, type ResolvedImage } from '../../images/body-images.js';
 import { normalizeRelative, resolveImageSrc } from '../../images/image-src.js';
 import { imgTag, SIZES } from '../../images/img-tag.js';
+import { settle } from '../../markdown/settle.js';
+import { FRAME_MESSAGES, resolveFrameSrc } from '../../markdown/simulation.js';
 import type { ImageRef, OverridableName } from '../../types.js';
 import type { BodyResult, PreviewData, PreviewKind, PreviewNote, PreviewPost } from './types.js';
 
@@ -245,6 +247,7 @@ export interface PreviewOutput {
   /** Everything inside <body>: the site header, the article and the footer. */
   page: string;
   hasMath: boolean;
+  blocks: string[];
   notes: PreviewNote[];
 }
 
@@ -278,12 +281,35 @@ export async function renderPreview(input: PreviewInput): Promise<PreviewOutput>
     }
   }
   for (const message of body.warnings) notes.push({ level: 'warning', message });
+  // A simulation's file, by the build's rules (content/frames.ts). It never runs here: /admin holds
+  // the writer's sign-in, so only the published page's sealed frame opens it.
+  for (const src of body.simulations ?? []) {
+    const resolved = src.startsWith('blob:') ? null : resolveFrameSrc(src, folder);
+    if (resolved !== null && 'problem' in resolved)
+      notes.push({ level: 'warning', message: resolved.problem });
+    else if (asset(src) === undefined)
+      notes.push({ level: 'warning', message: FRAME_MESSAGES.missing(src) });
+  }
+  if ((body.simulations ?? []).length > 0)
+    notes.push({
+      level: 'info',
+      message: 'A simulation starts only on the published page. The preview shows its picture.',
+    });
+
+  if (body.sealed === true)
+    notes.push({
+      level: 'info',
+      message:
+        'A block with its own code starts only on the published page. The preview shows its picture.',
+    });
 
   const resolve = (src: string, alt: string): ResolvedImage =>
     resolveImageSrc(src, folder).kind === 'external'
       ? { kind: 'link', href: src, alt }
       : { kind: 'image', ref: { src: asset(src) ?? src, srcset: '', width: 0, height: 0, alt } };
-  const prose = withoutFrames(await proseHtml(body.html, { sizes, resolve }));
+  // Settled as the build settles it (settle.ts): an event that has ended is marked, and dates
+  // that have passed are gone.
+  const prose = withoutFrames(await proseHtml(settle(body.html, input.now), { sizes, resolve }));
   const articleClass = width === 'wide' ? 'shell-wide' : 'shell-column';
 
   let article: string;
@@ -372,5 +398,5 @@ export async function renderPreview(input: PreviewInput): Promise<PreviewOutput>
   const page = bare
     ? `${frame.skip}${frame.main}${article}</main>`
     : `${frame.skip}${frame.header}${frame.main}${article}</main>${frame.footer}`;
-  return { article, page, hasMath: body.hasMath, notes };
+  return { article, page, hasMath: body.hasMath, blocks: body.blocks ?? [], notes };
 }

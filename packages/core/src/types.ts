@@ -9,7 +9,8 @@ export type CmsConfig = Record<string, unknown>;
 export type Field = Record<string, unknown>;
 
 export interface ShellOptions {
-  theme?: ShellTheme;
+  theme?: ShellTheme; // wins over the writer's choice
+  themes?: ShellTheme[]; // installed themes; design.json names the one in use (CP-0001)
   modules?: ShellModule[]; // third-party modules; first-party ones ship inside core
   cms?: { extend?: (config: CmsConfig) => CmsConfig };
 }
@@ -88,6 +89,18 @@ export interface ShellModule {
   secrets?: string[]; // Worker secret names it needs
   cmsFields?: CmsFieldGroup[];
   degrade: string; // one sentence on what its content shows when it is off
+  blocks?: BlockKind[]; // used as `block <module name>/<kind>`, while Post blocks are on
+}
+
+/** A kind of post block a module adds (CP-0008). */
+export interface BlockKind {
+  kind: string; // lowercase slug, such as 'references'
+  title: string; // its name in the Insert menu
+  description: string;
+  fields: Field[]; // the editor's form, as in CmsFieldGroup
+  component: string; // an .astro file or package specifier that renders it at build
+  email?: string; // the same for its email and feed version; without one, the plain fallback
+  clientJs?: { entry: string; maxBytes: number }; // only on pages that hold this kind; gzipped
 }
 
 export interface CmsFieldGroup {

@@ -3,20 +3,26 @@
 // src/content/tags/ (CP-0009) is headed by a Tag label and its title, shows its cover and
 // description, and lists its posts in its order, oldest first for a series read in order; without
 // one, h1 Posts tagged <tag>, the slug with spaces, and the newest first. A line under the heading
-// gives the count, and the order when it is oldest first.
+// gives the count, and the order when it is oldest first. Past 300 posts the list runs on at
+// /tags/<tag>/2/ and so on (CP-0025), under the title and the count alone.
 import Layout from '../components/Layout.astro';
+import ListPages from './ListPages.astro';
 import PostList from './PostList.astro';
 import {
   getAuthors,
   getTags,
   imgTag,
   inlineMarkdown,
+  listPages,
+  listPageTitle,
   mediaImage,
+  onListPage,
   publicPostIndex,
   simpleHead,
   SIZES,
   tagName,
   toSummary,
+  type ListPage,
   type PostView,
   type TagView,
 } from '@shinuchi/core/internal';
@@ -24,32 +30,39 @@ import {
 export async function getStaticPaths() {
   const posts = await publicPostIndex();
   const tags = await getTags();
-  return posts.tags().map(({ slug, posts }) => ({
-    params: { tag: slug },
-    props: {
-      tag: slug,
-      entry: tags.get(slug) ?? null,
-      posts,
-    },
-  }));
+  return posts.tags().flatMap(({ slug, posts }) =>
+    listPages(`/tags/${slug}/`, posts.length).map((page) => ({
+      params: { tag: slug, page: page.number === 1 ? undefined : String(page.number) },
+      props: {
+        tag: slug,
+        entry: tags.get(slug) ?? null,
+        posts,
+        page,
+      },
+    })),
+  );
 }
 
 interface Props {
   tag: string;
   entry: TagView | null;
   posts: PostView[];
+  page: ListPage;
 }
 
-const { tag, entry, posts } = Astro.props;
+const { tag, entry, posts, page } = Astro.props;
 const authors = await getAuthors();
 const ordered = entry?.data.order === 'oldest' ? [...posts].reverse() : posts;
-const summaries = await Promise.all(ordered.map((p) => toSummary(p, authors)));
+const summaries = await Promise.all(onListPage(ordered, page).map((p) => toSummary(p, authors)));
 const title = entry?.data.title ?? `Posts tagged ${tagName(tag)}`;
 const oldestFirst = entry?.data.order === 'oldest' && posts.length > 1;
-const description = entry?.data.description;
+const first = page.number === 1;
+const description = first ? entry?.data.description : undefined;
 const cover =
-  entry?.data.cover === undefined ? null : mediaImage(entry.data.cover, entry.data.coverAlt ?? '');
-const head = simpleHead(title, `/tags/${tag}/`);
+  !first || entry?.data.cover === undefined
+    ? null
+    : mediaImage(entry.data.cover, entry.data.coverAlt ?? '');
+const head = simpleHead(listPageTitle(title, page), page.path);
 if (description !== undefined) {
   // The meta description is plain text: links keep their words, and emphasis marks go.
   head.description = description
@@ -74,7 +87,9 @@ const note = (text: string) =>
     <p class="shell-tag-meta">
       {posts.length} {posts.length === 1 ? 'post' : 'posts'}
       {oldestFirst ? ', oldest first' : ''}
+      {first ? '' : `, page ${String(page.number)} of ${String(page.count)}`}
     </p>
-    <PostList posts={summaries} />
+    <PostList posts={summaries} compact={!first} />
+    <ListPages path={`/tags/${tag}/`} posts={posts.length} page={page} oldestFirst={oldestFirst} />
   </div>
 </Layout>

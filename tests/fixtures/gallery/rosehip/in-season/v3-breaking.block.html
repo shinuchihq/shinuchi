@@ -1,0 +1,49 @@
+---
+format: shell-block
+version: 1
+name: rosehip/in-season
+title: In season this week
+description: The flowers we have this week, with a photo, a price and a note.
+author: Rosehip Flowers
+license: CC0-1.0
+tier: template
+fields:
+  - name: flowers
+    label: Flowers
+    widget: list
+    fields:
+      - { name: name, label: Name, widget: string }
+      - { name: price, label: Price, widget: string }
+      - { name: photo, label: Photo, widget: image, required: false }
+      - { name: alt, label: Photo description, widget: string, required: false }
+      - { name: note, label: Note, widget: string, required: false }
+      - { name: origin, label: Grown in, widget: string }
+example:
+  flowers:
+    - { name: Ranunculus, price: £3 a stem, note: Until the end of March, origin: Kent }
+    - { name: Anemone, price: £2.50 a stem, origin: Cornwall }
+---
+<ul class="flowers">
+  {{#flowers}}
+  <li>
+    {{#photo}}<img src="{{photo}}" alt="{{alt}}">{{/photo}}
+    <h3>{{name}}</h3>
+    <p class="price">{{price}}</p>
+    {{#note}}<p>{{note}}</p>{{/note}}
+    {{#origin}}<p>Grown in {{origin}}</p>{{/origin}}
+  </li>
+  {{/flowers}}
+</ul>
+
+<style>
+  .flowers {
+    display: grid;
+    gap: var(--shell-space-4);
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    padding: 0;
+    list-style: none;
+  }
+  .price {
+    color: var(--shell-color-accent);
+  }
+</style>

@@ -57,7 +57,7 @@ test('the page buttons show their names, as Sveltia gives them', async ({ page }
   const labels = await buttons.evaluateAll((e: Box[]) =>
     e.map((b) => b.getAttribute('aria-label')),
   );
-  expect(labels).toEqual(['Contents', 'Assets', 'Get started', 'Subscribers']);
+  expect(labels).toEqual(['Contents', 'Assets', 'Get started', 'Blocks', 'Subscribers']);
   expect(
     await pseudo(page, "[role='radiogroup'][aria-controls='page-container'] [role='radio']"),
   ).toEqual(labels.map((l) => `"${String(l)}"`));

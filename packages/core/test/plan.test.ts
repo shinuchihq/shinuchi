@@ -67,7 +67,7 @@ describe('planSite', () => {
     expect(planSite(root, undefined, 'build', join(root, '.cache')).plan.cacheDir).toBe(
       join(root, '.cache/shinuchi'),
     );
-    expect(plan.modulesOn).toEqual([]);
+    expect(plan.modulesOn.map((m) => m.name)).toEqual(['blocks']);
   });
 
   it('turns on the modules features.json names, and gathers every outside origin once', () => {
@@ -81,7 +81,7 @@ describe('planSite', () => {
       origins: { script: ['https://cdn.example.com'], frame: ['https://www.youtube-nocookie.com'] },
     });
     const { plan } = planSite(root, { modules: [search, module('comments')] }, 'build');
-    expect(plan.modulesOn.map((m) => m.name)).toEqual(['search']);
+    expect(plan.modulesOn.map((m) => m.name)).toEqual(['blocks', 'search']);
     expect(plan.checks.origins).toEqual([
       'https://cdn.example.com',
       'https://www.youtube-nocookie.com',
@@ -182,6 +182,8 @@ describe('/admin/preview/data.json', () => {
   it('fills the newsletter’s words and cuts the frame from the home page', () => {
     const { plan } = planSite(site(), undefined, 'build');
     const data = previewData({
+      kinds: [],
+      hashes: {},
       settings: plan.settings,
       katexCss: plan.katex.css,
       overridden: ['Footer'],
@@ -243,4 +245,19 @@ describe('font subsets', () => {
     expect(mainSubset(language)).toBe(main);
     expect(subsetsFor(language)).toEqual(all);
   });
+});
+
+it('ships Post blocks inside core, disabled by default and validated when present', () => {
+  const root = site({ 'src/settings/features.json': '{}' });
+  expect(planSite(root, undefined, 'build').plan.modulesOn).toEqual([]);
+  json('src/settings/features.json', (f) => {
+    f.blocks = { enabled: 'yes' };
+  })(root);
+  expect(planSite(root, undefined, 'build').problems.errors.join()).toContain('blocks.enabled');
+  json('src/settings/features.json', (f) => {
+    f.blocks = { enabled: true };
+  })(root);
+  const { plan } = planSite(root, undefined, 'build');
+  expect(plan.modulesOn.map((m) => m.name)).toEqual(['blocks']);
+  expect(plan.checks.origins).toEqual([]);
 });

@@ -7,11 +7,13 @@ import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import type { AstroIntegration } from 'astro';
 import { fontProviders } from 'astro/config';
-import { cspConfig, originsOf } from './csp/config.js';
+import { bundleBlockScripts } from './cms/admin.js';
+import { devFrames, frameBytes } from './content/frames.js';
+import { cspConfig, FRAME_HEADERS, originsOf } from './csp/config.js';
 import { problemsError } from './errors.js';
 import { finishBuild } from './finish.js';
 import { mediaLibrary, type MediaLibrary } from './images/media.js';
-import { SHIKI_CONFIG } from './markdown/pipeline.js';
+import { blockOptions, SHIKI_CONFIG } from './markdown/pipeline.js';
 import { coreMarkdown } from './markdown/processor.js';
 import { planSite, type SitePlan } from './plan.js';
 import type { Settings } from './settings/schemas.js';
@@ -36,8 +38,8 @@ const ROUTES = [
   { pattern: '/[slug]', file: 'entry.astro' },
   { pattern: '/archive', file: 'archive.astro' },
   { pattern: '/tags', file: 'tags.astro' },
-  { pattern: '/tags/[tag]', file: 'tag.astro' },
-  { pattern: '/authors/[key]', file: 'author.astro' },
+  { pattern: '/tags/[tag]/[...page]', file: 'tag.astro' },
+  { pattern: '/authors/[key]/[...page]', file: 'author.astro' },
   { pattern: '/subscribe', file: 'subscribe.astro' },
   { pattern: '/subscribe/check-email', file: 'subscribe-check-email.astro' },
   { pattern: '/subscribe/confirmed', file: 'subscribe-confirmed.astro' },
@@ -47,7 +49,10 @@ const ROUTES = [
   { pattern: '/404', file: 'not-found.astro' },
   { pattern: '/_shell/build.json', file: 'build-json.ts' },
   { pattern: '/_shell/manifest.json', file: 'manifest-json.ts' },
+  { pattern: '/_shell/print/[id]', file: 'print.astro' },
+  { pattern: '/_shell/events/[id].ics', file: 'event-ics.ts' },
   { pattern: '/_shell/_private/[name].json', file: 'private-json.ts' },
+  { pattern: '/_shell/_private/blocks/[n]', file: 'module-block.astro' },
   { pattern: '/sitemap-index.xml', file: 'sitemap-index-xml.ts' },
   { pattern: '/sitemap-[n].xml', file: 'sitemap-xml.ts' },
   { pattern: '/robots.txt', file: 'robots-txt.ts' },
@@ -81,7 +86,7 @@ export default function shell(rawOptions?: ShellOptions): AstroIntegration {
         const { settings, options, modulesOn } = plan;
         const media = mediaLibrary(root, { dev: command === 'dev', cacheDir: plan.cacheDir });
         built = { plan, media };
-        for (const file of plan.settingsFiles) addWatchFile(file);
+        for (const file of [...plan.settingsFiles, ...plan.blockFiles.files]) addWatchFile(file);
 
         const codegen = fileURLToPath(createCodegenDir());
         mkdirSync(codegen, { recursive: true });
@@ -102,6 +107,7 @@ export default function shell(rawOptions?: ShellOptions): AstroIntegration {
           markdown: {
             processor: coreMarkdown({
               math: settings.features.math,
+              blocks: blockOptions(settings, plan.blockFiles.kinds),
               frameOrigins: settings.features.frameOrigins,
             }),
             shikiConfig: { ...SHIKI_CONFIG, themes: { ...SHIKI_CONFIG.themes } },
@@ -164,9 +170,41 @@ export default function shell(rawOptions?: ShellOptions): AstroIntegration {
         injectTypes({ filename: 'shinuchi.d.ts', content: VIRTUAL_TYPES });
       },
 
-      'astro:server:setup': ({ server, refreshContent, logger }) => {
-        if (built === null || refreshContent === undefined) return;
-        refreshOnEdit(built.plan.root, server.watcher, refreshContent, logger);
+      // https://docs.astro.build/en/reference/integrations-reference/#astroserversetup
+      'astro:server:setup': async ({ server, refreshContent, logger }) => {
+        if (built === null) return;
+        if (refreshContent !== undefined)
+          refreshOnEdit(built.plan.root, server.watcher, refreshContent, logger);
+        if (!built.plan.settings.features.blocks.enabled) return;
+        const dir = built.plan.cacheDir;
+        const { styles } = built.plan.blockFiles;
+        const files = await bundleBlockScripts(dir, built.plan.moduleBlocks.scripts);
+        server.middlewares.use((req, res, next) => {
+          const url = req.url?.split('?')[0];
+          const style = styles.find((s) => s.href === url);
+          if (style !== undefined) {
+            res.setHeader('Content-Type', 'text/css; charset=utf-8');
+            res.end(style.css);
+            return;
+          }
+          // The page's script asks for a frame without .html, as the host serves it.
+          const frame = devFrames.get(url ?? '') ?? devFrames.get(`${url ?? ''}.html`);
+          if (frame !== undefined && existsSync(join(server.config.root, frame.file))) {
+            for (const [, name = '', value = ''] of FRAME_HEADERS.matchAll(
+              /^ {2}([\w-]+): (.+)$/gm,
+            ))
+              res.setHeader(name, value);
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            res.end(frameBytes(server.config.root, frame));
+            return;
+          }
+          if (!url || !files.includes(url)) {
+            next();
+            return;
+          }
+          res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+          res.end(readFileSync(join(dir, url)));
+        });
       },
 
       'astro:build:done': async ({ dir, logger }) => {

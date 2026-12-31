@@ -1,6 +1,6 @@
 // The remark stage and web rehype stage, run inside Astro's own Markdown processor, so the plugin
 // order around GFM, SmartyPants, Shiki and heading ids is the real one (Build tab, Markdown pipeline).
-import { createMarkdownProcessor } from '@astrojs/markdown-remark';
+import { unified } from '@astrojs/markdown-remark';
 import { describe, expect, it } from 'vitest';
 import { keepsMath } from '../src/markdown/remark-inline-math-guard.js';
 import { cutAtWord } from '../src/markdown/remark-facts.js';
@@ -13,9 +13,7 @@ async function render(markdown: string, options: { math?: boolean; frameOrigins?
     math: options.math ?? false,
     frameOrigins: options.frameOrigins ?? [],
   });
-  const processor = await createMarkdownProcessor({
-    remarkPlugins,
-    rehypePlugins,
+  const processor = await unified({ remarkPlugins, rehypePlugins }).createRenderer({
     shikiConfig: {
       themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' },
       defaultColor: false,

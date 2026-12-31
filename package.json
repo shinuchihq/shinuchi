@@ -4,11 +4,12 @@
   "type": "module",
   "packageManager": "pnpm@12.17.0",
   "scripts": {
-    "check": "tsc -b && pnpm run check:astro && eslint . && prettier --check . && vitest run && pnpm run check:layouts && pnpm run build:example && pnpm run check:move && pnpm --filter kitchen-sink exec shinuchi check --only links,feed,headers-csp,platform-limits,draft-privacy,email,contrast,url-guard,accessibility,page-weight && pnpm run check:docs-site && pnpm run test:e2e",
+    "check": "tsc -b && pnpm run check:astro && eslint . && prettier --check . && vitest run && pnpm run check:layouts && pnpm run check:themes && pnpm run build:example && pnpm run check:move && pnpm --filter kitchen-sink exec shinuchi check --only links,feed,headers-csp,platform-limits,draft-privacy,email,contrast,url-guard,accessibility,page-weight,responsiveness && pnpm run check:docs-site && pnpm run test:e2e",
     "check:astro": "pnpm --filter @shinuchi/core exec astro check --tsconfig tsconfig.astro.json && pnpm --filter kitchen-sink exec astro check",
     "build": "tsc -b",
     "build:example": "pnpm --filter kitchen-sink build",
     "check:layouts": "node scripts/check-layouts.mjs",
+    "check:themes": "node scripts/check-themes.mjs",
     "check:move": "node scripts/check-move.mjs",
     "check:docs-site": "pnpm --filter shinuchi-dev build && pnpm --filter shinuchi-dev exec shinuchi check --only links,feed,headers-csp,platform-limits,draft-privacy,contrast",
     "lint": "eslint .",
@@ -19,18 +20,18 @@
     "dco-check": "node scripts/dco-check.mjs"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.66.0",
     "@types/node": "24.19.2",
     "ajv": "8.20.0",
-    "eslint": "10.15.0",
-    "eslint-plugin-astro": "3.2.1",
-    "prettier": "3.10.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-astro": "3.2.3",
+    "prettier": "3.10.3",
     "prettier-plugin-astro": "1.1.2",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.73.0",
+    "typescript-eslint": "8.76.0",
     "vite": "8.3.8",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   }
 }

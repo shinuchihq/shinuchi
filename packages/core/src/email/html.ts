@@ -4,11 +4,12 @@
 // the Markdown's own elements before raw HTML is parsed, so raw HTML keeps no added styles; then
 // raw HTML gets the web stage's cleaning, and every relative link and image address is made
 // absolute. It runs in astro:build:done, on core's side.
-import { createMarkdownProcessor } from '@astrojs/markdown-remark';
+import { type createMarkdownProcessor, unified } from '@astrojs/markdown-remark';
 import type { Element, ElementContent, Root, Text } from 'hast';
 import type { Root as MdastRoot } from 'mdast';
 import rehypeRaw from 'rehype-raw';
 import { SKIP, visit } from 'unist-util-visit';
+import type { ChartOutput } from '../markdown/remark-blocks.js';
 import { remarkStage } from '../markdown/pipeline.js';
 import { rehypeCleanRaw } from '../markdown/rehype-clean-raw.js';
 import { bodyStyles, FONTS, type BodyStyles, type EmailColors } from './styles.js';
@@ -27,7 +28,7 @@ export interface EmailEmbed {
   image: EmailImage | null;
 }
 
-export interface EmailBodyOptions {
+export interface EmailBodyOptions extends ChartOutput {
   /** The post's absolute URL, which relative links resolve against. */
   postUrl: string;
   colors: EmailColors;
@@ -108,6 +109,25 @@ function rehypeEmailBlocks(options: EmailBodyOptions) {
         return caption === ''
           ? el('div', { style: styles.figure }, [image])
           : el('div', {}, [image, el('p', { style: styles.caption }, [text(caption)])]);
+      }
+      case 'shell-button': {
+        // A button block (CP-0007): a link in a coloured cell, which mail apps that drop styles
+        // still show as an underlined link.
+        const anchor = el('a', { href: str('href'), style: styles.buttonLink }, [
+          text(str('label')),
+        ]);
+        const cell = el('td', { style: styles.buttonCell }, [anchor]);
+        return el(
+          'table',
+          {
+            role: 'presentation',
+            cellPadding: '0',
+            cellSpacing: '0',
+            border: '0',
+            style: styles.button,
+          },
+          [el('tr', {}, [cell])],
+        );
       }
       case 'shell-embed': {
         const url = str('dataUrl');
@@ -265,10 +285,9 @@ function emailProcessor(math: boolean): Promise<MarkdownRenderer> {
     // Astro's processor passes only the front matter through to plugins, so the per-post options
     // travel in it, and the text part comes back in it.
     type File = { data: { astro?: { frontmatter?: EmailFrontmatter } } };
-    processor = createMarkdownProcessor({
-      syntaxHighlight: false,
+    processor = unified({
       remarkPlugins: [
-        ...remarkStage({ math }),
+        ...remarkStage({ math }, 'email'),
         () => (tree: MdastRoot, file: File) => {
           const front = file.data.astro?.frontmatter;
           if (front?.shellEmail) front.shellEmailText = emailText(tree, front.shellEmail);
@@ -286,7 +305,7 @@ function emailProcessor(math: boolean): Promise<MarkdownRenderer> {
           if (options) rehypeEmailUrls(options)(tree);
         },
       ] as never,
-    });
+    }).createRenderer({ syntaxHighlight: false });
     processors.set(math, processor);
   }
   return processor;

@@ -13,6 +13,11 @@ import {
   rehypeTables,
   rehypeTaskLists,
 } from './rehype-tables.js';
+import type { BlockInfo } from './block-file.js';
+import type { Place } from './place.js';
+import { remarkBlocks, type BlockOptions } from './remark-blocks.js';
+import { rehypeCodeExtras, remarkCodeExtras } from './code-extras.js';
+import { remarkContents } from './contents.js';
 import { remarkCallouts } from './remark-callouts.js';
 import { remarkEmbeds } from './remark-embeds.js';
 import { remarkFacts } from './remark-facts.js';
@@ -31,13 +36,37 @@ export const SHIKI_CONFIG = {
 } as const;
 
 export interface PipelineOptions {
+  blocks?: BlockOptions;
   /** features.math */
   math: boolean;
   /** features.frameOrigins */
   frameOrigins: readonly string[];
 }
 
-export function remarkStage({ math }: Pick<PipelineOptions, 'math'>): RemarkPlugins {
+/**
+ * The web stage's block options: the switch, saved places, zone and language from the settings, and
+ * the blocks the site's files add (CP-0008). All of it is part of the Markdown cache's fingerprint.
+ */
+export function blockOptions(
+  settings: {
+    site: { timezone: string; language: string };
+    features: { blocks: { enabled: boolean; places?: readonly Place[] } };
+  },
+  kinds: readonly BlockInfo[],
+): BlockOptions {
+  return {
+    enabled: settings.features.blocks.enabled,
+    places: settings.features.blocks.places ?? [],
+    timeZone: settings.site.timezone,
+    language: settings.site.language,
+    kinds,
+  };
+}
+
+export function remarkStage(
+  { math, blocks }: Pick<PipelineOptions, 'math' | 'blocks'>,
+  channel: 'web' | 'email' | 'feed' = 'web',
+): RemarkPlugins {
   return [
     ...(math ? ([[remarkMath, { singleDollarTextMath: true }]] as RemarkPlugins) : []),
     remarkMathOffNotice(math),
@@ -47,6 +76,9 @@ export function remarkStage({ math }: Pick<PipelineOptions, 'math'>): RemarkPlug
     remarkEmbeds,
     remarkImages,
     remarkFacts,
+    remarkBlocks(blocks ?? { enabled: false }, channel),
+    remarkCodeExtras(blocks?.enabled === true, channel),
+    remarkContents(channel),
   ] as RemarkPlugins;
 }
 
@@ -59,6 +91,7 @@ function webRehypeStage({ math, frameOrigins }: PipelineOptions): RehypePlugins 
           [rehypeKatex, { output: 'htmlAndMathml', throwOnError: false, strict: 'warn' }],
         ] as RehypePlugins)
       : []),
+    rehypeCodeExtras,
     rehypeTables,
     rehypeTaskLists,
     rehypeBareLinks,

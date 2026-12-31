@@ -4,6 +4,51 @@ Changes to the `@shinuchi/*` packages and the template, newest first. The four p
 version. Within 1.x, the content format, the settings, the URLs and the Worker's API don't change,
 so an upgrade never needs edits to your posts or settings.
 
+## 1.1.0-rc.1
+
+The first release candidate of 1.1: posts your readers can play with, and a choice of themes. Try it on
+a test site first; new sites still start on 1.0.0.
+
+- **A new licence.** From this version, Shinuchi is under the Functional Source License instead of
+  Apache-2.0. You can still use it, change it and earn money with your site for free. Nobody may sell it
+  as a competing product, and each version becomes Apache-2.0 after two years. Version 1.0 stays under
+  Apache-2.0. If you update a 1.0 site, the new licence applies to the new version, and there is nothing
+  you need to do. See
+  [the licence in plain words](https://github.com/shinuchihq/shinuchi/blob/main/LICENSING.md).
+- **Post blocks.** Turn them on under **Site settings** → **Features**, publish and reload the editor.
+  The **Insert** menu then has charts, graphs with sliders, before-and-after pictures, recipes that
+  scale and print, menus, galleries, steps, questions and answers, buttons, a list of contents, places
+  with opening hours, events with calendar links, and simulations.
+  - Code blocks can have titles, tabs and marked lines, and get a **Copy** button.
+  - Readers without JavaScript, and in email and feeds, still get the words, the pictures and the data.
+  - With Post blocks off, your pages stay free of JavaScript, as in 1.0.
+- **Blocks anyone can make.** A block is one text file. Add, update and remove them on the new
+  **Blocks** page, which shows what a block does before you save it. The guide, Making a block, shows
+  how to write one. Blocks that run their maker's code start only when a reader presses **Start**, in a
+  frame sealed off from your site.
+- **Themes.** A site can install several, and **Site settings** → **Design** → **Theme** chooses one.
+- **Numbered tag and author pages.** A tag or author with more than 300 posts gets further pages, such
+  as `/tags/essays/2/`. Shorter lists look as before.
+- **The preview appears sooner.** The editor gets it ready while it starts, so the first post you open
+  no longer waits for it, and a post's images show sooner.
+- **Fixed.**
+  - If the preview's settings failed to load once, it stayed broken until you reloaded the editor. It
+    now tries again.
+  - Buttons on the Subscribers and Get started pages are easier to read in dark mode.
+  - After GitHub ends a sign-in, the editor uses the renewed one for everything that follows, so
+    GitHub isn't asked with the old one again and again.
+  - `shinuchi check` no longer counts the styles of formulas as a second stylesheet.
+- **For developers.**
+  - A theme's `tokens` now take effect. Until now they were ignored. If your site passes a theme with
+    `tokens` to `shell({ theme })`, its colours, fonts and sizes will change when you update. What is
+    set under **Design** still wins.
+  - Modules can add blocks of their own, and `shell({ themes })` installs themes for the writer to
+    choose from.
+- **Site changes needed.** None. To try this version, set the four `@shinuchi/*` packages in
+  `package.json` to `1.1.0-rc.1` and run `pnpm install`.
+- **Checks run.** The full test suite, the licence scan, the starter site built from the packed
+  packages, and posts saved to GitHub through the editor.
+
 ## 1.0.0
 
 The first stable release: a website and newsletter you can keep. Your writing lives in your own GitHub

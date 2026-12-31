@@ -6,11 +6,13 @@ let stored: string | null;
 let good: string;
 let renewals: unknown[];
 let told: unknown[];
+let refused: number;
 
 beforeEach(() => {
   good = 'ghu_new';
   renewals = [];
   told = [];
+  refused = 0;
   stored = JSON.stringify({ login: 'ana', token: 'ghu_old', refreshToken: 'ghr_1' });
   vi.stubGlobal('localStorage', {
     getItem: () => stored,
@@ -40,6 +42,7 @@ beforeEach(() => {
       );
     }
     const sent = new Headers(init.headers).get('Authorization');
+    if (sent !== `Bearer ${good}`) refused++;
     return Promise.resolve(new Response(sent, { status: sent === `Bearer ${good}` ? 200 : 401 }));
   });
 });
@@ -47,8 +50,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const ask = () =>
-  githubFetch('https://api.github.com/x', { headers: { Authorization: 'Bearer ghu_old' } });
+const ask = (token = 'ghu_old') =>
+  githubFetch('https://api.github.com/x', { headers: { Authorization: `Bearer ${token}` } });
 
 it('renews an ended sign-in once, keeps it for Sveltia, and asks again', async () => {
   const answers = await Promise.all([ask(), ask(), ask()]);
@@ -58,6 +61,13 @@ it('renews an ended sign-in once, keeps it for Sveltia, and asks again', async (
   const user = { login: 'ana', token: 'ghu_new', refreshToken: 'ghr_2' };
   expect(JSON.parse(stored ?? '')).toEqual(user);
   expect(told).toEqual([user]);
+});
+
+it('sends an ended token once, though the caller still holds it', async () => {
+  stored = JSON.stringify({ token: 'ghu_held', refreshToken: 'ghr_1' });
+  for (let i = 0; i < 5; i++) expect((await ask('ghu_held')).status).toBe(200);
+  expect(refused).toBe(1);
+  expect(renewals).toHaveLength(1);
 });
 
 it('takes the token Sveltia or another tab has renewed', async () => {
