@@ -121,7 +121,16 @@ export async function readOpfs(page: Page, path: string): Promise<string> {
       ).getDirectoryHandle(root);
       const parts = path.split('/');
       for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part);
-      return (await (await dir.getFileHandle(parts.at(-1) ?? '')).getFile()).text();
+      // While a save replaces the file, it can be missing or unreadable for a moment.
+      for (let tries = 1; ; tries++) {
+        try {
+          return await (await (await dir.getFileHandle(parts.at(-1) ?? '')).getFile()).text();
+        } catch (error) {
+          const passing = ['NotFoundError', 'NotReadableError'].includes((error as Error).name);
+          if (!passing || tries === 5) throw error;
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+      }
     },
     { root: TEST_ROOT, path },
   );
