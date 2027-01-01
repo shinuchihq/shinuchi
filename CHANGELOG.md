@@ -7,7 +7,8 @@ so an upgrade never needs edits to your posts or settings.
 ## 1.2.0-rc.1
 
 The first release candidate of 1.2: looks, which change the design of your whole site without code. Try
-it on a test site first. Until you choose a look, only the Steps block looks different on your site.
+it on a test site first; new sites still start on 1.1.1. Until you choose a look, only the Steps block
+looks different on your site.
 
 - **Four looks.** Each one arranges the home page, posts, archive, blocks and print in its own way, in
   light and dark.
@@ -44,15 +45,20 @@ it on a test site first. Until you choose a look, only the Steps block looks dif
   - The Changes page is at `/admin/changes/`. An undo is one commit marked `[skip ci]` on the branch the
     editor saves to, and it never rewrites history.
   - Four new class names and three CSS values are safe to use in custom CSS. The guide, Changing the
-    code, lists them.
+    code, will list them when 1.2.0 is out.
   - Design is no longer a form in the editor's configuration, so `cms.extend` can't change it.
   - Posts and pages can have `translation`, and posts `composition`. If your site already uses either
     name for something else, rename yours before you update.
+- **Fixed.**
+  - **Publish Changes** turns grey the moment you press it, so you can't press it twice.
+  - `shinuchi check` no longer reports links that a page only shows inside code.
 - **Good to know.** Custom CSS stays on in every look. If you have some, look through the preview before
   you publish.
 - **Site changes needed.** None. To try this version, set the four `@shinuchi/*` packages in
   `package.json` to `1.2.0-rc.1` and run `pnpm install`.
-- **Checks run.** _To be filled in from the release's own run._
+- **Checks run.** The full test suite, the licence scan, the starter site built from the packed
+  packages, and posts saved to GitHub through the editor. On a real site: publishing a look, going back
+  to Original, and undoing an edit, a new post, a deleted post and a design.
 
 ## 1.1.1
 
