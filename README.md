@@ -91,9 +91,10 @@ errors and nothing to pay. This tests a day's traffic and its cost, not a sudden
 
 </details>
 
-Your readers get quick, quiet pages: no JavaScript, no trackers and no cookie banner. This is how a new
-Shinuchi site scores in [Lighthouse](https://developer.chrome.com/docs/lighthouse), Google's page test,
-on a simulated phone with a slow connection:
+Your readers get quick, quiet pages: no trackers, no cookie banner, and no JavaScript except a small
+script on posts with moving blocks or a Copy button. This is how a new Shinuchi site scores in
+[Lighthouse](https://developer.chrome.com/docs/lighthouse), Google's page test, on a simulated phone
+with a slow connection:
 
 <img src=".github/images/lighthouse.svg" width="100%" alt="Lighthouse scores: Performance 100, Accessibility 100, Best practices 100, SEO 92">
 
@@ -102,10 +103,10 @@ on a simulated phone with a slow connection:
 
 <br>
 
-Lighthouse 13.0.1, mobile, the middle of 3 runs each on the home page, a post and the subscribe page
-of a site on Cloudflare's free plan, 25 December 2026. The main content showed after 1.0 seconds on
-the home page and 1.2 on a post with pictures and formulas. Your own pictures, fonts and code can
-change the result.
+Lighthouse 13.0.1, mobile, the middle of 3 runs each on the home page, both starter posts and the
+subscribe page of a new 1.1 site, run on our own computer on 1 January 2027. The main content showed
+after 0.9 seconds on the home page and the post full of blocks, and 1.4 on the post with a cover
+picture and formulas. Your own pictures, fonts and code can change the result.
 
 The 8 points are a choice. Your site asks AI companies not to train on your writing, and Lighthouse
 doesn't know that line yet. You can turn it off in settings.

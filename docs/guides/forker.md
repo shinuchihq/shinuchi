@@ -38,7 +38,7 @@ From the lightest touch to the deepest:
    Give each theme a name of its own; `default` is Shinuchi's. `tokens` are the theme's own colours, fonts, text size, line length and corner rounding, and what the writer sets under **Design** wins over them. Setting `theme` in code wins over the writer's choice. If you remove a theme the site was using, the site goes back to the default look and the build says so.
 5. **Eject everything.** `pnpm shinuchi eject --all` copies all of Shinuchi's site code into `src/shell/` and points `astro.config.ts` at it. From then on it's yours to look after, and upgrades become manual merges. The copy keeps Shinuchi's [licence](https://github.com/shinuchihq/shinuchi/blob/main/LICENSING.md).
 
-Pages ship no JavaScript, load nothing from other sites, and must stay within the page budgets: 50 KB for a post, one CSS file of at most 15 KB, and at most 4 font files. `pnpm check` measures them, with accessibility, contrast, links and Lighthouse, and CI runs it on every push.
+Pages ship no JavaScript, apart from small scripts on posts with moving blocks or a **Copy** button. They load nothing from other sites, and must stay within the page budgets: 50 KB for a post, one CSS file of at most 15 KB, and at most 4 font files. `pnpm check` measures them, with accessibility, contrast, links and Lighthouse, and CI runs it on every push.
 
 ### Class names that stay the same
 
