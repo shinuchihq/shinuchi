@@ -47,7 +47,7 @@ When settings aren't enough, add your own CSS in the editor or replace any compo
 
 ## Posts your readers can play with
 
-New in 1.1, now being tested. New sites start on 1.0 and get this as an update.
+New in 1.1. Turn on **Post blocks** under **Site settings** → **Features**.
 
 <img src=".github/images/blocks.webp" width="100%" alt="Four posts: a harbour at high and low tide with a divider between them, a graph of the tide with sliders, a bar chart of foggy mornings, and a bread recipe with a servings box">
 
