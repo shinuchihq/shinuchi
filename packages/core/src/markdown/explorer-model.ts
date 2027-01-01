@@ -73,18 +73,27 @@ export function paths(
     return bands;
   }
   return formulas.map((f) => {
+    // Each point is a step from the one before, which compresses far better than its position.
+    // Heights are whole tenths, so the steps add up to the same curve.
     let path = '';
-    let pen = 'M';
+    let before = NaN;
+    let pen = 'l';
     for (let i = 0; i <= 240; i++) {
       input.x = xMin + (xMax - xMin) * (i / 240);
       const v = f(input);
       if (!Number.isFinite(v) || v < yMin || v > yMax) {
-        pen = 'M';
+        before = NaN;
         continue;
       }
-      const top = 40 + ((yMax - v) / (yMax - yMin)) * 240;
-      path += pen + String(60 + i * 2) + ' ' + String(Math.round(top * 10) / 10);
-      pen = 'L';
+      const top = Math.round(400 + ((yMax - v) / (yMax - yMin)) * 2400);
+      if (Number.isNaN(before)) {
+        path += 'M' + String(60 + i * 2) + ' ' + String(top / 10);
+        pen = 'l';
+      } else {
+        path += pen + '2 ' + String((top - before) / 10);
+        pen = ' ';
+      }
+      before = top;
     }
     return path;
   });

@@ -96,7 +96,8 @@
    at its end, so nothing shows when everything fits (CSS only; the shadows are backgrounds, under
    the text). */
 .shell-table,
-.katex-display {
+.katex-display,
+.shell-formula[tabindex] {
   --_cover: var(--shell-color-background);
   --_shade: color-mix(in srgb, var(--shell-color-text) 16%, transparent);
   background-image:
@@ -427,9 +428,18 @@
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
-.shell-block-explorer math {
-  max-width: 100%;
+/* A wide formula wraps between the parts of its sum, and scrolls if one part is still too wide. */
+.shell-formula[tabindex] {
+  display: block;
+  padding-block: 0.25em;
   overflow-x: auto;
+  overflow-y: hidden;
+  overflow-wrap: normal;
+}
+/* Brackets grow around a fraction only in a font made for maths, which these systems come with. */
+.shell-formula math {
+  margin-block: 0.15em;
+  font-family: 'STIX Two Math', 'Cambria Math', 'Noto Sans Math', math;
 }
 
 /*
@@ -605,6 +615,91 @@
 
 .shell-prose .shell-block-gallery figure {
   margin: 0 0 1em;
+}
+
+/* Where the browser can draw them, arrows and a dot for each picture, which show one at a time.
+   Elsewhere the edge of the next picture says there are more. */
+@supports selector(::scroll-marker) {
+  .shell-block-gallery[role='region'] {
+    anchor-name: --_gallery;
+    anchor-scope: --_gallery;
+    scroll-marker-group: after;
+    scrollbar-width: none;
+  }
+
+  .shell-gallery-list > li {
+    flex-basis: 100%;
+  }
+
+  .shell-block-gallery::scroll-button(*) {
+    position: absolute;
+    z-index: 1;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--shell-color-border);
+    border-radius: 50%;
+    background: var(--shell-color-background);
+    color: var(--shell-color-text);
+    font: 700 1.25rem/1 var(--shell-font-body);
+    cursor: pointer;
+    position-anchor: --_gallery;
+  }
+
+  .shell-block-gallery::scroll-button(left) {
+    content: '←' / 'Previous picture';
+    position-area: center span-right;
+    justify-self: start;
+    margin-left: 0.5rem;
+  }
+
+  .shell-block-gallery::scroll-button(right) {
+    content: '→' / 'Next picture';
+    position-area: center span-left;
+    justify-self: end;
+    margin-right: 0.5rem;
+  }
+
+  .shell-block-gallery::scroll-button(*):disabled {
+    visibility: hidden;
+  }
+
+  .shell-block-gallery::scroll-button(*):focus-visible,
+  .shell-gallery-list > li::scroll-marker:focus-visible {
+    outline: 2px solid var(--shell-color-accent);
+    outline-offset: 2px;
+  }
+
+  .shell-block-gallery::scroll-marker-group {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem;
+    margin-block: -1.75em 1.5em;
+  }
+
+  .shell-gallery-list {
+    counter-reset: picture;
+  }
+
+  .shell-gallery-list > li {
+    counter-increment: picture;
+  }
+
+  .shell-gallery-list > li::scroll-marker {
+    content: '' / 'Picture ' counter(picture);
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+    border: 7px solid var(--shell-color-background);
+    border-radius: 50%;
+    background: var(--shell-color-muted);
+    cursor: pointer;
+  }
+
+  .shell-gallery-list > li::scroll-marker:target-current {
+    border-width: 4px;
+    background: var(--shell-color-accent);
+  }
 }
 
 .shell-stepper-radio {

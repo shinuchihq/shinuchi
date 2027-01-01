@@ -87,6 +87,41 @@ test.describe('a reader with scripts off on a narrow screen', () => {
     expect(requests.filter((url) => new URL(url).origin !== origin)).toEqual([]);
   });
 
+  test('gives the gallery arrows and a dot for each picture where the browser can draw them', async ({
+    page,
+  }) => {
+    await page.goto('/field-notes/');
+    const gallery = page.getByRole('region', { name: 'Gallery' });
+    const left = () => gallery.evaluate((e: { scrollLeft: number }) => e.scrollLeft);
+    test.skip(!(await page.evaluate("CSS.supports('selector(::scroll-marker)')")));
+    // The browser draws these itself, so they aren't in the page: read what assistive technology
+    // is told about them, and press where the arrow is.
+    const client = await page.context().newCDPSession(page);
+    const { nodes } = (await client.send('Accessibility.getFullAXTree')) as {
+      nodes: { role?: { value?: string }; name?: { value?: string } }[];
+    };
+    const drawn = nodes.map((node) => `${node.role?.value ?? ''} ${node.name?.value ?? ''}`);
+    expect(drawn).toEqual(
+      expect.arrayContaining(['button Next picture', 'link Picture 1', 'link Picture 2']),
+    );
+    await gallery.scrollIntoViewIfNeeded();
+    const box = await gallery.boundingBox();
+    if (box === null) throw new Error('The gallery is not on the page');
+    await page.mouse.click(box.x + box.width - 30, box.y + box.height / 2);
+    // Two pictures, so the next one is the end. The first arrow shows once the slide is over.
+    await expect
+      .poll(() =>
+        gallery.evaluate(
+          (e: { scrollLeft: number; scrollWidth: number; clientWidth: number }) =>
+            e.scrollWidth - e.clientWidth - e.scrollLeft,
+        ),
+      )
+      .toBeLessThan(1);
+    await page.waitForTimeout(200);
+    await page.mouse.click(box.x + 30, box.y + box.height / 2);
+    await expect.poll(left).toBe(0);
+  });
+
   test('shows one step at a time, with Previous and Next where there is a step to go to', async ({
     page,
   }) => {

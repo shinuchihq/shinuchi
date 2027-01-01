@@ -106,7 +106,7 @@ With **Post blocks** on, **Insert** has five more blocks. None needs JavaScript,
 - **Details**: titles that readers open to see the text under them, for questions and answers, a spoiler or a proof. The text can use bold, links and lists.
 - **Button**: a label and a link, such as **Book a table** with `/visit/`, a web address, or `mailto:` or `tel:` with an email address or phone number.
 - **Menu**: sections of items, each with a name and, if you like, a description, a price written as you want it shown, and tags such as `vegan`. Readers tick tags to show only the items that have all of them. Use up to 12 different tags in one menu.
-- **Gallery**: images readers swipe through, each with a description for someone who can't see it and, if you like, a caption.
+- **Gallery**: images readers swipe through, one at a time. Some browsers, such as Chrome and Edge, add arrows and a dot for each image; in others, the edge of the next one shows there is more. Each has a description for someone who can't see it and, if you like, a caption.
 - **Steps**: images shown one at a time with **Previous** and **Next**, each with a description and a caption saying what happens. A title, such as Folding a crane, names the steps for screen readers.
 
 Turning Post blocks off leaves all of it on the page as plain text, lists and images.

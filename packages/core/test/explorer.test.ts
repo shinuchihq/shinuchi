@@ -48,6 +48,13 @@ it('renders the starting value, math and a labelled control before any script ru
   expect(off.html).not.toMatch(/<input|<shell-explorer/);
 });
 
+it('lets keyboards reach a formula too wide for a phone, and no other', async () => {
+  const wide = 'n * sin(x / 6.21 - n * x / 90) * cos(x / 6.21 - n * x / 90)';
+  const reach = /role="math" aria-label="[^"]+" tabindex="0"/;
+  expect((await render(block(wide, 'plot'))).html).toMatch(reach);
+  expect((await render(block())).html).not.toMatch(reach);
+});
+
 it('draws a plot with breaks at undefined samples and no invalid path data', async () => {
   const { html } = await render(block('1 / x', 'plot'));
   expect(html).toContain('<svg');

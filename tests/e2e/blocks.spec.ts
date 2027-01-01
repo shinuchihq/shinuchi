@@ -144,7 +144,7 @@ test('a reader without scripts can see the value and formula on a narrow screen'
     await page.goto('/colophon/');
     const block = page.locator('shell-explorer');
     await expect(block.locator('output')).toHaveText('6');
-    await expect(block.locator('math')).toHaveAttribute('aria-label', 'n * 2');
+    await expect(block.getByRole('math', { name: 'n * 2' })).toHaveText(/n\s*×\s*2/);
     await expect(block.getByRole('slider')).toBeDisabled();
     expect(
       await block.evaluate(

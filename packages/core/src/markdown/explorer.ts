@@ -8,6 +8,7 @@ import {
   type Explorer,
   type Slider,
 } from './explorer-model.js';
+import { formulaMath } from './formula-math.js';
 
 const named = (item: unknown): item is Record<string, unknown> & { label: string } =>
   !!item &&
@@ -121,15 +122,14 @@ export function readExplorer(source: string): Explorer | null {
   }
 }
 
+/** Wider than this, in characters, part of a formula may have to scroll on a phone. */
+const WIDE = 16;
+
+/** A wide formula takes a line of its own, and keyboards can reach it to scroll it. */
 function math(formula: string) {
-  const tokens =
-    formula.match(/[a-zA-Z][a-zA-Z0-9_]*|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|\S/g) ?? [];
-  const items = tokens.map((token) => {
-    if (/^[a-zA-Z]/.test(token)) return `<mi>${token === 'pi' ? 'π' : token}</mi>`;
-    if (/^[\d.]/.test(token)) return `<mn>${token}</mn>`;
-    return `<mo>${token === '*' ? '×' : escape(token)}</mo>`;
-  });
-  return `<math aria-label="${escape(formula)}"><mrow>${items.join('')}</mrow></math>`;
+  const { pieces, width } = formulaMath(formula);
+  const reach = width > WIDE ? ' tabindex="0"' : '';
+  return `<span class="shell-formula" role="math" aria-label="${escape(formula)}"${reach}>${pieces.join(' ')}</span>`;
 }
 
 export function explorerHtml(block: Explorer, enabled: boolean): string {
@@ -147,7 +147,7 @@ export function explorerHtml(block: Explorer, enabled: boolean): string {
     .map(({ label, formula }, i) => {
       const value = display(compute[i]?.(values) ?? NaN);
       const result = block.mode === 'values' ? ` = <output>${value}</output>` : '';
-      return `<p>${escape(label)} · ${enabled ? math(formula) : escape(formula)}${result}</p>`;
+      return `<p>${escape(label)}: ${enabled ? math(formula) : escape(formula)}${result}</p>`;
     })
     .join('');
   const caption = `<p>${escape(block.description)}</p>`;
