@@ -4,6 +4,16 @@ Changes to the `@shinuchi/*` packages and the template, newest first. The four p
 version. Within 1.x, the content format, the settings, the URLs and the Worker's API don't change,
 so an upgrade never needs edits to your posts or settings.
 
+## 1.1.1
+
+- **Formulas in explorers look like maths.** They print with fractions, powers and roots, and wrap on
+  a phone. You still type them the same way. A formula too wide to fit can now be scrolled with the
+  keyboard, and no longer shows a second scrollbar.
+- **Galleries show one picture at a time,** with arrows and a dot for each picture, in browsers that
+  can draw them, such as Chrome and Edge. Elsewhere they work as before. They still need no JavaScript.
+- **New sites start with a better second post.** "What can a post do?" crashes two galaxies, plays a
+  harp, drains a harbour and folds a paper boat, and says how to add each block.
+
 ## 1.1.0
 
 Posts your readers can play with, blocks anyone can make, and a choice of themes.
