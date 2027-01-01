@@ -1,2 +1,2 @@
 // The package version, reported by /api/health. scripts/release.mjs bump sets it with the others.
-export const VERSION = '1.1.1';
+export const VERSION = '1.2.0-rc.1';

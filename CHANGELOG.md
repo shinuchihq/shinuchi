@@ -7,8 +7,7 @@ so an upgrade never needs edits to your posts or settings.
 ## 1.2.0-rc.1
 
 The first release candidate of 1.2: looks, which change the design of your whole site without code. Try
-it on a test site first. Until you choose a look, only the Steps block
-looks different on your site.
+it on a test site first. Until you choose a look, only the Steps block looks different on your site.
 
 - **Four looks.** Each one arranges the home page, posts, archive, blocks and print in its own way, in
   light and dark.
