@@ -1,18 +1,80 @@
 # Making a block
 
-A block is something a writer adds to a post by filling in a form: a list of tour dates, a quiz, a price calculator. This guide is for making one that other people's sites can use. To add a block someone else made, see [Blocks other people made](writer.md#blocks-other-people-made).
+A block is something you add to a post by filling in a form: a list of tour dates, a quiz, a price calculator. This guide shows how to make your own, for your site or for anyone's. To add a block someone else made, see [Blocks other people made](writer.md#blocks-other-people-made).
 
 There are three kinds. Start with the first; most blocks need no more.
 
-| Kind | What it is | Who can add it |
-| --- | --- | --- |
-| Template | One text file of HTML and CSS, with places for the writer's words. No code | Any writer, in the editor |
-| Sealed | One text file holding a whole HTML page with its own scripts, which runs in a frame cut off from everything | Any writer who trusts you |
-| Module | An npm package that draws blocks while the site is built | Whoever edits the site's code |
+| Kind | What it is | You need to know | Who can add it |
+| --- | --- | --- | --- |
+| [Template](#a-template-block) | One text file of HTML and CSS, with places for the writer's words. No code | A little HTML and CSS | Any writer, in the editor |
+| [Sealed](#a-block-with-its-own-code) | One text file holding a whole HTML page with its own scripts, which runs in a frame cut off from everything | JavaScript | Any writer who trusts you |
+| [Module](#a-module) | An npm package that draws blocks while the site is built | TypeScript and Astro | Whoever edits the site's code |
+
+If you want something interactive in one post only, you don't need a block. Write it as an ordinary web page in one file, and add it with [**Insert → Simulation**](writer.md#simulations).
+
+## Your first block
+
+You need your own site, with **Post blocks** on under **Site settings** → **Features**. There's nothing to install. This is a whole block, a timeline:
+
+````html
+---
+format: shell-block
+version: 1
+name: my/timeline
+title: Timeline
+description: Dates down the side, and what happened next to each one.
+author: Your name
+license: CC0-1.0
+tier: template
+fields:
+  - name: moments
+    label: Moments
+    widget: list
+    fields:
+      - { name: when, label: When, widget: string }
+      - { name: what, label: What happened, widget: string }
+example:
+  moments:
+    - { when: "1969", what: People walk on the Moon. }
+    - { when: "1977", what: Voyager 1 leaves for the stars. }
+---
+<ol class="line">
+  {{#moments}}
+  <li><strong>{{when}}</strong> {{what}}</li>
+  {{/moments}}
+</ol>
+
+<style>
+  .line {
+    list-style: none;
+    padding-inline-start: var(--shell-space-4);
+    border-inline-start: 3px solid var(--shell-color-accent);
+  }
+</style>
+````
+
+1. Copy it into any text editor and change `my` in `my/timeline` to your own name, in lowercase letters, digits and hyphens. Put your name after `author` too.
+2. In your site's editor, open **Blocks** in the top bar, then **Paste a block instead**. Paste it and press **Check this block**. You see the form's fields and the example in your site's style.
+3. Press **Add this block**, then **Publish Changes**. About 2 minutes later, reload the editor.
+4. Open a post, click in its **Body** and choose **Insert** → **Timeline**. Fill in the form and press **Insert**.
+
+Now change it. To give each moment a longer story, add a field under `what`:
+
+```yaml
+      - { name: story, label: Story, widget: markdown, required: false }
+```
+
+Then show it, just before `</li>`:
+
+```html
+{{#story}}<div>{{story}}</div>{{/story}}
+```
+
+Paste the whole file in again and check it. Because the name is the same, it replaces the first one, and the posts that use it keep working.
 
 ## A template block
 
-Save this as `opening-times.block.html`:
+This one has an optional field and a note. To send a block to someone, save it as a file whose name ends in `.block.html`, such as `opening-times.block.html`:
 
 ````html
 ---
@@ -54,12 +116,31 @@ example:
 </style>
 ````
 
-- **The top part** says what the block is and lists its **fields**, which become the writer's form. `name` is your name and the block's, in lowercase letters, digits and hyphens. The widgets are `string`, `text`, `markdown`, `number`, `boolean`, `select`, `datetime`, `image`, `list` and `object`.
+- **The top part** says what the block is and lists its **fields**, which become the writer's form. `name` is your name and the block's, in lowercase letters, digits and hyphens. The [kinds of field](#kinds-of-field) are below.
 - **`example`** is what a writer sees before adding the block. Use real-looking words and fill in every field at least once.
 - **`{{day}}`** shows a value. `{{#days}}…{{/days}}` repeats for each item, or shows once when there is a value. `{{^hours}}…{{/hours}}` shows when there isn't.
 - **The style** is one `<style>` element, up to 4 KB when compressed. It can only style your block. Use the site's own values, such as `var(--shell-color-accent)` and `var(--shell-space-4)`, so the block suits every site it lands on.
 
 There are no scripts, forms, buttons or frames, and nothing loads from another site. Sites leave out what isn't allowed, and the Blocks page tells the writer what was left out. Aim for nothing.
+
+### Kinds of field
+
+Every field needs a `name`, a `label` and a `widget`. Any field can also have a `hint`, which shows under it in the form, and `required: false`, which lets the writer leave it empty.
+
+| `widget` | What the writer gets | You can also set |
+| --- | --- | --- |
+| `string` | One line of text | `default` |
+| `text` | Several lines of plain text | `default` |
+| `markdown` | Text with bold, links and lists | `default` |
+| `number` | A number | `min`, `max`, `default`, and `value_type: int` for whole numbers only |
+| `boolean` | A switch | `default` |
+| `select` | A menu of choices | `options: [Small, Large]`, which it must have, and `default` |
+| `datetime` | A date and time | `time_format: false` for a day without a time, and `default` |
+| `image` | A picture. Use `{{photo}}` as the `src` of an `<img>`, and a `string` field for its `alt` text | |
+| `list` | As many items as they like, each with the same `fields` | `fields`, which it must have, and `min` and `max` items |
+| `object` | A group of `fields` under one heading | `fields`, which it must have |
+
+A file can have up to 60 fields, and a template block's file can be up to 64 KB.
 
 ### Add it to your site and check it
 
@@ -83,14 +164,62 @@ Send people the new file. Their site checks every post that uses the block befor
 
 ## A block with its own code
 
-Set `tier: sealed`, and make everything after the second `---` a complete HTML page, from `<!doctype html>` to `</html>`, with its scripts and styles inside it. The writer's values arrive in one element, which the page must hold once, empty:
+Set `tier: sealed`, and make everything after the second `---` a complete HTML page, from `<!doctype html>` to `</html>`, with its scripts and styles inside it. This one is a dice the reader can roll:
 
 ````html
-<script type="application/json" id="shell-settings"></script>
-<script>
-  const settings = JSON.parse(document.getElementById('shell-settings').textContent);
-</script>
+---
+format: shell-block
+version: 1
+name: my/dice
+title: Dice
+description: A dice readers can roll, with as many sides as you choose.
+author: Your name
+license: CC0-1.0
+tier: sealed
+fields:
+  - { name: sides, label: Sides, widget: number, value_type: int, min: 2, max: 100 }
+example:
+  sides: 6
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>Dice</title>
+    <style>
+      :root { color-scheme: light dark; font: 1.25rem system-ui; }
+      body { display: grid; place-content: center; justify-items: center; min-height: 90vh; }
+      output { font-size: 5rem; }
+      button { font: inherit; padding: 0.75rem 2rem; }
+    </style>
+  </head>
+  <body>
+    <output id="face">?</output>
+    <button id="roll">Roll</button>
+
+    <script type="application/json" id="shell-settings"></script>
+    <script>
+      const settings = JSON.parse(document.getElementById('shell-settings').textContent);
+      const face = document.getElementById('face');
+      document.getElementById('roll').onclick = () => {
+        face.textContent = 1 + Math.floor(Math.random() * settings.sides);
+      };
+    </script>
+  </body>
+</html>
 ````
+
+The writer's values arrive in the element with the id `shell-settings`, which the page must hold once, empty, exactly as it is here. `JSON.parse` turns it into an object with a property for each field, so the field `sides` is `settings.sides`. A block without fields can leave both lines out.
+
+To write one of your own:
+
+1. Start with the page alone, without the part between the hyphens. Save it as `dice.html`, put test values in the element, such as `{"sides":6}`, and open the file in your browser. Change it and reload until it works.
+2. Empty the element again, and put the part between the hyphens above the page, with a field for each value.
+3. Add it on the **Blocks** page, as you did with [your first block](#your-first-block). The page says it runs code and asks whether you trust its maker.
+4. Insert it in an unlisted post, with a picture and a description, then publish and press **Start**. The editor's preview shows only the picture.
+
+What to know:
 
 - **It loads and sends nothing.** Fonts, pictures and libraries go inside the file. The browser blocks everything else, so there's no `fetch`, no storage and no way to reach the post around it.
 - **It starts when a reader presses Start.** Until then, and in email, feeds and print, they see the picture and description the writer gives. Those two fields and the height are added for you. A sealed block can't have picture fields of its own.

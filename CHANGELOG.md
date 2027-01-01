@@ -12,7 +12,10 @@ so an upgrade never needs edits to your posts or settings.
 - **Galleries show one picture at a time,** with arrows and a dot for each picture, in browsers that
   can draw them, such as Chrome and Edge. Elsewhere they work as before. They still need no JavaScript.
 - **New sites start with a better second post.** "What can a post do?" crashes two galaxies, plays a
-  harp, drains a harbour and folds a paper boat, and says how to add each block.
+  harp, drains a harbour and folds a paper boat. It says how to add each block, and ends with two
+  small ones to copy, change and make your own, one of them with code.
+- **The guide to making a block starts from the beginning,** with a first block in four steps, every
+  kind of field, and how to write and test a block that runs code.
 
 ## 1.1.0
 

@@ -302,6 +302,111 @@ href: /admin/
 
 There are two more to find: **Contents** lists a long post's headings, and **Place** gives a shop its opening hours and directions.
 
-To make a block nobody has thought of yet, give [Making a block](https://github.com/shinuchihq/shinuchi/blob/main/docs/guides/blocks.md) to an AI assistant and say what you want.
+## Invent a block
+
+If the block you want doesn't exist, make it. A block is one text file, and this is a whole one, a timeline:
+
+```html title="timeline.block.html"
+---
+format: shell-block
+version: 1
+name: my/timeline
+title: Timeline
+description: Dates down the side, and what happened next to each one.
+author: Your name
+license: CC0-1.0
+tier: template
+fields:
+  - name: moments
+    label: Moments
+    widget: list
+    fields:
+      - { name: when, label: When, widget: string }
+      - { name: what, label: What happened, widget: string }
+example:
+  moments:
+    - { when: "1969", what: People walk on the Moon. }
+    - { when: "1977", what: Voyager 1 leaves for the stars. }
+---
+<ol class="line">
+  {{#moments}}
+  <li><strong>{{when}}</strong> {{what}}</li>
+  {{/moments}}
+</ol>
+
+<style>
+  .line {
+    list-style: none;
+    padding-inline-start: var(--shell-space-4);
+    border-inline-start: 3px solid var(--shell-color-accent);
+  }
+</style>
+```
+
+Try it now:
+
+1. Copy it, then open **Blocks** in the editor's top bar.
+2. Open **Paste a block instead**, paste it and press **Check this block**. You'll see it in your site's own style.
+3. Press **Add this block**, then **Publish Changes**. After about 2 minutes, reload the editor. **Timeline** is in the **Insert** menu.
+
+It has three parts:
+
+- **Between the lines of hyphens** are its name and its **fields**, which become the form you fill in.
+- **The HTML** says where your words go. `{{when}}` shows a field, and everything from `{{#moments}}` to `{{/moments}}` repeats for each moment.
+- **The style** says how it looks. `var(--shell-color-accent)` is your site's accent colour, so the block matches your theme.
+
+Change a label or a colour, then paste it in again. That's how you make the next one.
+
+### Add some code
+
+The galaxies and the harp run JavaScript, and your blocks can too. Set `tier: sealed`, then write a whole web page under the second line of hyphens. This one is a dice:
+
+```html title="dice.block.html"
+---
+format: shell-block
+version: 1
+name: my/dice
+title: Dice
+description: A dice readers can roll, with as many sides as you choose.
+author: Your name
+license: CC0-1.0
+tier: sealed
+fields:
+  - { name: sides, label: Sides, widget: number, value_type: int, min: 2, max: 100 }
+example:
+  sides: 6
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>Dice</title>
+    <style>
+      :root { color-scheme: light dark; font: 1.25rem system-ui; }
+      body { display: grid; place-content: center; justify-items: center; min-height: 90vh; }
+      output { font-size: 5rem; }
+      button { font: inherit; padding: 0.75rem 2rem; }
+    </style>
+  </head>
+  <body>
+    <output id="face">?</output>
+    <button id="roll">Roll</button>
+
+    <script type="application/json" id="shell-settings"></script>
+    <script>
+      const settings = JSON.parse(document.getElementById('shell-settings').textContent);
+      const face = document.getElementById('face');
+      document.getElementById('roll').onclick = () => {
+        face.textContent = 1 + Math.floor(Math.random() * settings.sides);
+      };
+    </script>
+  </body>
+</html>
+```
+
+Add it the same way. Your form asks how many sides it has, and your number reaches the code as `settings.sides`. Like a simulation, it runs sealed off from your site, and only once a reader presses Start.
+
+[Making a block](https://github.com/shinuchihq/shinuchi/blob/main/docs/guides/blocks.md) goes through every part, with the kinds of field you can use and how to test your block. You can also give that page to an AI assistant and say what you want.
 
 This post is yours too. Keep it, take it apart to see how it's made, or delete it.
