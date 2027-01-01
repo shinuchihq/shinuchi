@@ -2,7 +2,7 @@
 // Each is drawn by the module's own component, two on one page keep to themselves, its script loads
 // only where one is used, and readers without scripts still get the answer.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test.js';
 
 const SCRIPT = '/_shell/blocks/almanac/bed.js';
 

@@ -1,0 +1,23 @@
+.shell-archive .shell-archive-list {
+  counter-reset: row;
+}
+
+.shell-archive .shell-archive-list li {
+  border-top: 1px dotted;
+  break-inside: avoid;
+}
+
+.shell-archive .shell-archive-list li::before {
+  color: var(--shell-color-accent);
+  font: 1rem var(--shell-font-mono);
+  counter-increment: row;
+  content: counter(row, decimal-leading-zero);
+  content: counter(row, decimal-leading-zero) / '';
+}
+
+@media (min-width: 58rem) {
+  .shell-archive .shell-archive-list {
+    columns: 2;
+    column-gap: 3rem;
+  }
+}

@@ -1,0 +1,26 @@
+/* Quiet around the pictures: hairlines, light headings and small technical labels. */
+.shell-prose {
+  --_label: 400 0.81rem / 1.6 var(--shell-font-mono);
+}
+
+.shell-prose :is(.shell-block-event, .shell-block-recipe) > h2,
+.shell-prose .shell-block-menu > h3,
+.shell-place-name,
+.shell-event-date > :last-child {
+  font-weight: 500;
+  letter-spacing: calc(-0.04em * var(--_tight));
+}
+
+.shell-prose .shell-block-event > .shell-event-date {
+  min-width: 3.25rem;
+  padding: 0;
+  border: 0;
+  text-align: start;
+}
+
+.shell-prose .shell-figure img {
+  max-width: min(100%, 85vh * var(--_shape, 99));
+  max-height: 85vh;
+  margin-inline: auto;
+  object-fit: contain;
+}

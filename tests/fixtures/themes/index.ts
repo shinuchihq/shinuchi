@@ -1,5 +1,6 @@
-// Two installed themes for Settings → Design → Theme (CP-0001), each a folder as a package would hold
-// it: tokens for the colours, a stylesheet, and components in place of Shinuchi's own.
+// Two themes for the tests (CP-0001), each a folder as a package would hold it: tokens for the
+// colours, a stylesheet, and components in place of Shinuchi's own. No site has them:
+// installThemes() in scripts/sites.mjs puts them in a copy of the example.
 import { fileURLToPath } from 'node:url';
 import type { ShellTheme } from '@shinuchi/core';
 

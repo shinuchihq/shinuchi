@@ -1,0 +1,90 @@
+---
+// One home section that isn't a list of posts (CP-0009): the intro, a text, the subscribe box or the
+// tags. The original home page and a look's (CP-0023) share it. titled is false when the header
+// already holds the site's title, and the intro shows only its note.
+import SubscribeForm from 'virtual:shell/components/SubscribeForm';
+import {
+  consentNoticeHtml,
+  noteHtml,
+  settings,
+  subscribeWords,
+  type HomeSectionView,
+} from '@shinuchi/core/internal';
+
+interface Props {
+  section: HomeSectionView;
+  id: string;
+  titled?: boolean;
+}
+
+const { section, id, titled = true } = Astro.props;
+const { site } = settings;
+// A subscribe section without words of its own shows the newsletter's (CP-0010) inside its box.
+const words = subscribeWords();
+---
+
+{(() => {
+  switch (section.type) {
+    case 'intro':
+      return (
+        <div class="shell-section shell-section-intro">
+          {titled && <h1 class="shell-home-title">{site.title}</h1>}
+          {titled && site.tagline && <p class="shell-home-tagline">{site.tagline}</p>}
+          {section.note && <div class="shell-section-note" set:html={noteHtml(section.note)} />}
+        </div>
+      );
+    case 'text':
+      return (
+        <div class="shell-section shell-section-text">
+          <div class="shell-section-note" set:html={noteHtml(section.note)} />
+        </div>
+      );
+    case 'subscribe':
+      return (
+        settings.newsletter.enabled && (
+          <section
+            class="shell-section shell-section-subscribe"
+            aria-labelledby={section.heading ? id : undefined}
+            aria-label={section.heading ? undefined : 'Subscribe'}
+          >
+            {section.heading && (
+              <h2 class="shell-section-heading" id={id}>
+                {section.heading}
+              </h2>
+            )}
+            {section.text && <p class="shell-section-lead">{section.text}</p>}
+            <SubscribeForm
+              source="/"
+              variant="inline"
+              consentNoticeHtml={consentNoticeHtml()}
+              enabled={settings.newsletter.enabled}
+              {...(section.heading || section.text
+                ? {}
+                : {
+                    heading: words.heading,
+                    ...(words.textHtml === '' ? {} : { textHtml: words.textHtml }),
+                  })}
+            />
+          </section>
+        )
+      );
+    case 'tags':
+      return (
+        <section class="shell-section shell-section-tags" aria-labelledby={id}>
+          <h2 class="shell-section-heading" id={id}>
+            {section.heading}
+          </h2>
+          <ul class="shell-tag-index">
+            {section.tags.map((tag) => (
+              <li>
+                <a href={`/tags/${tag.slug}/`}>{tag.title}</a>{' '}
+                <span class="shell-count">
+                  {tag.count} {tag.count === 1 ? 'post' : 'posts'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      );
+  }
+})()}

@@ -80,6 +80,8 @@ export const STABLE_CLASSES = {
     'shell-author-links',
   ],
   subscribe: ['shell-subscribe', 'shell-consent'],
+  /** Only under a look (CP-0023). */
+  looks: ['shell-opener', 'shell-noted', 'shell-notes', 'shell-plates'],
 } as const;
 
 export const STABLE_CLASS_LIST: readonly string[] = Object.values(STABLE_CLASSES).flat();

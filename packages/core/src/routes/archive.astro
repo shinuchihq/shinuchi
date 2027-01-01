@@ -1,23 +1,44 @@
 ---
 // /archive/ (Build tab, Pages): h1 Archive, then ArchiveList, grouped by year in site.timezone, newest
-// first. Live public posts only.
+// first. Live public posts only. Under a look (CP-0023) it takes the look's frame, starts with a link
+// to each year when it covers more than one, and may show each post's cover.
+import type { ImageRef } from '@shinuchi/core';
 import Layout from '../components/Layout.astro';
 import ArchiveList from 'virtual:shell/components/ArchiveList';
 import {
   archiveGroups,
   getAuthors,
   livePublicPosts,
+  overridden,
+  settings,
   simpleHead,
+  thumbnailSizes,
   toSummary,
 } from '@shinuchi/core/internal';
 
 const authors = await getAuthors();
-const posts = await Promise.all((await livePublicPosts()).map((p) => toSummary(p, authors)));
+const look = settings.look?.look;
+const contact = look?.archive === 'contact';
+const posts = await Promise.all(
+  (await livePublicPosts()).map((p) => toSummary(p, authors, contact ? 'thumbnail' : 'page')),
+);
+const groups = archiveGroups(posts);
+// A site's own ArchiveList may not mark its years, so nothing could link to them.
+const years =
+  look !== undefined && groups.length > 1 && !overridden.includes('ArchiveList') ? groups : [];
+const pictures = contact ? { pictures: (cover: ImageRef) => `auto, ${thumbnailSizes(cover)}` } : {};
 ---
 
 <Layout head={simpleHead('Archive', '/archive/')}>
-  <div class="shell-column">
+  <div class={look === undefined ? 'shell-column' : 'shell-wide'}>
     <h1 class="shell-page-title">Archive</h1>
-    {posts.length > 0 ? <ArchiveList groups={archiveGroups(posts)} /> : <p>No posts yet.</p>}
+    {years.length > 0 && (
+      <nav class="shell-years" aria-label="Years">
+        {years.map(({ year }) => (
+          <a href={`#year-${String(year)}`}>{year}</a>
+        ))}
+      </nav>
+    )}
+    {posts.length > 0 ? <ArchiveList groups={groups} {...pictures} /> : <p>No posts yet.</p>}
   </div>
 </Layout>

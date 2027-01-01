@@ -148,6 +148,8 @@ export function settingsModule(plan: SitePlan, generator: string): string {
     cacheDir: plan.cacheDir,
     tagsDir: join(plan.root, 'src/content/tags'),
     pagesDir: join(plan.root, 'src/content/pages'),
+    publicDir: join(plan.root, 'public'),
+    overridden: plan.overridden,
   };
   return Object.entries(values)
     .map(([name, value]) => `export const ${name} = ${JSON.stringify(value)};`)
@@ -173,6 +175,9 @@ export const VIRTUAL_TYPES = `declare module 'virtual:shell/settings' {
   export const tagsDir: string;
   /** src/content/pages/ under the site's root. */
   export const pagesDir: string;
+  export const publicDir: string;
+  /** The components the site or its theme replaces. */
+  export const overridden: string[];
 }
 declare module 'virtual:shell/post-images' {
   export const images: Record<string, () => Promise<import('astro').ImageMetadata>>;

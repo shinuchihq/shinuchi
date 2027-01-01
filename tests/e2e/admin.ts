@@ -3,16 +3,19 @@
 // on GitHub.
 import { expect, type Page } from '@playwright/test';
 
-export async function useTestRepo(page: Page): Promise<void> {
+/** `change` edits the configuration further, such as adding the fields a look brings. */
+export async function useTestRepo(
+  page: Page,
+  change: (config: string) => string = (config) => config,
+): Promise<void> {
   // The test backend needs no GitHub App, so the editor starts as if Connect GitHub were done.
   await page.route('**/oauth/setup/status', (route) =>
     route.fulfill({ json: { connected: true } }),
   );
   await page.route(/\/admin\/config\.yml/, async (route) => {
     const response = await route.fetch();
-    const body = (await response.text()).replace(
-      /^backend:\n(?: {2}.*\n)+/m,
-      'backend:\n  name: test-repo\n',
+    const body = change(
+      (await response.text()).replace(/^backend:\n(?: {2}.*\n)+/m, 'backend:\n  name: test-repo\n'),
     );
     await route.fulfill({ response, body });
   });

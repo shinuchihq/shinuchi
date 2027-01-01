@@ -1,9 +1,9 @@
 // CP-0008, slice 2: blocks from files on the built example. They look and work as their makers
 // meant, two copies keep apart, and nothing they or a hostile file draw changes the rest of the page.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
 import { previewMarkdown } from '../../packages/core/dist/cms/preview/markdown.js';
 import { readBlockSource } from '../../packages/core/dist/markdown/block-draw.js';
+import { expect, test, type Page } from './test.js';
 
 const NOTE = '/unlisted-note/';
 const quiz = (page: Page) => page.locator('[data-shell-kind="rosehip/quiz"]');
@@ -38,6 +38,8 @@ test('two copies of a quiz keep their choices, labels and names apart', async ({
   await expect(second.getByRole('radio').nth(1)).toBeChecked();
   await expect(first.getByText('Right', { exact: true })).toBeVisible();
   await expect(second.getByText('Right', { exact: true })).toBeHidden();
+  // In Safari a click chooses a radio button without giving it the keyboard.
+  await second.getByRole('radio').nth(1).focus();
   await page.keyboard.press('ArrowUp');
   await expect(second.getByRole('radio').nth(0)).toBeChecked();
   await expect(first.getByRole('radio').nth(0)).toBeChecked();

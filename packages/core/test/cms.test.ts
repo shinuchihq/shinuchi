@@ -43,7 +43,8 @@ import {
   settingsSchemas,
   type Settings,
 } from '../src/settings/schemas.js';
-import { chooseTheme } from '../src/theme/choose.js';
+import { STARTING_POINTS } from '../src/looks/looks.js';
+import type { ChosenLook } from '../src/looks/read.js';
 import type { CmsConfig, Field } from '../src/types.js';
 import { parse } from 'yaml';
 
@@ -113,14 +114,12 @@ describe('the CMS configuration follows the schemas (§9.2)', () => {
     ['pages', pageSchema, collection('pages').fields ?? []],
     ['authors', authorSchema, collection('authors').fields ?? []],
     ['tags', tagSchema, collection('tags').fields ?? []],
-    // The Theme field shows once a theme is installed (CP-0001).
-    ...settingsFiles({ themes: chooseTheme({ themes: [{ name: 'ink' }] }, 'default').themes }).map(
-      (file): [string, Schema, Field[]] => [
-        file.name,
-        settingsSchemas[file.name as keyof typeof settingsSchemas] as unknown as Schema,
-        file.fields,
-      ],
-    ),
+    // design.json has the Design screen in place of a form (CP-0023).
+    ...settingsFiles().map((file): [string, Schema, Field[]] => [
+      file.name,
+      settingsSchemas[file.name as keyof typeof settingsSchemas] as unknown as Schema,
+      file.fields,
+    ]),
   ];
 
   // Layout's Start from a preset is the editor's alone: the save hook turns it into sections.
@@ -227,12 +226,16 @@ describe('the CMS configuration follows the schemas (§9.2)', () => {
     });
   });
 
-  it('covers all seven settings files', () => {
+  it('covers every settings file but design.json, which the Design screen edits', () => {
     expect(
       settingsFiles()
         .map((f) => f.name)
         .sort(),
-    ).toEqual(Object.keys(settingsSchemas).sort());
+    ).toEqual(
+      Object.keys(settingsSchemas)
+        .filter((name) => name !== 'design')
+        .sort(),
+    );
   });
 
   it('edits custom.css as raw text in a CSS code editor (M2.6; Writer and CMS tab)', () => {
@@ -1165,4 +1168,47 @@ it('offers Post blocks even while off, and Chart in both body menus only when on
       expect((field?.editor_components as string[]).includes('explorer')).toBe(enabled);
     }
   }
+});
+
+describe('a post and a page under a look (CP-0023)', () => {
+  const names = (kind: 'posts' | 'pages', look: ChosenLook | null) =>
+    config({ settings: { ...settings, look } })
+      .collections.find((c) => c.name === kind)
+      ?.fields?.map((f) => f.name) ?? [];
+  const chosen = (mode: ChosenLook['mode']): ChosenLook => ({
+    name: 'Literary',
+    look: STARTING_POINTS.Literary,
+    mode,
+  });
+
+  it('offer Opening on posts, and Translation on both', () => {
+    expect(names('posts', chosen('adaptive'))).toEqual(
+      expect.arrayContaining(['composition', 'translation']),
+    );
+    expect(names('pages', chosen('adaptive'))).toContain('translation');
+    expect(names('pages', chosen('adaptive'))).not.toContain('composition');
+  });
+
+  it('hide Opening when every cover opens the same way', () => {
+    expect(names('posts', chosen('fixed'))).toContain('translation');
+    expect(names('posts', chosen('fixed'))).not.toContain('composition');
+  });
+
+  it('leave the style of the home sections to the look', () => {
+    const styles = (look: ChosenLook | null) =>
+      settingsFiles({ settings: { ...settings, look } })
+        .find((f) => f.name === 'layout')
+        ?.fields.flatMap((f) => (f.types as { name: string; fields: Field[] }[] | undefined) ?? [])
+        .filter(({ fields }) => fields.some((f) => f.name === 'style'))
+        .map(({ name }) => name);
+    expect(styles(null)).toEqual(['featured', 'posts']);
+    expect(styles(chosen('adaptive'))).toEqual([]);
+  });
+
+  it('offer neither in the original design', () => {
+    for (const kind of ['posts', 'pages'] as const) {
+      expect(names(kind, null)).not.toContain('composition');
+      expect(names(kind, null)).not.toContain('translation');
+    }
+  });
 });

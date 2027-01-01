@@ -1,8 +1,8 @@
 // A post with blocks and formulas, edited while the page preview can't start (CP-0007; Writer and CMS
 // tab, Admin page): the blocks register apart from the preview, so the prose beside them can change
 // and every block comes back as it was.
-import { expect, test } from '@playwright/test';
 import { bodyRich, readOpfs, scrollTo, useTestRepo, writeOpfs } from './admin.js';
+import { expect, test } from './test.js';
 
 const BLOCKS = `\`\`\`block chart
 type: line

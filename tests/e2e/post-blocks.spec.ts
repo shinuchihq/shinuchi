@@ -2,9 +2,9 @@
 // off, at 320 px, on paper, and in the editor.
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { expect, test } from '@playwright/test';
-import { BUTTON } from '../fixtures/dialect.js';
+import { BUTTON, STEPPER } from '../fixtures/dialect.js';
 import { bodyRaw, bodyRich, bodyToggle, openNewPost, useTestRepo } from './admin.js';
+import { expect, test } from './test.js';
 
 test.describe('a reader with scripts off on a narrow screen', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
@@ -122,24 +122,28 @@ test.describe('a reader with scripts off on a narrow screen', () => {
     await expect.poll(left).toBe(0);
   });
 
-  test('shows one step at a time, with Previous and Next where there is a step to go to', async ({
-    page,
-  }) => {
+  test('reads steps down the page: a number, what to do, then the picture', async ({ page }) => {
     await page.goto('/field-notes/');
-    const stepper = page.getByRole('group', { name: 'Finding the lake' });
-    const steps = stepper.locator('.shell-stepper-step');
-    await expect(steps.nth(0)).toBeVisible();
-    await expect(steps.nth(1)).toBeHidden();
-    await expect(steps.nth(0).getByText('Previous')).toHaveCount(0);
-    await steps.nth(0).getByText('Next').click();
-    await expect(steps.nth(1)).toBeVisible();
-    await expect(steps.nth(0)).toBeHidden();
-    await expect(stepper.getByRole('radio', { name: 'Step 2 of 3' })).toBeChecked();
-    await stepper.getByRole('radio', { name: 'Step 2 of 3' }).press('ArrowRight');
-    await expect(steps.nth(2)).toBeVisible();
-    await expect(steps.nth(2).getByText('Next')).toHaveCount(0);
-    await steps.nth(2).getByText('Previous').click();
-    await expect(steps.nth(1)).toBeVisible();
+    const block = page.locator('.shell-block-stepper');
+    await expect(block.getByText('Finding the lake')).toBeVisible();
+    const steps = block.getByRole('listitem');
+    await expect(steps).toHaveCount(3);
+    for (const step of await steps.all()) await expect(step).toBeVisible();
+    await expect(block.getByRole('button')).toHaveCount(0);
+    await expect(block.getByRole('radio')).toHaveCount(0);
+    const places = () =>
+      Promise.all(
+        [steps.first().getByText('Climb the hill'), steps.first().getByRole('img')].map(
+          async (part) => (await part.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 },
+        ),
+      );
+    // On a phone the picture comes under the words; on a larger screen, beside them.
+    const [words, picture] = await places();
+    expect(picture?.y).toBeGreaterThanOrEqual((words?.y ?? 0) + (words?.height ?? 0));
+    expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(320);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const [left, right] = await places();
+    expect(right?.x).toBeGreaterThanOrEqual((left?.x ?? 0) + (left?.width ?? 0));
     await expect(page.locator('script:not([type="application/ld+json"])')).toHaveCount(0);
   });
 
@@ -176,10 +180,10 @@ test.describe('a reader with scripts off on a narrow screen', () => {
     await expect(page.locator('.shell-menu-item')).toHaveCount(3);
     for (const item of await page.locator('.shell-menu-item').all())
       await expect(item).toBeVisible();
-    for (const step of await page.locator('.shell-stepper-step').all())
+    await expect(page.locator('.shell-stepper-steps > li')).toHaveCount(3);
+    for (const step of await page.locator('.shell-stepper-steps > li').all())
       await expect(step).toBeVisible();
     await expect(page.locator('.shell-menu-filter')).toBeHidden();
-    await expect(page.locator('.shell-stepper-nav').first()).toBeHidden();
   });
 });
 
@@ -203,6 +207,19 @@ test('a button is inserted from a form and shown in the preview', async ({ page 
   await expect(bodyRaw(page)).toHaveValue(
     new RegExp('^' + BUTTON.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')),
   );
+});
+
+test('the preview shows Steps as the page does', async ({ page }) => {
+  await useTestRepo(page);
+  await openNewPost(page);
+  await (await bodyToggle(page)).click();
+  await bodyRaw(page).fill(STEPPER);
+  const preview = page.locator('iframe').first().contentFrame().locator('.shell-block-stepper');
+  await expect(preview.getByText('Climb the hill')).toBeVisible();
+  await expect(preview.getByRole('listitem')).toHaveCount(2);
+  // The page's own stylesheet numbers the steps and lays them out.
+  await expect(preview.locator('ol')).toHaveCSS('list-style-type', 'none');
+  await expect(preview.locator('figure').first()).toHaveCSS('display', 'grid');
 });
 
 test('a recipe is inserted from its form, and gets its short name from its name', async ({
@@ -283,8 +300,12 @@ test.describe('code extras', () => {
   test('Copy puts exactly the code on the clipboard, and is the only script', async ({
     page,
     context,
+    browserName,
   }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    // WebKit has one permission for both.
+    await context.grantPermissions(
+      browserName === 'webkit' ? ['clipboard-read'] : ['clipboard-read', 'clipboard-write'],
+    );
     const scripts: string[] = [];
     page.on('request', (r) => {
       if (r.resourceType() === 'script') scripts.push(new URL(r.url()).pathname);

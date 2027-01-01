@@ -74,15 +74,12 @@
     content-visibility: visible;
   }
 
-  /* Paper shows every menu item, every step and every photo; the controls can't be used there. */
-  .shell-menu-filter,
-  .shell-stepper-radio,
-  .shell-stepper-nav {
+  /* Paper shows every menu item and every photo; the controls can't be used there. */
+  .shell-menu-filter {
     display: none;
   }
 
-  .shell-block-menu .shell-menu-item,
-  .shell-stepper-radio ~ .shell-stepper-steps > li {
+  .shell-block-menu .shell-menu-item {
     display: block !important;
   }
 

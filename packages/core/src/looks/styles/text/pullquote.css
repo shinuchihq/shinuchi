@@ -1,0 +1,42 @@
+/* A news page: heavy rules and headings, and the date in a solid block. */
+.shell-prose {
+  --_top: 4px solid var(--shell-color-text);
+  --_label: 700 var(--shell-step--1) / 1.5 var(--shell-font-heading);
+}
+
+.shell-place-name,
+.shell-block-stepper > p,
+.shell-prose .shell-block-menu > h3 {
+  font-weight: 830;
+  letter-spacing: -0.035em;
+}
+
+.shell-prose .shell-block-event > .shell-event-date {
+  border-color: var(--shell-color-accent);
+  background-color: var(--shell-color-accent);
+  color: var(--shell-color-background);
+}
+
+.shell-prose .shell-block-event:has(> .shell-event-passed) > .shell-event-date {
+  border-color: var(--shell-color-muted);
+  background-color: var(--shell-color-muted);
+}
+
+.shell-event-date > :last-child {
+  font-weight: 830;
+  letter-spacing: -0.05em;
+}
+
+.shell-prose h2 {
+  font-size: var(--shell-step-3);
+  font-weight: 830;
+  letter-spacing: -0.045em;
+}
+
+.shell-prose blockquote {
+  padding: 1rem 0 0;
+  border: 0;
+  border-top: 4px solid var(--shell-color-accent);
+  font: 720 var(--shell-step-2) / 1.18 var(--shell-font-heading);
+  letter-spacing: -0.035em;
+}

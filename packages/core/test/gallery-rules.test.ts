@@ -263,7 +263,7 @@ describe('from the gallery to a site', () => {
   const site = (block: string | null, posts: Record<string, string>): Snapshot =>
     ({
       commit: 'a',
-      blocks: new Map(block === null ? [] : [[PATH, block]]),
+      files: new Map(block === null ? [] : [[PATH, block]]),
       content: new Map(Object.entries(posts)),
     }) as unknown as Snapshot;
   const review = async (source: string, snapshot: Snapshot) => {

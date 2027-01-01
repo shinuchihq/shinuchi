@@ -1,0 +1,58 @@
+.shell-section-heading {
+  margin-bottom: 1.4rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--shell-color-border);
+}
+
+.shell-list.shell-list-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 3rem 1.5rem;
+}
+
+.shell-card-look {
+  --_high: 26rem;
+}
+
+.shell-card-look:only-child {
+  max-width: 42rem;
+}
+
+.shell-card-look > img {
+  margin-bottom: 1rem;
+}
+
+.shell-card-title {
+  font-size: var(--shell-step-1);
+  font-weight: 500;
+  letter-spacing: calc(-0.045em * var(--_tight));
+}
+
+/* A post with no picture gets a tile where its neighbours have theirs, so it is as easy to find. */
+.shell-card-look:not(:has(> img)) {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+  border: 1px solid var(--shell-color-border);
+  border-radius: var(--shell-radius);
+}
+
+.shell-card-look:not(:has(> img)) .shell-card-title {
+  font-size: var(--shell-step-3);
+  line-height: 1.1;
+}
+
+.shell-card-look:not(:has(> img)) .shell-card-meta {
+  margin-top: auto;
+  padding-top: 1rem;
+}
+
+.shell-list:has(img) > .shell-card-look:not(:has(> img)) {
+  align-self: start;
+  aspect-ratio: 3 / 2;
+}
+
+@media (min-width: 50rem) {
+  .shell-list:has(img) > .shell-card-look:not(:has(> img)) {
+    aspect-ratio: 1;
+  }
+}

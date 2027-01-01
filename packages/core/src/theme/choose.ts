@@ -11,6 +11,8 @@ export interface Themes {
   pinned: string | null;
   /** The look of the theme in use, before design.json. */
   defaults: ThemeDefaults;
+  /** The same for each theme a writer can choose, by name, with Shinuchi's own as `default`. */
+  looks: Record<string, ThemeDefaults>;
 }
 
 /** What a theme may set; every other key of design.json stays the writer's. */
@@ -32,11 +34,23 @@ export function chooseTheme(
 ): { options: ShellOptions; themes: Themes; warning?: string } {
   const installed = given.themes ?? [];
   const theme = given.theme ?? installed.find(({ name }) => name === choice);
-  const { colors, fonts, scale, measure, radius } = designWith(theme?.tokens, {});
+  const defaults = (tokens?: object): ThemeDefaults => {
+    const { colors, fonts, scale, measure, radius } = designWith(tokens, {});
+    return { colors, fonts, scale, measure, radius };
+  };
   const themes: Themes = {
     installed: installed.map(({ name }) => name),
     pinned: given.theme?.name ?? null,
-    defaults: { colors, fonts, scale, measure, radius },
+    defaults: defaults(theme?.tokens),
+    looks: {
+      [DEFAULT_THEME]: defaults(),
+      ...Object.fromEntries(
+        (given.theme ? [given.theme] : installed).map(({ name, tokens }) => [
+          name,
+          defaults(tokens),
+        ]),
+      ),
+    },
   };
   if (theme !== undefined) return { options: { ...given, theme }, themes };
   if (choice === DEFAULT_THEME) return { options: given, themes };

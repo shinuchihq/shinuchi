@@ -1,0 +1,527 @@
+/* Core's own post blocks (CP-0023, Blocks in a look). This gives each its layout; the look's text
+   part, which comes after, gives its character through the few values set here. A block that a writer
+   or a module made keeps its own design, so nothing here selects inside one. */
+.shell-prose {
+  /* The rule over a block, the rule between its rows, and its small labels. */
+  --_top: 1px solid var(--shell-color-text);
+  --_row: 1px solid color-mix(in srgb, var(--shell-color-border) 55%, var(--shell-color-background));
+  --_label: 600 var(--shell-step--1) / 1.5 var(--shell-font-heading);
+  --_caps: none;
+  --_track: normal;
+  --_side: 0px;
+}
+
+:is(
+  .shell-block-event,
+  .shell-block-place,
+  .shell-block-recipe,
+  .shell-block-contents,
+  .shell-block-explorer
+) {
+  margin-block: 2.5rem;
+  padding: 1.25rem var(--_side);
+  border: 0 solid var(--shell-color-border);
+  border-top: var(--_top);
+  border-bottom: var(--_row);
+  border-radius: 0;
+}
+
+:is(
+  .shell-contents-title,
+  .shell-menu-filter legend,
+  .shell-place-hours-title,
+  .shell-place-changes > p,
+  .shell-place-directions,
+  .shell-event-passed,
+  .shell-event-actions,
+  .shell-recipe-facts,
+  .shell-recipe-print,
+  .shell-recipe-jump a,
+  .shell-embed-provider
+) {
+  font: var(--_label);
+  letter-spacing: var(--_track);
+  text-transform: var(--_caps);
+}
+
+:is(
+    .shell-place-name,
+    .shell-place-hours-title,
+    .shell-place-changes,
+    .shell-event-passed,
+    .shell-block-stepper > p
+  )
+  strong {
+  font-weight: inherit;
+}
+
+/* A block's own headings are smaller than the post's, which they stand under. */
+.shell-prose :is(.shell-block-event, .shell-block-recipe) > h2 {
+  margin: 0 0 0.35em;
+  padding: 0;
+  border: 0;
+  font-size: var(--shell-step-2);
+  line-height: 1.2;
+}
+
+.shell-prose :is(.shell-block-menu, .shell-block-recipe) > h3 {
+  margin: 1.5em 0 0.4em;
+  font-size: var(--shell-step-1);
+}
+
+.shell-prose
+  :is(.shell-block-chart, .shell-block-gallery, .shell-block-stepper, .shell-block-compare)
+  figcaption {
+  text-align: start;
+}
+
+/* Contents */
+.shell-prose .shell-block-contents ul {
+  padding: 0;
+  list-style: none;
+}
+
+.shell-prose .shell-block-contents ul ul {
+  padding-inline-start: 1.25em;
+}
+
+.shell-prose .shell-block-contents :is(li, ul, li > p) {
+  margin: 0;
+}
+
+.shell-block-contents a {
+  display: inline-block;
+  padding-block: 0.2em;
+  color: inherit;
+  text-decoration: none;
+}
+
+.shell-block-contents a:hover {
+  color: var(--shell-color-accent);
+  text-decoration: underline;
+}
+
+.shell-block-contents ul ul a {
+  color: var(--shell-color-muted);
+}
+
+.shell-block-contents li {
+  break-inside: avoid;
+}
+
+/* Events: the day to look for, then the rest beside it. */
+.shell-block-event {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: clamp(1rem, 4vw, 1.75rem);
+}
+
+.shell-block-event > * {
+  grid-column: 2;
+}
+
+.shell-prose .shell-block-event > p {
+  margin-bottom: 0.4em;
+}
+
+.shell-prose .shell-block-event > .shell-event-date {
+  display: flex;
+  flex-direction: column;
+  grid-row: 1 / span 12;
+  grid-column: 1;
+  align-self: start;
+  min-width: 4.25rem;
+  margin: 0;
+  padding: 0.55rem 0.6rem 0.65rem;
+  border: 1px solid;
+  border-radius: var(--shell-radius);
+  text-align: center;
+}
+
+.shell-event-date > :first-child {
+  font: var(--_label);
+  letter-spacing: var(--_track);
+  text-transform: var(--_caps);
+}
+
+.shell-event-date > :last-child {
+  font: 700 2.4rem/1 var(--shell-font-heading);
+  font-variant-numeric: lining-nums;
+}
+
+.shell-event-passed {
+  color: var(--shell-color-muted);
+}
+
+/* A passed event is still readable, and no longer calls for attention. */
+.shell-block-event:has(> .shell-event-passed) > .shell-event-date {
+  color: var(--shell-color-muted);
+}
+
+.shell-prose .shell-block-event > .shell-event-actions {
+  margin: 0.5em 0 0;
+}
+
+/* Places: the days and their hours in two columns. */
+.shell-prose .shell-block-place > * {
+  margin-block: 0 0.75rem;
+}
+
+.shell-place-name {
+  font: 700 var(--shell-step-2) / 1.2 var(--shell-font-heading);
+}
+
+.shell-place-directions {
+  color: var(--shell-color-muted);
+}
+
+.shell-prose :is(.shell-place-hours, .shell-place-changes ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shell-prose :is(.shell-place-hours, .shell-place-changes) li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1.5em;
+  margin: 0;
+  padding-block: 0.3em;
+  border-top: var(--_row);
+  font-variant-numeric: tabular-nums;
+}
+
+.shell-prose .shell-block-place > .shell-place-hours-title,
+.shell-prose .shell-place-changes > p {
+  margin-bottom: 0.4em;
+}
+
+/* Questions, and anything else that opens: one ruled list, with the sign at the end of the line. */
+.shell-block-details {
+  margin-block: 2rem;
+  border-top: var(--_top);
+}
+
+:is(
+    .shell-prose,
+    .shell-noted,
+    .shell-callout,
+    .shell-details-body,
+    .shell-block-details,
+    .shell-block-chart
+  )
+  > details {
+  padding: 0;
+  border: 0;
+  border-block: var(--_row);
+  border-radius: 0;
+}
+
+.shell-block-details > details {
+  margin: 0;
+  border-top: 0;
+}
+
+:is(
+    .shell-prose,
+    .shell-noted,
+    .shell-callout,
+    .shell-details-body,
+    .shell-block-details,
+    .shell-block-chart
+  )
+  > details
+  > summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  margin: 0;
+  padding-block: 0.7em;
+  border: 0;
+  list-style: none;
+}
+
+:is(
+    .shell-prose,
+    .shell-noted,
+    .shell-callout,
+    .shell-details-body,
+    .shell-block-details,
+    .shell-block-chart
+  )
+  > details
+  > summary::-webkit-details-marker {
+  display: none;
+}
+
+:is(
+    .shell-prose,
+    .shell-noted,
+    .shell-callout,
+    .shell-details-body,
+    .shell-block-details,
+    .shell-block-chart
+  )
+  > details
+  > summary::after {
+  flex: none;
+  width: 1em;
+  color: var(--shell-color-accent);
+  font: 400 1.4em/1.1 var(--shell-font-heading);
+  text-align: center;
+  content: '+';
+  content: '+' / '';
+}
+
+:is(
+    .shell-prose,
+    .shell-noted,
+    .shell-callout,
+    .shell-details-body,
+    .shell-block-details,
+    .shell-block-chart
+  )
+  > details[open]
+  > summary::after {
+  content: '−';
+  content: '−' / '';
+}
+
+.shell-details-body {
+  padding: 0 2.5rem 0.5rem 0;
+}
+
+/* Menus */
+.shell-menu-filter {
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  padding: 0;
+  border: 0;
+}
+
+.shell-menu-filter legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  color: var(--shell-color-muted);
+}
+
+.shell-menu-filter label {
+  padding-inline: 0.8em 1em;
+  border: 1px solid var(--shell-color-border);
+  border-radius: var(--shell-radius);
+}
+
+.shell-menu-filter label:has(:checked) {
+  border-color: var(--shell-color-accent);
+  background-color: color-mix(in srgb, var(--shell-color-accent) 9%, var(--shell-color-background));
+}
+
+.shell-prose .shell-block-menu > h3 {
+  padding-bottom: 0.4em;
+  border-bottom: var(--_top);
+}
+
+.shell-menu-line {
+  align-items: baseline;
+}
+
+.shell-menu-name {
+  display: flex;
+  flex: 1;
+  gap: 0.6em;
+  align-items: baseline;
+}
+
+.shell-menu-name::after {
+  flex: 1;
+  min-width: 1rem;
+  border-bottom: 1px dotted var(--shell-color-border);
+  content: '';
+}
+
+.shell-menu-description {
+  max-width: 85%;
+  line-height: 1.45;
+}
+
+/* Recipes */
+.shell-block-recipe > figure {
+  margin-block: 1rem;
+}
+
+.shell-recipe-facts {
+  padding-block: 0.6em;
+  border-block: var(--_row);
+}
+
+.shell-recipe-serves input {
+  width: 4em;
+  font-size: 1rem;
+}
+
+.shell-prose .shell-recipe-ingredients {
+  padding: 0;
+  list-style: none;
+}
+
+.shell-prose .shell-recipe-ingredients li {
+  margin: 0;
+  padding-block: 0.35em;
+  border-bottom: var(--_row);
+  break-inside: avoid;
+}
+
+.shell-recipe-q {
+  font-weight: 700;
+}
+
+.shell-prose .shell-recipe-steps {
+  padding: 0;
+  list-style: none;
+}
+
+.shell-recipe-steps li {
+  position: relative;
+  min-height: 2.2rem;
+  padding-inline-start: 2.75rem;
+}
+
+.shell-prose .shell-recipe-steps li + li {
+  margin-top: 0.9em;
+}
+
+.shell-recipe-steps li::before {
+  position: absolute;
+  inset-inline-start: 0;
+  color: var(--shell-color-accent);
+  font: 700 var(--shell-step-2) / 1.15 var(--shell-font-heading);
+  content: counter(list-item);
+}
+
+/* Steps */
+.shell-block-stepper {
+  margin-block: 2.5rem;
+  padding-top: 1rem;
+  border-top: var(--_top);
+}
+
+.shell-prose .shell-stepper-steps > li {
+  border-top: var(--_row);
+}
+
+.shell-block-stepper > p {
+  margin-bottom: 0.75rem;
+  font: 700 var(--shell-step-1) / 1.3 var(--shell-font-heading);
+}
+
+/* Galleries: one picture at a time, as in the Original design. */
+.shell-block-gallery {
+  margin-block: 2.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--shell-color-border) transparent;
+}
+
+.shell-prose .shell-gallery-list > li {
+  margin: 0;
+}
+
+/* Charts and explorers: what it shows comes first, as a title. */
+.shell-block-chart {
+  padding-top: 0.9rem;
+  border-top: var(--_top);
+}
+
+.shell-prose .shell-block-chart > figcaption,
+.shell-block-explorer > p:first-child {
+  margin: 0 0 1rem;
+  color: inherit;
+  font: 700 var(--shell-step-0) / 1.35 var(--shell-font-heading);
+}
+
+.shell-block-chart > details {
+  margin: 0.5rem 0 0;
+}
+
+.shell-block-chart > details > summary {
+  font: var(--_label);
+  letter-spacing: var(--_track);
+  text-transform: var(--_caps);
+}
+
+.shell-block-explorer label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.shell-block-explorer > div > :last-child {
+  margin-bottom: 0;
+}
+
+/* Videos and simulations */
+.shell-embed {
+  padding: 0;
+  border: 0;
+}
+
+.shell-embed:has(> img)::after {
+  inset: 0 0 auto;
+}
+
+.shell-embed-title {
+  margin-top: 0.5rem;
+  line-height: 1.35;
+}
+
+.shell-simulation-start > span {
+  background: var(--shell-color-accent);
+  color: var(--shell-color-background);
+  font: var(--_label);
+  letter-spacing: var(--_track);
+  text-transform: var(--_caps);
+}
+
+/* Callouts */
+.shell-callout {
+  padding: 1rem 1.25rem;
+  border: 0;
+  border-top: 2px solid var(--_callout);
+  border-radius: 0;
+}
+
+@media (min-width: 50rem) {
+  .shell-block-contents > ul,
+  .shell-recipe-ingredients {
+    columns: 2;
+    column-gap: 2.5rem;
+  }
+
+  .shell-block-place {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: 1fr 1.15fr;
+    column-gap: 3rem;
+  }
+
+  .shell-place-hours-title {
+    grid-area: 1 / 2;
+    align-self: end;
+  }
+
+  .shell-place-hours {
+    grid-area: 2 / 2 / span 2;
+  }
+
+  .shell-prose .shell-place-changes {
+    grid-column: 1 / -1;
+    margin: 0.75rem 0 0;
+  }
+}
+
+@media (max-width: 49.99rem) {
+  /* A chart shrinks with the screen; its words shrink less. */
+  .shell-block-chart svg {
+    font-size: 21px;
+  }
+}

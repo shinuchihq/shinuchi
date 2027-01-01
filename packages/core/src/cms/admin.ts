@@ -8,9 +8,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { ModuleScript } from '../content/module-blocks.js';
 import type { BlockInfo } from '../markdown/block-file.js';
 import { blocksPage } from './blocks/page.js';
+import { changesPage } from './changes/page.js';
 import { LIVE_BRANCH } from '../build-info.js';
+import type { DesignData } from './design/data.js';
+import { designPage } from './design/page.js';
 import { previewJson } from './preview/data.js';
-import type { ThemeDefaults } from '../types.js';
 import type { PreviewData } from './preview/types.js';
 
 const require = createRequire(import.meta.url);
@@ -46,8 +48,6 @@ export interface AdminInput {
     defaultSend?: boolean;
     /** Each preset's sections, for Settings → Layout's Start from a preset (CP-0009). */
     layoutPresets?: Record<string, unknown[]>;
-    /** The theme's look, on a site with themes: Design saves only what differs from it (CP-0001). */
-    themeDefaults?: ThemeDefaults;
     /** The name of each collection's New button, such as New Post (M5.9; nav.ts). */
     newLabels?: Record<string, string>;
   };
@@ -56,6 +56,8 @@ export interface AdminInput {
   /** Where Settings live on GitHub, for Get started's Turn on the newsletter (CP-0018 A3). */
   settingsDir?: SettingsDir | null;
   preview: PreviewData;
+  /** What the Design screen draws the site from (CP-0023). */
+  design: DesignData;
 }
 
 const GUIDES = 'https://github.com/shinuchihq/shinuchi/blob/main/docs/guides';
@@ -347,6 +349,11 @@ ${
     console.error('The page preview could not start; the editor shows its own.', error);
   }
 ${SHELL_MATH_PLACEHOLDER}
+${
+  shell.publishChanges === true
+    ? "  CMS.registerCustomPage({ id: 'changes', label: 'Changes', icon: 'undo', url: '/admin/changes/' });\n"
+    : ''
+}  CMS.registerCustomPage({ id: 'design', label: 'Design', icon: 'palette', url: '/admin/design/' });
   CMS.registerCustomPage({ id: 'setup', label: 'Get started', icon: 'checklist', url: '/admin/setup/' });
 ${
   shell.blocks
@@ -357,14 +364,15 @@ ${
   // A post's file without a draft or email.send line keeps the build's value (live, not sent).
   CMS.registerEventListener({ name: 'preSave', handler: status.keepUnwritten(SHELL) });
   CMS.registerEventListener({ name: 'preSave', handler: status.applyLayoutPreset(SHELL.layoutPresets ?? {}) });
-  CMS.registerEventListener({ name: 'preSave', handler: status.followTheme(SHELL.themeDefaults) });
   CMS.registerEventListener({ name: 'preSave', handler: status.fillAddress() });
   CMS.registerEventListener({ name: 'postSave', handler: status.markSaved });
 
   CMS.init({ config: { backend: { base_url: location.origin } } }); // merged into config.yml
   status.start(SHELL);
   status.hearPublished(); // Get started's Check publishing
-${shell.blocks ? '  status.hearSaves(); // the Blocks page saves outside Sveltia\n' : ''}  (await import('./nav.js')).nameNewButtons(SHELL.newLabels ?? {}); // New Post, not just New
+  status.hearSaves(); // the Design screen and the Blocks page save outside Sveltia
+  status.hearUndone(); // the Changes page puts saves back (CP-0028)
+  (await import('./nav.js')).nameNewButtons(SHELL.newLabels ?? {}); // New Post, not just New
   (await import('./post-form.js')).writingMode(); // Title, Subtitle and Body; the rest behind Post settings
 }
 ` // A function, so the $$ and $' in the formula code aren't read as replacement patterns.
@@ -432,6 +440,7 @@ export async function writeAdmin(input: AdminInput): Promise<void> {
   writeFileSync(join(admin, 'config.yml'), input.configYaml);
   writeFileSync(join(admin, 'shell-admin.js'), adminScript(input.shell));
   writeFileSync(join(admin, 'status.js'), readFileSync(join(compiledDir, 'status.js')));
+  writeFileSync(join(admin, 'changes-list.js'), readFileSync(join(compiledDir, 'changes-list.js')));
   // Imported by status.js here and by setup.js in its own folder, each from beside itself.
   for (const dir of [admin, join(admin, 'setup')]) {
     mkdirSync(dir, { recursive: true });
@@ -476,20 +485,32 @@ export async function writeAdmin(input: AdminInput): Promise<void> {
   writeFileSync(join(setup, 'setup.js'), readFileSync(join(compiledDir, 'setup.js')));
   writeFileSync(join(setup, 'setup.css'), readFileSync(join(sourceDir, 'setup.css')));
   const { shell } = input;
-  if (shell.blocks === true && shell.repo !== null) {
-    const blocks = join(admin, 'blocks');
-    mkdirSync(blocks, { recursive: true });
+  if (shell.repo !== null) {
+    const page = {
+      siteTitle: input.siteTitle,
+      repo: shell.repo,
+      branch: shell.branch ?? 'main',
+      folder: shell.folder ?? '',
+      waits: shell.publishChanges === true,
+    };
+    const design = join(admin, 'design');
+    mkdirSync(design, { recursive: true });
+    writeFileSync(join(design, 'index.html'), designPage(page));
+    writeFileSync(join(design, 'data.json'), `${JSON.stringify(input.design)}\n`);
+    writeFileSync(join(design, 'design.css'), readFileSync(join(sourceDir, 'design.css')));
+    const changes = join(admin, 'changes');
+    mkdirSync(changes, { recursive: true });
     writeFileSync(
-      join(blocks, 'index.html'),
-      blocksPage({
-        siteTitle: input.siteTitle,
-        repo: shell.repo,
-        branch: shell.branch ?? 'main',
-        folder: shell.folder ?? '',
-        waits: shell.publishChanges === true,
-      }),
+      join(changes, 'index.html'),
+      changesPage({ ...page, live: shell.live ?? LIVE_BRANCH }),
     );
-    writeFileSync(join(blocks, 'blocks.css'), readFileSync(join(sourceDir, 'blocks.css')));
+    writeFileSync(join(changes, 'changes.css'), readFileSync(join(sourceDir, 'changes.css')));
+    if (shell.blocks === true) {
+      const blocks = join(admin, 'blocks');
+      mkdirSync(blocks, { recursive: true });
+      writeFileSync(join(blocks, 'index.html'), blocksPage(page));
+      writeFileSync(join(blocks, 'blocks.css'), readFileSync(join(sourceDir, 'blocks.css')));
+    }
   }
   const preview = join(admin, 'preview');
   await Promise.all([bundleSveltia(join(admin, 'sveltia')), bundlePreview(preview)]);
@@ -524,7 +545,7 @@ export function editorFontFace(sveltiaDir: string): string {
 
 /**
  * The preview's modules (Writer and CMS tab, Preview pane): preview.js, which Sveltia's preview pane
- * runs, worker.js, the Markdown step in a Web Worker, and the Blocks page's blocks.js. They import core's Markdown code and
+ * runs, worker.js, the Markdown step in a Web Worker, the Blocks page's blocks.js, the Design screen's design.js and the Changes page's changes.js. They import core's Markdown code and
  * Astro's processor by bare name, so they go through Astro's own Vite, as Sveltia does.
  */
 async function bundlePreview(outDir: string): Promise<void> {
@@ -569,6 +590,8 @@ async function bundlePreview(outDir: string): Promise<void> {
           'insert-blocks': join(compiledDir, 'insert-blocks.js'),
           worker: join(compiledDir, 'preview-worker.js'),
           blocks: join(compiledDir, 'blocks.js'), // the Blocks page shares their code (CP-0008)
+          design: join(compiledDir, 'design.js'), // and so does the Design screen (CP-0023)
+          changes: join(compiledDir, 'changes.js'), // and the Changes page (CP-0028)
         },
         preserveEntrySignatures: 'exports-only',
         output: {

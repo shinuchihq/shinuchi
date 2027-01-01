@@ -3,9 +3,9 @@
 // headers can't read the page, keep anything, or reach another server.
 import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
 import { bodyRich, bodyToggle, openNewPost, useTestRepo } from './admin.js';
 import { expectSealed } from './hostile-frame.js';
+import { expect, test, type Page } from './test.js';
 
 const NOTE = '/unlisted-note/';
 /** A simulation, not a sealed block, whose picture isn't a link (sealed-blocks.spec.ts). */

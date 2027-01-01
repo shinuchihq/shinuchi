@@ -1,0 +1,136 @@
+@media print {
+  /* Black on white, whichever palette the reader's screen has. */
+  body {
+    --shell-color-background: #fff;
+    --shell-color-text: #000;
+    --shell-color-muted: #444;
+    --shell-color-accent: #000;
+    --shell-color-border: #777;
+
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+
+  .shell-header {
+    border: 0;
+  }
+
+  .shell-main {
+    padding-block: 0;
+  }
+
+  .shell-opener,
+  .shell-spread,
+  .shell-list.shell-list-cards,
+  .shell-archive section,
+  .shell-post-header,
+  .shell-lead-text {
+    display: block;
+  }
+
+  .shell-opener,
+  .shell-opener-title,
+  .shell-post-body,
+  .shell-post-body > .shell-prose > :not(.shell-noted, .shell-plates, .shell-table, pre, .sr-only),
+  .shell-prose > .shell-noted {
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  .shell-opener > * + *,
+  .shell-plates .shell-figure + .shell-figure,
+  .shell-plates > * + * {
+    margin-top: 1rem;
+  }
+
+  /* The marks beside titles are backgrounds, which browsers leave out of print unless asked. */
+  :is(.shell-site-title, .shell-post-kicker, .shell-lead-label)::before,
+  :is(.shell-site-title, .shell-post-kicker, .shell-lead-label)::after {
+    print-color-adjust: exact;
+  }
+
+  .shell-archive h2 {
+    break-after: avoid;
+  }
+
+  .shell-archive-list li {
+    break-inside: avoid;
+  }
+
+  /* A paragraph stays with its notes, whose links back can't be used on paper. */
+  .shell-noted {
+    break-inside: avoid;
+  }
+
+  .shell-notes [data-footnote-backref] {
+    display: none;
+  }
+
+  /* Lists of posts print as lines, each with a small picture at its side. */
+  .shell-list .shell-card-look {
+    --_high: 8rem;
+    display: flow-root;
+    min-height: 0;
+    padding: 0.8rem 0;
+    border: 0;
+    border-top: 1px solid var(--shell-color-border);
+    aspect-ratio: auto;
+    break-inside: avoid;
+  }
+
+  .shell-list .shell-card-look > img {
+    float: inline-end;
+    width: 8rem;
+    margin: 0 0 0 1rem;
+  }
+
+  .shell-list .shell-card-look .shell-card-title {
+    font-size: 14pt;
+  }
+
+  .shell-list .shell-card-look .shell-card-meta {
+    margin-top: 0.3rem;
+    padding: 0;
+  }
+
+  .shell-site-title,
+  .shell-home-title .shell-site-title {
+    color: inherit;
+    font-size: 14pt;
+  }
+
+  .shell-opener :is(.shell-post-title, .shell-lead-title),
+  .shell-page-title {
+    font-size: 24pt;
+  }
+
+  .shell-opener img,
+  .shell-plates img,
+  .shell-prose .shell-figure img {
+    max-width: min(100%, 40vh * var(--_shape, 99));
+    max-height: 40vh;
+    object-fit: contain;
+  }
+
+  .shell-prose p {
+    orphans: 3;
+    widows: 3;
+  }
+
+  /* The controls can't be used on paper, and the date's solid block is part of its words. */
+  .shell-years,
+  .shell-prose summary::after {
+    display: none;
+  }
+
+  .shell-event-date,
+  .shell-simulation-start > span {
+    print-color-adjust: exact;
+  }
+
+  .shell-prose
+    :is(.shell-block-event, .shell-block-place, .shell-block-explorer, .shell-menu-item) {
+    break-inside: avoid;
+  }
+}

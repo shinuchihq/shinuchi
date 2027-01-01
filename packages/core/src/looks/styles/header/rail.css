@@ -1,0 +1,91 @@
+.shell-header {
+  padding-block: 1.35rem;
+  border: 0;
+}
+
+.shell-header-inner {
+  gap: 0 1rem;
+  align-items: center;
+}
+
+.shell-site-title {
+  gap: 1rem;
+  font-size: 1.9rem;
+  font-weight: 650;
+  letter-spacing: calc(-0.06em * var(--_tight));
+}
+
+.shell-site-title:not(:has(img))::before {
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  background-color: var(--shell-color-accent);
+  box-shadow:
+    0.55rem 0 0 -0.09rem var(--shell-color-background),
+    0.55rem 0 var(--shell-color-accent);
+  content: var(--_mark, '');
+}
+
+.shell-nav,
+.shell-header .shell-home-tagline {
+  font: 400 0.8rem/1.5 var(--shell-font-mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.shell-nav a[aria-current] {
+  color: var(--shell-color-accent);
+  text-underline-offset: 0.45em;
+}
+
+.shell-header .shell-home-tagline {
+  color: var(--shell-color-muted);
+}
+
+.shell-main {
+  padding-block-start: 0;
+}
+
+@media screen and (min-width: 64rem) {
+  body {
+    /* The widest layout, and the column with its gap and the page's own edges. */
+    max-width: max(110rem, var(--shell-frame) + 24rem);
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: 2rem;
+    padding-block-start: 2rem;
+  }
+
+  .shell-header {
+    padding: 0;
+  }
+
+  .shell-header-inner,
+  .shell-nav {
+    flex-direction: column;
+    align-items: start;
+  }
+
+  .shell-nav {
+    margin-top: 2rem;
+  }
+
+  .shell-header .shell-home-tagline {
+    max-width: 10rem;
+    margin-top: 0.75rem;
+  }
+
+  .shell-footer {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 63.99rem) {
+  .shell-header {
+    padding-block: 0.7rem;
+  }
+
+  .shell-header .shell-home-tagline {
+    display: none;
+  }
+}

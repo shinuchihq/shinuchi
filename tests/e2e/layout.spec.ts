@@ -2,8 +2,8 @@
 // layout.json, so the first save creates it; Start from a preset shows in the preview at once, fills
 // the sections through the editor's save hook and is never saved itself; and a typed section added by
 // hand saves its form.
-import { expect, test, type Page } from '@playwright/test';
 import { readOpfs, useTestRepo, writeOpfs } from './admin.js';
+import { expect, test, type Page } from './test.js';
 
 /** The repository path of layout.json in the generated configuration, prefix included. */
 async function layoutPath(page: Page): Promise<string> {

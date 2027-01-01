@@ -5,23 +5,22 @@
 // is an h2, and a section without one gives its post titles h2. Only the first image loads eagerly.
 import Layout from '../components/Layout.astro';
 import PostCard from 'virtual:shell/components/PostCard';
-import SubscribeForm from 'virtual:shell/components/SubscribeForm';
 import FeaturedPost from './FeaturedPost.astro';
+import HomeSection from './HomeSection.astro';
+import LookHome from '../looks/LookHome.astro';
 import {
   absolute,
-  consentNoticeHtml,
   getAuthors,
   getTags,
   homeSections,
   homeShape,
   livePublicPosts,
   localBusinessJsonLd,
-  noteHtml,
+  overridden,
   pageTitle,
   resolveHome,
   settings,
   siteImage,
-  subscribeWords,
   tagTitleIn,
   toSummary,
   websiteJsonLd,
@@ -29,7 +28,7 @@ import {
 } from '@shinuchi/core/internal';
 import type { PostSummary } from '@shinuchi/core';
 
-const { site } = settings;
+const { site, look } = settings;
 const authors = await getAuthors();
 const live = (await livePublicPosts()).map((view: PostView) => ({
   id: view.id,
@@ -38,7 +37,7 @@ const live = (await livePublicPosts()).map((view: PostView) => ({
 }));
 const resolved = resolveHome(homeSections(settings), live, tagTitleIn(await getTags()));
 const summaries = new Map<string, PostSummary>();
-for (const section of resolved.sections) {
+for (const section of look === null ? resolved.sections : []) {
   const views =
     section.type === 'featured' ? [section.post] : section.type === 'posts' ? section.posts : [];
   for (const post of views) {
@@ -46,12 +45,19 @@ for (const section of resolved.sections) {
   }
 }
 const summary = (id: string) => summaries.get(id) as PostSummary;
+// A look's page is LookHome.astro's, which makes its own summaries and finds its own first picture.
 const { firstImage, wide, hasIntro } = homeShape(
   resolved.sections,
-  (post) => summary(post.id).cover !== undefined,
+  (post) => summaries.get(post.id)?.cover !== undefined,
 );
-// A subscribe section without words of its own shows the newsletter's (CP-0010) inside its box.
-const words = subscribeWords();
+// A look puts the title, and an intro's tagline, in the header, unless the site has its own (CP-0023).
+const homeHeader =
+  look === null || overridden.includes('Header')
+    ? undefined
+    : {
+        homeTitle: true as const,
+        ...(hasIntro && site.tagline ? { homeTagline: site.tagline } : {}),
+      };
 const head = {
   title: pageTitle(null),
   description: site.tagline || site.title,
@@ -63,119 +69,69 @@ const head = {
 };
 ---
 
-<Layout head={head}>
-  <div class={wide ? 'shell-wide' : 'shell-column'}>
-    {!hasIntro && <h1 class="shell-home-title sr-only">{site.title}</h1>}
-    {resolved.sections.map((section, index) => {
-      const id = `shell-section-${String(index)}`;
-      switch (section.type) {
-        case 'intro':
-          return (
-            <div class="shell-section shell-section-intro">
-              <h1 class="shell-home-title">{site.title}</h1>
-              {site.tagline && <p class="shell-home-tagline">{site.tagline}</p>}
-              {section.note && <div class="shell-section-note" set:html={noteHtml(section.note)} />}
-            </div>
-          );
-        case 'text':
-          return (
-            <div class="shell-section shell-section-text">
-              <div class="shell-section-note" set:html={noteHtml(section.note)} />
-            </div>
-          );
-        case 'subscribe':
-          return (
-            settings.newsletter.enabled && (
+<Layout head={head} {...(homeHeader ? { homeHeader } : {})}>
+  {look ? (
+    <LookHome
+      sections={resolved.sections}
+      look={look}
+      authors={authors}
+      titled={homeHeader !== undefined}
+    />
+  ) : (
+    <div class={wide ? 'shell-wide' : 'shell-column'}>
+      {!hasIntro && <h1 class="shell-home-title sr-only">{site.title}</h1>}
+      {resolved.sections.map((section, index) => {
+        const id = `shell-section-${String(index)}`;
+        switch (section.type) {
+          case 'featured':
+            return (
+              <section class="shell-section shell-section-featured" aria-labelledby={id}>
+                <FeaturedPost
+                  post={summary(section.post.id)}
+                  style={section.style}
+                  label={section.label}
+                  labelId={id}
+                  eager={index === firstImage?.section}
+                />
+              </section>
+            );
+          case 'posts': {
+            const level = section.heading ? 3 : 2;
+            const layout = section.style === 'compact' ? 'list' : section.style;
+            return (
               <section
-                class="shell-section shell-section-subscribe"
+                class="shell-section shell-section-posts shell-home-posts"
                 aria-labelledby={section.heading ? id : undefined}
-                aria-label={section.heading ? undefined : 'Subscribe'}
+                aria-label={section.heading ? undefined : 'Latest posts'}
               >
                 {section.heading && (
                   <h2 class="shell-section-heading" id={id}>
                     {section.heading}
                   </h2>
                 )}
-                {section.text && <p class="shell-section-lead">{section.text}</p>}
-                <SubscribeForm
-                  source="/"
-                  variant="inline"
-                  consentNoticeHtml={consentNoticeHtml()}
-                  enabled={settings.newsletter.enabled}
-                  {...(section.heading || section.text
-                    ? {}
-                    : {
-                        heading: words.heading,
-                        ...(words.textHtml === '' ? {} : { textHtml: words.textHtml }),
-                      })}
-                />
+                <div class:list={['shell-list', `shell-list-${section.style}`]}>
+                  {section.posts.map((post, n) => (
+                    <PostCard
+                      post={summary(post.id)}
+                      layout={layout}
+                      compact={section.style === 'compact'}
+                      headingLevel={level}
+                      eager={index === firstImage?.section && n === firstImage.post}
+                    />
+                  ))}
+                </div>
+                {section.more && (
+                  <p class="shell-all-posts">
+                    <a href={section.more.href}>{section.more.label}</a>
+                  </p>
+                )}
               </section>
-            )
-          );
-        case 'featured':
-          return (
-            <section class="shell-section shell-section-featured" aria-labelledby={id}>
-              <FeaturedPost
-                post={summary(section.post.id)}
-                style={section.style}
-                label={section.label}
-                labelId={id}
-                eager={index === firstImage?.section}
-              />
-            </section>
-          );
-        case 'posts': {
-          const level = section.heading ? 3 : 2;
-          const layout = section.style === 'compact' ? 'list' : section.style;
-          return (
-            <section
-              class="shell-section shell-section-posts shell-home-posts"
-              aria-labelledby={section.heading ? id : undefined}
-              aria-label={section.heading ? undefined : 'Latest posts'}
-            >
-              {section.heading && (
-                <h2 class="shell-section-heading" id={id}>
-                  {section.heading}
-                </h2>
-              )}
-              <div class:list={['shell-list', `shell-list-${section.style}`]}>
-                {section.posts.map((post, n) => (
-                  <PostCard
-                    post={summary(post.id)}
-                    layout={layout}
-                    compact={section.style === 'compact'}
-                    headingLevel={level}
-                    eager={index === firstImage?.section && n === firstImage.post}
-                  />
-                ))}
-              </div>
-              {section.more && (
-                <p class="shell-all-posts">
-                  <a href={section.more.href}>{section.more.label}</a>
-                </p>
-              )}
-            </section>
-          );
+            );
+          }
+          default:
+            return <HomeSection section={section} id={id} />;
         }
-        case 'tags':
-          return (
-            <section class="shell-section shell-section-tags" aria-labelledby={id}>
-              <h2 class="shell-section-heading" id={id}>
-                {section.heading}
-              </h2>
-              <ul class="shell-tag-index">
-                {section.tags.map((tag) => (
-                  <li>
-                    <a href={`/tags/${tag.slug}/`}>{tag.title}</a>{' '}
-                    <span class="shell-count">
-                      {tag.count} {tag.count === 1 ? 'post' : 'posts'}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-      }
-    })}
-  </div>
+      })}
+    </div>
+  )}
 </Layout>

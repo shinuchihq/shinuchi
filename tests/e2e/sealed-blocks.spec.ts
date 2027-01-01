@@ -2,9 +2,9 @@
 // _headers. They start only when asked, keep their values apart, have no way in without scripts,
 // and reach nothing outside their frame.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
 import { bodyRaw, bodyToggle, openNewPost, useTestRepo } from './admin.js';
 import { expectSealed } from './hostile-frame.js';
+import { expect, test, type Page } from './test.js';
 
 const NOTE = '/unlisted-note/';
 const block = (page: Page, n: number) => page.locator('[data-shell-kind="rosehip/bouquet"]').nth(n);

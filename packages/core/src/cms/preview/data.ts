@@ -3,8 +3,10 @@
 import type { BlockInfo } from '../../markdown/block-file.js';
 import { decodeEntities } from '../../content/body.js';
 import { consentNoticeHtmlFrom, subscribeWordsFrom } from '../../content/reader.js';
+import type { ChosenLook } from '../../looks/read.js';
 import type { Settings } from '../../settings/schemas.js';
 import type { OverridableName } from '../../types.js';
+import type { SamplePost } from '../design/data.js';
 import type { HomePreviewPost } from './home.js';
 import type { PreviewData, PreviewFrame } from './types.js';
 
@@ -69,11 +71,13 @@ export function previewFrame(html: string): PreviewFrame {
  */
 export type PreviewContent = Pick<PreviewData, 'authors' | 'tagTitles' | 'posts'> & {
   homePosts: HomePreviewPost[];
+  /** A few posts whole, for the Design screen (CP-0023). */
+  samples: SamplePost[];
 };
 
 /** /admin/preview/data.json: the site's settings, the build's content, and the page frame. */
 export function previewData(input: {
-  settings: Settings;
+  settings: Settings & { look: ChosenLook | null };
   /** The blocks the site's files add (CP-0008). */
   kinds: readonly BlockInfo[];
   hashes: Record<string, string>;
@@ -82,16 +86,17 @@ export function previewData(input: {
   content: PreviewContent;
   /** Each preset's sections, as Start from a preset writes them on Save. */
   presets: Record<string, unknown[]>;
-  /** The built home page, which the frame is cut from. */
-  homeHtml: string;
+  /** The built page the frame is cut from. */
+  frameHtml: string;
 }): PreviewData {
-  const { site, design, features, newsletter } = input.settings;
+  const { site, design, features, newsletter, look } = input.settings;
   return {
     version: 1,
     language: site.language,
     timezone: site.timezone,
     siteAuthor: site.author,
     postWidth: design.postWidth,
+    ...(look && { look }),
     math: features.math,
     blocks: {
       enabled: features.blocks.enabled,
@@ -119,7 +124,7 @@ export function previewData(input: {
       presets: input.presets,
     },
     overridden: input.overridden,
-    frame: previewFrame(input.homeHtml),
+    frame: previewFrame(input.frameHtml),
   };
 }
 

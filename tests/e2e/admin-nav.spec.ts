@@ -3,8 +3,8 @@
 // Each test here checks one of those changes in a real browser and fails loudly when Sveltia's
 // markup moves, so a Sveltia upgrade can't quietly undo them.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
 import { useTestRepo, writeOpfs } from './admin.js';
+import { expect, test, type Page } from './test.js';
 
 /** One post in the test backend's store, so the entry list has a row and its toolbar. */
 async function seedPost(page: Page): Promise<void> {
@@ -25,13 +25,17 @@ async function openEditor(page: Page, hash = '#/collections/posts'): Promise<voi
   await page.getByRole('button', { name: /Test Repository/ }).click();
   await page.getByRole('treeitem', { name: /Posts/ }).first().waitFor();
   await page.goto(`/admin/${hash}`);
+  await page
+    .locator("[role='radiogroup'][aria-controls='page-container'] [role='radio']")
+    .first()
+    .waitFor({ state: 'attached' });
 }
 
 /** The tests' TypeScript config has no DOM library, so the browser calls are typed here. */
 type Styles = (element: unknown, pseudo?: string) => { content: string; backgroundColor: string };
 interface Box {
   getAttribute(name: string): string | null;
-  getBoundingClientRect(): { width: number; height: number; top: number };
+  getBoundingClientRect(): Record<'width' | 'height' | 'top' | 'left' | 'right', number>;
   scrollWidth: number;
   clientWidth: number;
 }
@@ -57,7 +61,7 @@ test('the page buttons show their names, as Sveltia gives them', async ({ page }
   const labels = await buttons.evaluateAll((e: Box[]) =>
     e.map((b) => b.getAttribute('aria-label')),
   );
-  expect(labels).toEqual(['Contents', 'Assets', 'Get started', 'Blocks', 'Subscribers']);
+  expect(labels).toEqual(['Contents', 'Assets', 'Design', 'Get started', 'Blocks', 'Subscribers']);
   expect(
     await pseudo(page, "[role='radiogroup'][aria-controls='page-container'] [role='radio']"),
   ).toEqual(labels.map((l) => `"${String(l)}"`));
@@ -68,6 +72,45 @@ test('the page buttons show their names, as Sveltia gives them', async ({ page }
     expect(box).toBeGreaterThan(60);
   const bar = page.locator('.sui.toolbar:has([aria-controls="page-container"])').first();
   expect(await bar.evaluate((e: Box) => e.scrollWidth <= e.clientWidth)).toBe(true);
+});
+
+test('on a tablet the names sit under the icons, and nothing in the bar overlaps', async ({
+  page,
+}) => {
+  await openEditor(page);
+  // As on a site that publishes from the editor: one page more, and Sveltia's Publish Changes.
+  await page.evaluate(`(() => {
+    const last = [...document.querySelectorAll('[aria-controls=page-container] [role=radio]')].at(-1);
+    const extra = last.cloneNode(true);
+    extra.setAttribute('aria-label', 'Changes');
+    last.after(extra);
+    const create = document.querySelector('button[aria-label="Create Entry or Assets"]');
+    const publish = document.createElement('button');
+    publish.textContent = 'Publish Changes';
+    publish.style.cssText = 'flex: none; width: 132px';
+    create.before(publish);
+  })()`);
+  const bar = page.locator('.sui.toolbar:has([aria-controls="page-container"])').first();
+  const parts = bar.locator('[role=radio], .search-bar, button:not([role=radio])');
+  for (const width of [768, 820, 900, 1024, 1279, 1280, 1366]) {
+    await page.setViewportSize({ width, height: 700 });
+    const boxes = await parts.evaluateAll((elements: Box[]) =>
+      elements
+        .map((e) => e.getBoundingClientRect())
+        .filter((b) => b.right > b.left)
+        .map(({ left, right, height }) => ({ left, right, height }))
+        .sort((a, b) => a.left - b.left || b.right - a.right),
+    );
+    expect(boxes.length).toBeGreaterThanOrEqual(11);
+    for (const [i, box] of boxes.entries()) {
+      const next = boxes[i + 1];
+      // A button inside the search box may stand in it; the others follow one another.
+      if (next && next.right > box.right)
+        expect(next.left, `${String(width)} px`).toBeGreaterThanOrEqual(box.right - 1);
+      expect(box.height).toBeLessThanOrEqual(56);
+      expect(box.right).toBeLessThanOrEqual(width);
+    }
+  }
 });
 
 test('the phone’s bottom bar names its buttons too', async ({ page }) => {
@@ -226,4 +269,27 @@ test('on a phone the status line wraps, and the editor starts below it', async (
   expect(height).toBeGreaterThan(28);
   const top = await page.locator('#nc-root').evaluate((e: Box) => e.getBoundingClientRect().top);
   expect(top).toBe(height);
+});
+
+test('a page of the editor opened on its own leads back to the editor', async ({ page }) => {
+  await useTestRepo(page);
+  for (const name of ['design', 'setup', 'blocks', 'subscribers']) {
+    await page.goto(`/admin/${name}/`);
+    const back = page.getByRole('link', { name: 'Back to the editor', exact: true });
+    await expect(back).toBeVisible();
+    await expect(back).toHaveAttribute('href', '/admin/');
+  }
+  await page.getByRole('link', { name: 'Back to the editor' }).click();
+  await expect(page.getByRole('button', { name: /Test Repository/ })).toBeVisible();
+
+  // Inside the editor, its own menu is there already.
+  await openEditor(page);
+  await page
+    .getByRole('radio', { name: 'Design' })
+    .or(page.getByRole('link', { name: 'Design' }))
+    .first()
+    .click();
+  const framed = page.locator('iframe').first().contentFrame();
+  await expect(framed.getByRole('radio', { name: /^Literary/ })).toBeVisible();
+  await expect(framed.getByRole('link', { name: 'Back to the editor' })).toHaveCount(0);
 });

@@ -1,6 +1,8 @@
 // The CMS preview's data (Writer and CMS tab, Preview pane). The build writes PreviewData to
 // /admin/preview/data.json; the preview reads it once and draws each post or page from it, the
 // entry being edited, and the body the Markdown step returned.
+import type { ChosenLook } from '../../looks/read.js';
+import type { EventFact } from '../../markdown/event.js';
 import type { OverridableName } from '../../types.js';
 import type { HomePreviewData } from './home.js';
 
@@ -44,6 +46,8 @@ export interface PreviewData {
   /** site.author: the author of a post that names none. */
   siteAuthor: string;
   postWidth: 'narrow' | 'wide';
+  /** The site's look (CP-0023), left out without one. */
+  look?: ChosenLook;
   math: boolean;
   /** Post blocks: the switch and the saved places (CP-0007). */
   blocks?: {
@@ -83,6 +87,8 @@ export interface BodyResult {
   /** The blocks of the site's files it uses, whose CSS the preview adds (CP-0008). */
   blocks?: string[];
   warnings: string[];
+  /** Its events, whose dates a look sets beside them. */
+  events?: EventFact[];
   /** The HTML file of each simulation, as written (CP-0007). */
   simulations?: string[];
   /** It holds a block with code of its own, which never runs here (CP-0008). */

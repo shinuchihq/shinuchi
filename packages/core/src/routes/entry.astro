@@ -9,11 +9,14 @@ import PostHeader from 'virtual:shell/components/PostHeader';
 import PostFooter from 'virtual:shell/components/PostFooter';
 import {
   formatDate,
+  lookBody,
   getAuthors,
   getPages,
   getPosts,
   publicPostIndex,
   moduleScripts,
+  openerBox,
+  openingFor,
   pageTitle,
   placedModuleBlocks,
   postJsonLd,
@@ -21,7 +24,9 @@ import {
   recipeJsonLd,
   settings,
   settleHtml,
+  shaped,
   siteImage,
+  checkComposition,
   sizesFor,
   socialImage,
   toSummary,
@@ -48,7 +53,7 @@ interface Props {
 }
 
 const { post, page } = Astro.props;
-const { design } = settings;
+const { design, look } = settings;
 const interactive = (post ?? page)?.shell.charts.some((block) => 'mode' in block);
 // CP-0007: Copy buttons on code blocks, only with Post blocks on (code-extras.ts sets hasCode).
 const copyable = (post ?? page)?.shell.hasCode === true;
@@ -78,6 +83,22 @@ const next = around?.next ? await toSummary(around.next, authors) : undefined;
 const image = post ? await socialImage(post) : siteImage();
 const width = post ? design.postWidth : page?.front.layout === 'wide' ? 'wide' : 'narrow';
 const sizes = sizesFor(width);
+// A look (CP-0023) puts the title and cover in one box, arranged by the cover's shape, and each
+// footnote after the paragraph that mentions it.
+if (look && post) checkComposition(post);
+const box =
+  look && post && summary
+    ? openerBox(look.look, openingFor(look, summary.cover, post.front.composition), summary.title)
+    : null;
+const settled = body((post ?? page)?.html ?? '');
+const flowed = look
+  ? lookBody(settled, {
+      look: look.look,
+      events,
+      language: settings.site.language,
+      translation: (post ?? page)?.front.translation,
+    })
+  : { html: settled, margin: false, rtl: false };
 const banner = post?.front.draft
   ? 'Draft: not public'
   : post?.scheduled
@@ -120,17 +141,44 @@ const head = post
   hasMath={(post ?? page)?.shell.hasMath ?? false}
   blocks={(post ?? page)?.shell.blocks ?? []}
 >
-  <article class={width === 'wide' ? 'shell-wide' : 'shell-column'}>
+  <article
+    class={width === 'wide' || box ? 'shell-wide' : 'shell-column'}
+    dir={flowed.rtl ? 'rtl' : undefined}
+  >
     {banner && <p class="shell-banner">{banner}</p>}
     {post && summary && (
       <>
-        <PostHeader post={summary} />
-        {summary.cover && (
-          <Figure class="shell-post-cover" image={summary.cover} eager={true} sizes={sizes} />
+        {box ? (
+          <div class={box.className} style={box.style}>
+            {box.pictureFirst && summary.cover && (
+              <Figure
+                class="shell-post-cover"
+                image={shaped(summary.cover)}
+                eager={true}
+                sizes={box.sizes}
+              />
+            )}
+            <PostHeader post={summary} />
+            {!box.pictureFirst && summary.cover && (
+              <Figure
+                class="shell-post-cover"
+                image={shaped(summary.cover)}
+                eager={true}
+                sizes={box.sizes}
+              />
+            )}
+          </div>
+        ) : (
+          <>
+            <PostHeader post={summary} />
+            {summary.cover && (
+              <Figure class="shell-post-cover" image={summary.cover} eager={true} sizes={sizes} />
+            )}
+          </>
         )}
-        <div class="shell-post-body">
+        <div class:list={['shell-post-body', flowed.margin && 'shell-with-notes']}>
           <ProseBody
-            html={body(post.html)}
+            html={flowed.html}
             folder={post.shell.folder}
             sizes={sizes}
             moduleBlocks={moduleBlocks}
@@ -148,12 +196,7 @@ const head = post
       <>
         <h1 class="shell-page-title">{page.front.title}</h1>
         <div class="shell-page-body">
-          <ProseBody
-            html={body(page.html)}
-            folder={null}
-            sizes={sizes}
-            moduleBlocks={moduleBlocks}
-          />
+          <ProseBody html={flowed.html} folder={null} sizes={sizes} moduleBlocks={moduleBlocks} />
         </div>
       </>
     )}

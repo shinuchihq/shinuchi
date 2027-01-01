@@ -19,13 +19,15 @@ function markup(dir: string): string {
     .join('\n');
 }
 
-const source = ['components', 'routes', 'markdown'].map((d) => markup(join(SRC, d))).join('\n');
+const source = ['components', 'routes', 'markdown', 'looks']
+  .map((d) => markup(join(SRC, d)))
+  .join('\n');
 const asToken = (name: string) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`);
 
 describe('stable class names', () => {
   it('lists each class once', () => {
     expect(new Set(STABLE_CLASS_LIST).size).toBe(STABLE_CLASS_LIST.length);
-    expect(STABLE_CLASS_LIST).toHaveLength(67);
+    expect(STABLE_CLASS_LIST).toHaveLength(71);
     expect(STABLE_CLASSES.insidePosts).toEqual(
       expect.arrayContaining(['shell-block', 'shell-block-chart']),
     );

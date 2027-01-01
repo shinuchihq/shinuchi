@@ -156,7 +156,6 @@ export function remarkBlocks(options: BlockOptions, channel: 'web' | 'feed' | 'e
       const eventIds = new Set<string>();
       const simulations: SimulationFact[] = [];
       const modules: ModuleUse[] = [];
-      let steppers = 0;
       /** How many blocks of the site's files the post has used so far, and which. */
       let uses = 0;
       const used = new Set<string>();
@@ -407,7 +406,6 @@ export function remarkBlocks(options: BlockOptions, channel: 'web' | 'feed' | 'e
             enabled,
             line: lineOf(node),
             fragment,
-            stepperNumber: () => ++steppers,
           });
           parent.children.splice(index, 1, ...nodes);
           return [SKIP, index + nodes.length];

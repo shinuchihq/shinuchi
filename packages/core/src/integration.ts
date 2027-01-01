@@ -20,7 +20,9 @@ import type { Settings } from './settings/schemas.js';
 import { subsetsFor } from './theme/fonts.js';
 import { CUSTOM_CSS, prepareCustomCss } from './theme/custom-css.js';
 import { tokensCss } from './tokens/tokens.js';
+import { lookCss } from './looks/css.js';
 import type { FontChoice, ShellOptions } from './types.js';
+import { lookStyle } from './looks/files.js';
 import { VIRTUAL_TYPES, virtualModules } from './vite/virtual-modules.js';
 import { markdownRenders } from './content/loader.js';
 import { refreshOnEdit } from './content/refresh.js';
@@ -92,11 +94,22 @@ export default function shell(rawOptions?: ShellOptions): AstroIntegration {
         mkdirSync(codegen, { recursive: true });
         const tokensFile = join(codegen, 'tokens.css');
         const stylesFile = join(codegen, 'styles.css');
-        writeFileSync(tokensFile, tokensCss(settings.design));
+        const look = settings.look?.look ?? null;
+        writeFileSync(tokensFile, tokensCss(settings.design, look));
         // custom.css with error recovery: a rule that doesn't parse is a build warning (D17).
         const customCss = prepareCustomCss(root, codegen);
         for (const message of customCss.warnings) problems.warn(message);
-        writeFileSync(stylesFile, stylesCss(root, options.theme?.styles ?? [], customCss.file));
+        // The look's own layer first, then theme styles and custom.css, which are outside every layer.
+        const lookFile = join(codegen, 'look.css');
+        if (look !== null) writeFileSync(lookFile, lookCss(look, lookStyle));
+        writeFileSync(
+          stylesFile,
+          stylesCss(
+            root,
+            [...(look === null ? [] : [lookFile]), ...(options.theme?.styles ?? [])],
+            customCss.file,
+          ),
+        );
         if (existsSync(join(root, CUSTOM_CSS))) addWatchFile(join(root, CUSTOM_CSS));
 
         updateConfig({
@@ -154,7 +167,7 @@ export default function shell(rawOptions?: ShellOptions): AstroIntegration {
           for (const page of module.pages ?? []) injectRoute({ ...page, prerender: true });
 
         logger.info(
-          `theme ${options.theme?.name ?? 'default'} · overrides ${plan.overrides.join(', ') || 'none'} · modules ${modulesOn.map((m) => m.name).join(', ') || 'none'}`,
+          `${settings.look === null ? `theme ${options.theme?.name ?? 'default'}` : `look ${settings.look.name}`} · overrides ${plan.overrides.join(', ') || 'none'} · modules ${modulesOn.map((m) => m.name).join(', ') || 'none'}`,
         );
         recordWarnings('settings', problems.warnings);
         if (command === 'dev') for (const warning of problems.warnings) logger.warn(warning);

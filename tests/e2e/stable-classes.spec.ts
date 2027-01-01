@@ -3,7 +3,7 @@
 // classes. The few that need settings the example doesn't use are checked in core's unit test
 // (packages/core/test/stable-classes.test.ts).
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test.js';
 
 // The list's own file, read as text: it belongs to core's TypeScript project, not this one.
 const STABLE_CLASS_LIST = [
@@ -73,7 +73,8 @@ const ON_PAGES: Record<string, string[]> = {
 };
 
 // The example has the newsletter off, uses the list layout with no layout.json, and has no tag with
-// over 50 posts. scripts/check-layouts.mjs builds the other home sections.
+// over 50 posts. scripts/check-layouts.mjs builds the other home sections. It has no look either,
+// which is what the last four need (CP-0023).
 const UNIT_TEST_ONLY = [
   'shell-button',
   'shell-subscribe',
@@ -85,6 +86,10 @@ const UNIT_TEST_ONLY = [
   'shell-section-subscribe',
   'shell-section-tags',
   'shell-section-text',
+  'shell-opener',
+  'shell-noted',
+  'shell-notes',
+  'shell-plates',
 ];
 
 test('the pages below and the unit test cover every stable class', () => {

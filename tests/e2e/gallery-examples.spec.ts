@@ -3,10 +3,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
 import { exampleDocument, exampleHtml } from '../../packages/core/dist/cms/blocks/review.js';
 import { readBlockSource } from '../../packages/core/dist/markdown/block-draw.js';
 import { fillSealed, readSealed } from '../../packages/core/dist/markdown/block-sealed.js';
+import { expect, test } from './test.js';
 
 const ROOT = join(import.meta.dirname, '../fixtures/gallery');
 const source = (file: string) => readFileSync(join(ROOT, file), 'utf8');

@@ -34,6 +34,8 @@
     "dist",
     "src/cms/browser",
     "src/components",
+    "src/looks/*.astro",
+    "src/looks/styles",
     "src/routes",
     "src/styles",
     "fonts",

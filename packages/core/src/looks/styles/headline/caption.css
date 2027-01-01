@@ -1,0 +1,60 @@
+.shell-post-kicker,
+.shell-lead-label,
+.shell-section-heading,
+.shell-byline,
+.shell-lead-meta,
+.shell-card-meta,
+.shell-archive-list time,
+.shell-figure figcaption {
+  font: 400 0.8rem/1.5 var(--shell-font-mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.shell-post-kicker,
+.shell-lead-label,
+.shell-section-heading {
+  border: 0;
+  color: var(--shell-color-accent);
+}
+
+.shell-post-title,
+.shell-lead-title,
+.shell-page-title {
+  font-weight: 500;
+  letter-spacing: calc(-0.044em * var(--_tight));
+}
+
+.shell-post-subtitle,
+.shell-lead-subtitle {
+  max-width: 32em;
+  font-size: var(--shell-step-0);
+}
+
+/* The title beside its summary, only where the box is wide enough for both. */
+.shell-opener-panorama {
+  container-type: inline-size;
+}
+
+@container (min-width: 50rem) {
+  .shell-opener-panorama :is(.shell-post-header, .shell-lead-text) {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 0.4rem 2rem;
+  }
+
+  .shell-opener-panorama :is(.shell-post-title, .shell-lead-title) {
+    grid-area: 2 / 1;
+    font-size: min(var(--shell-display), max(5cqi, 52cqi / var(--_word)));
+  }
+
+  .shell-opener-panorama :is(.shell-post-subtitle, .shell-lead-subtitle) {
+    grid-area: 2 / 2;
+    margin: 0;
+  }
+
+  .shell-opener-panorama :is(.shell-byline, .shell-lead-meta) {
+    grid-area: 1 / 2;
+    margin-top: 0;
+  }
+}

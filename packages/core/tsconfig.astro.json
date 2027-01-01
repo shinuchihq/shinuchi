@@ -8,5 +8,5 @@
       "virtual:shell/components/*": ["./src/components/*.astro"]
     }
   },
-  "include": ["src/components/**/*", "src/routes/**/*", "src/virtual.d.ts"]
+  "include": ["src/components/**/*", "src/routes/**/*", "src/looks/**/*", "src/virtual.d.ts"]
 }

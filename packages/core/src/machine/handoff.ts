@@ -114,7 +114,13 @@ export function takeHandoff(
       cards: found.cards ?? [],
       feed: found.feed as PrivateFeed,
       check: { drafts: [], draftFiles: [], ...found.check },
-      preview: found.preview ?? { authors: {}, tagTitles: {}, posts: [], homePosts: [] },
+      preview: found.preview ?? {
+        authors: {},
+        tagTitles: {},
+        posts: [],
+        homePosts: [],
+        samples: [],
+      },
       blocks: found.blocks,
     },
   };

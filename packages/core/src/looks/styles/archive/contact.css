@@ -1,0 +1,43 @@
+.shell-archive .shell-archive-list {
+  --_high: 12rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 2.5rem 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.shell-archive .shell-archive-list li {
+  display: block;
+  border: 0;
+}
+
+.shell-archive .shell-archive-list a {
+  display: block;
+  padding-block: 0.25rem;
+}
+
+.shell-archive .shell-archive-list li:has(img) a {
+  font-weight: 500;
+}
+
+.shell-archive .shell-archive-list img {
+  width: 100%;
+  /* A picture lower than the rest stands on the same line. */
+  margin-block: max(0px, 12rem - 100% / var(--_shape, 1.5)) 0.8rem;
+}
+
+.shell-archive .shell-archive-list li:not(:has(img)) {
+  padding: 1rem;
+  border: 1px solid var(--shell-color-border);
+  border-radius: var(--shell-radius);
+}
+
+.shell-archive .shell-archive-list li:not(:has(img)) a {
+  font-size: var(--shell-step-2);
+  font-weight: 400;
+}
+
+.shell-archive .shell-archive-list:has(img) li:not(:has(img)) {
+  align-self: start;
+  min-height: 12rem;
+}

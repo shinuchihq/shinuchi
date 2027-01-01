@@ -4,7 +4,6 @@
 // opens the screen, makes a kept edit, saves, and reads the bytes back. The nightly and release
 // layer (tcms-nightly.yml) repeats it against a GitHub test repository.
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
 import {
   hasGitHubTest,
   readGitHub,
@@ -14,6 +13,7 @@ import {
   writeGitHub,
   writeOpfs,
 } from './admin.js';
+import { expect, test, type Page } from './test.js';
 
 /**
  * The template's own custom.css, then the kinds of text a writer's CSS holds: a tab, a rule with no

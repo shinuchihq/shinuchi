@@ -303,6 +303,10 @@ export const webFigure = (p: Picture, line: number | null): Node =>
     ...(p.caption === '' ? [] : [el('figcaption', {}, [text(p.caption)])]),
   ]);
 
+/** A step's picture under its caption, which is the instruction (Steps). */
+const stepFigure = (p: Picture, line: number | null): Node =>
+  el('figure', {}, [el('figcaption', {}, [text(p.caption)]), image(p, line)]);
+
 /** Each kind's stable hook (CP-0005), written out so the stable-class check can find it. */
 const HOOK: Record<PhaseTwoKind, string> = {
   details: 'shell-block-details',
@@ -321,8 +325,6 @@ export interface DrawContext {
   line: number | null;
   /** The details' answers, parsed as Markdown by the page's own processor. */
   fragment: (markdown: string) => Node[];
-  /** A number for this stepper, unique within the post, for its radio names and ids. */
-  stepperNumber: () => number;
 }
 
 /**
@@ -491,56 +493,10 @@ export function drawBlock(block: PhaseTwoBlock, context: DrawContext): Node[] {
           } as unknown as Node,
         ];
       }
-      const count = block.steps.length;
-      if (!enabled || count === 1) {
-        return [
-          outer('stepper', 'div', {}, [
-            ...title,
-            el(
-              'ol',
-              { className: ['shell-stepper-steps'] },
-              block.steps.map((p) => el('li', {}, [webFigure(p, line)])),
-            ),
-          ]),
-        ];
-      }
-      const name = 'shell-stepper-' + String(context.stepperNumber());
-      const id = (n: number) => name + '-' + String(n);
-      const radios = block.steps.map((_, i) =>
-        el('input', {
-          type: 'radio',
-          name,
-          id: id(i + 1),
-          className: ['shell-stepper-radio'],
-          ariaLabel: `Step ${String(i + 1)} of ${String(count)}`,
-          ...(i === 0 ? { checked: true } : {}),
-        }),
-      );
-      const steps = block.steps.map((p, i) =>
-        el('li', { className: ['shell-stepper-step'] }, [
-          webFigure(p, line),
-          el('p', { className: ['shell-stepper-nav'] }, [
-            ...(i > 0
-              ? [
-                  el('label', { htmlFor: id(i), className: ['shell-stepper-previous'] }, [
-                    text('Previous'),
-                  ]),
-                ]
-              : []),
-            ...(i < count - 1
-              ? [
-                  el('label', { htmlFor: id(i + 2), className: ['shell-stepper-next'] }, [
-                    text('Next'),
-                  ]),
-                ]
-              : []),
-          ]),
-        ]),
-      );
+      const steps = block.steps.map((p) => el('li', {}, [stepFigure(p, line)]));
       return [
-        outer('stepper', 'div', { role: 'group', ariaLabel: block.title || 'Steps' }, [
+        outer('stepper', 'div', {}, [
           ...title,
-          ...radios,
           el('ol', { className: ['shell-stepper-steps'] }, steps),
         ]),
       ];

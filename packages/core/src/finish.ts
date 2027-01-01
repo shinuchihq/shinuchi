@@ -1,4 +1,4 @@
-// astro:build:done (Build tab, Integration lifecycle, steps 1 to 9): everything written after Astro
+// astro:build:done (Build tab, Integration lifecycle, steps 1 to 10): everything written after Astro
 // has rendered every page, from the plan and the private handoff. Any error fails the build, so
 // nothing deploys.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -15,6 +15,7 @@ import {
   extendCmsConfig,
   newEntryLabels,
 } from './cms/config.js';
+import { cssAround } from './cms/design/data.js';
 import { previewData } from './cms/preview/data.js';
 import { tagName } from './content/slugs.js';
 import { writeFrames } from './content/frames.js';
@@ -27,6 +28,9 @@ import type { MediaLibrary } from './images/media.js';
 import { PRESET_NAMES, homeSections, presetSections } from './layout/presets.js';
 import { resolveHome, tagsByUse } from './layout/resolve.js';
 import { failedSince, readOembedCache } from './content/oembed.js';
+import { LOOK_STYLES } from './looks/css.js';
+import { lookStyle } from './looks/files.js';
+import { leaveOutUnusedCss, usesLayers } from './looks/unused.js';
 import { checkFacts, countFiles, writePrivateOutbox } from './machine/files.js';
 import { feedXml } from './machine/feed.js';
 import { HANDOFF_DIR, takeHandoff } from './machine/handoff.js';
@@ -34,6 +38,8 @@ import { checkRedirects, isDynamic, redirectsText } from './machine/redirects.js
 import { feedHtml } from './markdown/feed.js';
 import { blockSite } from './markdown/place.js';
 import type { SitePlan } from './plan.js';
+import { DEFAULT_THEME } from './settings/schemas.js';
+import { CUSTOM_CSS } from './theme/custom-css.js';
 
 const require = createRequire(import.meta.url);
 
@@ -154,7 +160,8 @@ export async function finishBuild(input: {
 
   // 6. The site's CSS under a stable name, for the CMS preview and the Worker's pages.
   const homeHtml = readFileSync(join(dist, 'index.html'), 'utf8');
-  writeFileSync(join(dist, '_shell/cms-preview.css'), previewCss(dist, homeHtml));
+  const siteCss = previewCss(dist, homeHtml);
+  writeFileSync(join(dist, '_shell/cms-preview.css'), siteCss);
 
   // The home page's layout, against the posts the build published (CP-0009): a section whose post
   // or tag isn't there is a warning, and the choices Settings → Layout offers.
@@ -183,7 +190,6 @@ export async function finishBuild(input: {
       modules: plan.modulesOn,
       blockKinds: offered.map((kind) => kind.name),
       publishChanges,
-      themes: plan.themes,
       choices: {
         posts: content.posts,
         tags: layoutTags.map((slug) => ({ slug, title: content.tagTitles[slug] ?? slug })),
@@ -201,8 +207,6 @@ export async function finishBuild(input: {
     ),
   });
   if (broken.length > 0) throw problemsError(broken);
-  // With a theme, Design saves only what differs from its look (CP-0001).
-  const followsTheme = plan.themes.installed.length > 0 || plan.themes.pinned !== null;
   await writeAdmin({
     dist,
     siteTitle: settings.site.title,
@@ -230,7 +234,6 @@ export async function finishBuild(input: {
       canPublish,
       defaultSend: settings.newsletter.defaultSend,
       layoutPresets: presets,
-      ...(followsTheme && { themeDefaults: plan.themes.defaults }),
       newLabels: newEntryLabels(cms),
     },
     settingsDir:
@@ -253,8 +256,24 @@ export async function finishBuild(input: {
       overridden: plan.overridden,
       content,
       presets,
-      homeHtml,
+      // Under a look the home page's header is its title, so the frame comes from a plain page.
+      frameHtml: settings.look ? readFileSync(join(dist, '404.html'), 'utf8') : homeHtml,
     }),
+    design: {
+      version: 1,
+      file: textOf(join(root, 'src/settings/design.json')),
+      live: settings.design.fonts,
+      theme: plan.options.theme?.name ?? DEFAULT_THEME,
+      home: settings.layout.home,
+      themes: plan.themes.looks,
+      pinned: plan.themes.pinned,
+      css: {
+        ...cssAround(siteCss),
+        ...(plan.options.theme && { own: textOf(join(root, CUSTOM_CSS)) }),
+      },
+      parts: Object.fromEntries(LOOK_STYLES.map((name) => [name, lookStyle(name)])),
+      samples: content.samples,
+    },
   });
 
   // 8. KaTeX's CSS and fonts, only with math on.
@@ -290,8 +309,7 @@ export async function finishBuild(input: {
     published: [dist, join(root, '.shell')],
   });
 
-  // 9. Count the files, and what shinuchi check enforces; .shell/ is never served.
-
+  // 9. What shinuchi check enforces; .shell/ is never served.
   const facts = checkFacts({
     siteUrl: settings.site.url,
     headers,
@@ -316,6 +334,17 @@ export async function finishBuild(input: {
     };
   }
   if (frames.length > 0) facts.frames = { files: frames, pages: framePages };
+  // 10. The CSS no page uses goes, now that the preview has its full copy and the blocks' scripts, whose
+  // classes count, are in place (CP-0023). A site whose own CSS uses layers keeps it all, since core's
+  // rules couldn't be told from the writer's there. Then the files are counted.
+  const ownStyles = [CUSTOM_CSS, ...(plan.options.theme?.styles ?? [])].map((path) =>
+    isAbsolute(path) ? path : join(root, path),
+  );
+  if (
+    settings.look !== null &&
+    !ownStyles.some((path) => existsSync(path) && usesLayers(readFileSync(path, 'utf8')))
+  )
+    leaveOutUnusedCss(dist);
   const files = countFiles(dist, problems);
   writeFileSync(join(root, '.shell/check.json'), `${JSON.stringify(facts, null, 2)}\n`);
   const staticRules = redirects.rules.filter((r) => !isDynamic(r.from)).length;
@@ -325,6 +354,9 @@ export async function finishBuild(input: {
     cacheLine: `Social cards: ${String(drawn)} drawn, ${String(cards.length - drawn)} from the build cache · images: ${String(encoded)} encoded`,
   };
 }
+
+/** A file's text, or nothing when there is no such file. */
+const textOf = (path: string): string => (existsSync(path) ? readFileSync(path, 'utf8') : '');
 
 /** The stylesheets linked from the built home page, joined in order (Build tab, step 6). */
 export function previewCss(dist: string, homeHtml: string): string {

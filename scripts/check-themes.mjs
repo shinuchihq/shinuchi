@@ -1,6 +1,7 @@
 // @ts-check
-// The theme picker (CP-0001), on real builds of the example, whose code installs two themes. Two
-// copies of it are built side by side, one of them warm, build after build:
+// The theme picker (CP-0001), on real builds of the example with the two themes of
+// tests/fixtures/themes installed. Two copies of it are built side by side, one of them warm, build
+// after build:
 //   - no choice, then ink, then ink with no theme installed at all. The last must equal the first,
 //     file for file, but for the editor's: installing themes changes no page, and nothing of one
 //     outlasts its choice.
@@ -12,21 +13,12 @@
 // Usage: node scripts/check-themes.mjs [--keep]   (--keep leaves the copies in examples/.themes)
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import {
-  cpSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
+import { copyExample, installThemes, ROOT } from './sites.mjs';
 
 const run = promisify(execFile);
-const ROOT = resolve(import.meta.dirname, '..');
-const SITE = join(ROOT, 'examples/kitchen-sink');
 const COPIES = join(ROOT, 'examples/.themes');
 const CHECKS =
   'links,feed,headers-csp,platform-limits,draft-privacy,email,contrast,url-guard,accessibility,page-weight,responsiveness';
@@ -41,18 +33,10 @@ const expect = (/** @type {unknown} */ ok, /** @type {string} */ problem) => {
   if (!ok) problems.push(problem);
 };
 
-/** A copy of the example with packages of its own by link, so its build cache is its own too. */
+/** A copy of the example with the two themes installed. */
 function copySite(/** @type {string} */ name) {
-  const site = join(COPIES, name);
-  cpSync(SITE, site, {
-    recursive: true,
-    filter: (path) =>
-      !/^(node_modules|dist|\.astro|\.shell|\.wrangler)(\/|$)/.test(relative(SITE, path)),
-  });
-  mkdirSync(join(site, 'node_modules'));
-  for (const entry of readdirSync(join(SITE, 'node_modules')))
-    if (!entry.startsWith('.') || entry === '.bin')
-      symlinkSync(join(SITE, 'node_modules', entry), join(site, 'node_modules', entry));
+  const site = copyExample(join(COPIES, name));
+  installThemes(site);
   return site;
 }
 

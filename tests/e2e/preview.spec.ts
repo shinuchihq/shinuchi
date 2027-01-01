@@ -5,8 +5,8 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
 import { bodyRaw, openNewPost, scrollTo, useTestRepo } from './admin.js';
+import { expect, test, type Page } from './test.js';
 
 // The repository root has no YAML parser of its own; core's is the one the build reads with.
 const { parse } = createRequire(join(process.cwd(), 'packages/core/package.json'))('yaml') as {
@@ -78,6 +78,36 @@ test('draws the reference post exactly as the build did', async ({ page }) => {
 test('draws a page exactly as the build did', async ({ page }) => {
   const preview = await drawn(page, 'pages', source('pages/about.md'), 'about');
   expect(comparable(preview.article)).toBe(comparable(await built(page, '/about/')));
+});
+
+test('hides a translation when only its setting changes, with the text the same', async ({
+  page,
+}) => {
+  await page.goto('/admin/preview/data.json');
+  const articles = await page.evaluate(async () => {
+    const url = '/admin/preview/preview.js';
+    const preview = (await import(url)) as {
+      previewPage(
+        kind: string,
+        fields: object,
+        slug: string,
+        asset: () => undefined,
+      ): Promise<{ output: Drawn }>;
+    };
+    const draw = async (show: string) => {
+      const fields = {
+        title: 'A poem',
+        date: '2026-12-01T09:00:00Z',
+        body: '> Caminante, no hay camino\n>\n> Walker, there is no road\n',
+        translation: { from: 'es', show },
+      };
+      return (await preview.previewPage('posts', fields, 'a-poem', () => undefined)).output.article;
+    };
+    return [await draw('stacked'), await draw('hidden')];
+  });
+  expect(articles[0]).toContain('Walker, there is no road');
+  expect(articles[1]).toContain('Caminante');
+  expect(articles[1]).not.toContain('Walker, there is no road');
 });
 
 test('draws on the page itself when the worker cannot start', async ({ page }) => {

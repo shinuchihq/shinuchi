@@ -1,0 +1,13 @@
+.shell-archive h2 {
+  border-top-width: 1px;
+  color: var(--shell-color-accent);
+  font-family: var(--shell-font-body);
+  font-style: italic;
+}
+
+.shell-archive-list > li > a {
+  font-family: var(--shell-font-body);
+  font-size: var(--shell-step-1);
+  font-weight: 450;
+  letter-spacing: -0.02em;
+}

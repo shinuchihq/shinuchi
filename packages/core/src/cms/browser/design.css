@@ -1,0 +1,415 @@
+/* The Design screen's layout (CP-0023; Writer and CMS tab). admin-page.css gives the type and colours. */
+body {
+  max-width: none;
+}
+/* A setting reached with the keyboard stops above the save buttons, which stay in view. */
+html {
+  scroll-padding-block-end: 10rem;
+}
+/* The name field is among them, always in view: with room asked for below it, each letter typed there
+   would scroll the page. */
+html:has(#saving :focus) {
+  scroll-padding-block-end: 0;
+}
+#screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+#screen[hidden] {
+  display: none;
+}
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend,
+summary {
+  padding: 0;
+  font-weight: 600;
+}
+.hint,
+output {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+/* The most inviting thing on the screen, and as wide for both of its words, so that it can be pressed
+   again and again. */
+#mix {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3.25rem;
+  margin-block: 0.5rem;
+  border-radius: 8px;
+  font-size: 1.125rem;
+}
+#mix:hover:enabled {
+  background: color-mix(in srgb, var(--accent) 88%, #000);
+}
+#mix svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #mix svg {
+    transition: rotate 0.2s;
+  }
+  #mix:active svg {
+    rotate: 180deg;
+  }
+}
+#mix-hint {
+  margin-block-end: 0.75rem;
+}
+#look-list {
+  margin-block: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+#look-list label {
+  display: flex;
+  gap: 0.625rem;
+  align-items: baseline;
+  padding: 0.5rem 0.75rem;
+  font-size: 1rem;
+}
+#look-list label + label {
+  border-top: 1px solid var(--line);
+}
+#look-list label:has(:checked) {
+  background: var(--panel);
+}
+#look-list label > span {
+  flex: 1;
+}
+#look-list .tag {
+  float: inline-end;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.75;
+  color: var(--muted);
+}
+#look-list .hint {
+  display: block;
+  clear: inline-end;
+  font-weight: 400;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+button.quiet {
+  background: var(--control);
+  color: var(--fg);
+  border-color: var(--control-line);
+}
+#notes:not(:empty) {
+  margin-top: 1rem;
+}
+.warning {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+}
+.warning ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.warning li {
+  margin-bottom: 0.5rem;
+}
+#groups {
+  margin-block: 1rem;
+}
+#groups h2 {
+  margin-block: 1.25rem 0.375rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+#groups h3 {
+  margin-block: 1.25rem 0.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+.other {
+  margin-block-end: 0.875rem;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 2px solid var(--line);
+}
+details {
+  border-top: 1px solid var(--line);
+}
+details:last-child,
+details:has(+ h2) {
+  border-bottom: 1px solid var(--line);
+}
+summary {
+  padding-block: 0.625rem;
+  cursor: pointer;
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  margin-block: 0 0.875rem;
+}
+.row > label {
+  grid-column: 1 / -1;
+}
+.row > .hint {
+  grid-column: 1 / -1;
+}
+.row > select,
+.row > input:not([type='color']) {
+  width: 100%;
+  min-width: 0;
+}
+.row > select:last-of-type:not(:has(~ output)),
+.row > input[type='text']:only-of-type {
+  grid-column: 1 / -1;
+}
+.colours {
+  margin-block: 0.25rem 1rem;
+}
+.colours .row {
+  grid-template-columns: 1fr 3rem 6.5rem;
+  margin-block: 0.375rem 0;
+}
+.colours .row > label {
+  grid-column: auto;
+  font-weight: 400;
+}
+input[type='color'] {
+  width: 3rem;
+  height: 2.25rem;
+  padding: 0.125rem;
+  border: 1px solid var(--control-line);
+  border-radius: 4px;
+  background: var(--control);
+}
+/* As wide for every value, so the slider under the pointer never moves. */
+output {
+  min-width: 6.75rem;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+input[type='range'] {
+  accent-color: var(--accent);
+}
+[aria-invalid='true'] {
+  border-color: #c62828;
+}
+#saving {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  /* Wide enough to cover the focus ring of a setting behind it. */
+  margin-inline: -0.375rem;
+  padding: 0.75rem 0.375rem;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+#name-row label {
+  display: block;
+}
+#name-row input {
+  width: 100%;
+}
+#views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: end;
+  margin-bottom: 0.75rem;
+}
+#views fieldset {
+  position: relative;
+  display: flex;
+  margin-top: 1.5rem;
+  border: 1px solid var(--control-line);
+  border-radius: 6px;
+  background: var(--control);
+}
+#views legend,
+#sample-row label {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+#sample-row {
+  display: grid;
+  gap: 0.25rem;
+}
+#sample-row[hidden] {
+  display: none;
+}
+/* The legend stands above the bar, not on its border. */
+#views legend {
+  position: absolute;
+  top: -1.5rem;
+  left: 0;
+}
+#views fieldset label {
+  position: relative;
+  font-weight: 400;
+}
+#views fieldset label + label {
+  border-inline-start: 1px solid var(--control-line);
+}
+/* The button itself covers its part of the bar, unseen, so a click or a key works as ever. */
+#views fieldset input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+#views fieldset span {
+  display: block;
+  padding: 0.375rem 0.75rem;
+}
+#views label:first-of-type span {
+  border-start-start-radius: 5px;
+  border-end-start-radius: 5px;
+}
+#views label:last-of-type span {
+  border-start-end-radius: 5px;
+  border-end-end-radius: 5px;
+}
+#views :checked + span {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+#views :focus-visible + span {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  #views :checked + span {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#sample {
+  max-width: 16rem;
+}
+#stage {
+  height: 34rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+#frame {
+  display: block;
+  border: 0;
+  background: #fff;
+  transform-origin: 0 0;
+}
+
+/* Too narrow for two columns: the preview comes first and stays in view, with the settings scrolling
+   under it. design.ts asks for the same width. */
+@media (width < 52rem) {
+  #screen:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    align-items: stretch;
+    reading-flow: flex-visual;
+  }
+  #preview {
+    display: contents;
+  }
+  #stage {
+    order: -2;
+    flex: none;
+    height: 20rem;
+  }
+  #views {
+    order: -1;
+    gap: 0.5rem;
+    margin: 0;
+  }
+  #preview .hint {
+    margin: 0;
+  }
+  #views fieldset {
+    margin: 0;
+  }
+  #views legend {
+    top: 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  #views fieldset span {
+    padding-inline: 0.625rem;
+  }
+  #name-row:not([hidden]) {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    margin-block-end: 0.5rem;
+  }
+  #name-row label {
+    flex: none;
+  }
+  /* The save buttons take room only once there is something to save. */
+  #saving:has(#undo:disabled) {
+    position: static;
+  }
+}
+@media (width < 52rem) and (height >= 32rem) {
+  html {
+    scroll-padding-block-start: calc(42svh + 1.5rem);
+  }
+  #stage {
+    position: sticky;
+    top: 0.5rem;
+    z-index: 2;
+    height: 42svh;
+    /* Covers what scrolls past its edges. */
+    box-shadow: 0 0 0 0.5rem var(--bg);
+  }
+}
+
+@media (min-width: 52rem) {
+  #screen {
+    grid-template-columns: 20rem minmax(0, 1fr);
+  }
+  #preview {
+    position: sticky;
+    top: 1rem;
+  }
+  #stage {
+    height: calc(100vh - 11rem);
+    min-height: 24rem;
+  }
+}

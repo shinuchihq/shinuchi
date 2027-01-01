@@ -10,23 +10,21 @@ import type { ImageRef } from '../types.js';
 import { replaceBodyImages, type ResolvedImage } from './body-images.js';
 import { resolveImageSrc } from './image-src.js';
 import { mediaImageRef } from './media-ref.js';
+import { widthsFor } from './widths.js';
 
 export { imgTag, SIZES } from './img-tag.js';
 export type { ResolvedImage } from './body-images.js';
 
-const WIDTHS = [480, 960, 1440] as const;
-
-function widthsFor(original: number): number[] {
-  if (original < WIDTHS[0]) return [original];
-  return WIDTHS.filter((w) => w <= original);
-}
-
-async function imageRef(meta: ImageMetadata, alt: string): Promise<ImageRef> {
+async function imageRef(
+  meta: ImageMetadata,
+  alt: string,
+  widths?: readonly number[],
+): Promise<ImageRef> {
   if (meta.format === 'gif' || meta.format === 'svg') {
     return { src: meta.src, srcset: '', width: meta.width, height: meta.height, alt };
   }
   const variants = await Promise.all(
-    widthsFor(meta.width).map(async (width) => {
+    widthsFor(meta.width, widths).map(async (width) => {
       const image = await getImage({ src: meta, width, format: 'webp', quality: 80 });
       return {
         width,
@@ -51,10 +49,14 @@ async function imageRef(meta: ImageMetadata, alt: string): Promise<ImageRef> {
 }
 
 /** An image beside a post, by its key in virtual:shell/post-images (images/image-src.ts). */
-export async function postImage(key: string, alt: string): Promise<ImageRef | null> {
+export async function postImage(
+  key: string,
+  alt: string,
+  widths?: readonly number[],
+): Promise<ImageRef | null> {
   const load = images[key];
   if (load === undefined) return null;
-  return imageRef(await load(), alt);
+  return imageRef(await load(), alt, widths);
 }
 
 /**
@@ -67,6 +69,12 @@ export function resolveBodyImages(
   sizes: string,
 ): Promise<{ html: string; figures: Map<string, ResolvedImage> }> {
   return replaceBodyImages(html, (src, alt) => resolveOne(src, alt, folder), sizes);
+}
+
+/** A body image with its variants, or null when it is a link or can't be found. */
+export async function bodyImage(src: string, folder: string | null): Promise<ImageRef | null> {
+  const resolved = await resolveOne(src, '', folder);
+  return resolved.kind === 'image' ? resolved.ref : null;
 }
 
 /** A body image's main variant (or the original), as a site path; null when it can't be found. */

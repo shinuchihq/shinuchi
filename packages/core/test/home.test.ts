@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   FEATURED_STYLES,
+  firstImage,
   HOME_POST_CAP,
   homeShape,
   legacySections,
@@ -89,6 +90,21 @@ describe('the page’s shape', () => {
     ['nothing', [], { firstImage: null, wide: false, hasIntro: false }],
   ])('%s', (_, sections, shape) => {
     expect(homeShape(sections, (post) => post.id === 'C')).toEqual(shape);
+  });
+
+  it.each<[string, S[], ReturnType<typeof firstImage>]>([
+    ['any list', [intro, posts('list', 'C')], at(1, 0)],
+    ['a lead without a cover', [featured('a'), posts('minimal', 'bC')], at(1, 1)],
+    ['three posts without one', [featured('a'), posts('list', 'bcCC')], at(1, 2)],
+    ['four posts without one', [featured('a'), posts('list', 'bcdC')], null],
+  ])('under a look, where every list shows covers: %s', (_, sections, first) => {
+    expect(
+      firstImage(
+        sections,
+        (post) => post.id === 'C',
+        () => true,
+      ),
+    ).toEqual(first);
   });
 });
 

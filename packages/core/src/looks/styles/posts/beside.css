@@ -1,0 +1,76 @@
+.shell-section-heading {
+  margin: 0;
+  padding: 0.8em 0;
+  border: 0;
+  color: var(--shell-color-accent);
+}
+
+.shell-card-look {
+  --_high: 7rem;
+  display: grid;
+  grid-template: auto auto 1fr / 1fr auto;
+  gap: 0.4em 0.8em;
+  align-content: start;
+  padding-block: 1.2rem;
+  border-top: 1px dashed;
+}
+
+.shell-card-look > * {
+  grid-column: 1;
+  margin: 0;
+}
+
+.shell-card-look > img {
+  grid-area: 1 / 2 / 4;
+  place-self: start end;
+  width: 5rem;
+}
+
+.shell-card-title {
+  font-size: var(--shell-step-1);
+}
+
+.shell-card-description {
+  line-height: 1.35;
+}
+
+/* The list sits beside the lead post, and goes on below both. */
+@media (min-width: 58rem) {
+  .shell-beside {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 1.5rem 3rem;
+    align-items: start;
+  }
+
+  .shell-beside > .shell-section {
+    margin-top: 0;
+  }
+
+  /* A list longer than the lead scrolls past it, with no empty column beside it. The lead sticks
+     inside its section, which is as tall as its row: a sticky grid item would follow the whole grid,
+     over the posts below. */
+  .shell-beside > .shell-section-featured {
+    align-self: stretch;
+  }
+
+  .shell-beside > .shell-section-featured > .shell-lead {
+    position: sticky;
+    top: 1.5rem;
+  }
+
+  .shell-beside > :not(.shell-section-featured, .shell-section-posts),
+  .shell-continued {
+    grid-column: 1 / -1;
+  }
+
+  .shell-beside .shell-section-heading {
+    padding-top: 0;
+  }
+
+  .shell-continued > .shell-list.shell-list-cards,
+  .shell-main > .shell-wide > .shell-section-posts > .shell-list.shell-list-cards {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 3rem;
+  }
+}

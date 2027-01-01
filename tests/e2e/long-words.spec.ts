@@ -1,6 +1,6 @@
 // A web address or a very long word in a title breaks onto the next line instead of running off the
 // page (§8.1): in post lists of every style, the archive, the links between posts, and tags.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test.js';
 
 const PLACES: [path: string, selector: string][] = [
   ['/', '.shell-site-title'],

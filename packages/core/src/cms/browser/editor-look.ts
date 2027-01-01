@@ -2,8 +2,8 @@
 // (registerCustomPage; Writer and CMS tab, Admin page). This gives them the editor's look: its light
 // or dark theme, which follows the editor's own Appearance setting rather than the system's, and its
 // colours and type, copied from the CSS variables Sveltia sets on the editor's <html>. A page opened
-// on its own keeps the system's theme and admin-page.css's own colours. Each page loads this module
-// beside its script.
+// on its own keeps the system's theme and admin-page.css's own colours, and gets a link to the editor,
+// where the menu and Publish Changes are. Each page loads this module beside its script.
 
 /** The Sveltia variables admin-page.css reads, each with a fallback of its own. */
 const VARIABLES = [
@@ -50,4 +50,16 @@ export function followEditor(win: Window = window): boolean {
   return true;
 }
 
-if (typeof document !== 'undefined') followEditor();
+/** The way from a page opened on its own to the editor. */
+function linkToEditor(): void {
+  const nav = document.createElement('nav');
+  const link = document.createElement('a');
+  nav.className = 'to-editor';
+  nav.ariaLabel = 'Editor';
+  link.href = '/admin/';
+  link.textContent = 'Back to the editor';
+  nav.append(link);
+  document.body.prepend(nav);
+}
+
+if (typeof document !== 'undefined' && !followEditor()) linkToEditor();

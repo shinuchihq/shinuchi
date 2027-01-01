@@ -2,8 +2,10 @@
 // PostCard (Interfaces tab, Overridable components; Theme and visuals tab, Home layouts). compact,
 // an optional prop added by CP-0009 under the rule that a minor version may add optional props, draws
 // a small square cover beside the title and date; an override that ignores it draws its list card.
+// pictureSizes, which only a look passes (CP-0023), draws the one card all its lists share: the whole
+// cover at that size, then the title, the description and the date.
 import type { PostSummary } from '@shinuchi/core';
-import { formatDate, imgTag, isoSeconds, SIZES } from '@shinuchi/core/internal';
+import { formatDate, imgTag, isoSeconds, isRtl, shaped, SIZES } from '@shinuchi/core/internal';
 
 interface Props {
   post: PostSummary;
@@ -11,29 +13,61 @@ interface Props {
   headingLevel: 2 | 3;
   eager: boolean;
   compact?: boolean;
+  pictureSizes?: string;
   class?: string;
 }
 
-const { post, layout, headingLevel, eager, compact = false, class: className } = Astro.props;
+const {
+  post,
+  layout,
+  headingLevel,
+  eager,
+  compact = false,
+  pictureSizes,
+  class: className,
+} = Astro.props;
 const Heading = headingLevel === 2 ? 'h2' : 'h3';
 const style = compact ? 'compact' : layout;
+const dirOf = (text: string) => (isRtl(text) ? 'rtl' : undefined);
 ---
 
-<article class:list={['shell-card', `shell-card-${style}`, className]}>
-  {style === 'cards' && post.cover && <Fragment set:html={imgTag(post.cover, SIZES.card, eager)} />}
-  {style === 'compact' && post.cover && (
-    <Fragment set:html={imgTag(post.cover, SIZES.thumb, eager)} />
-  )}
-  <Heading class="shell-card-title">
-    <a href={post.url}>{post.title}</a>
-  </Heading>
-  <p class="shell-card-meta">
-    <time datetime={isoSeconds(post.date)}>
-      {formatDate(post.date, style === 'minimal' ? 'short' : 'long')}
-    </time>
-    {style === 'list' && <span class="shell-reading-time"> · {post.readingMinutes} min read</span>}
-  </p>
-  {(style === 'list' || style === 'cards') && (
-    <p class="shell-card-description">{post.description}</p>
-  )}
-</article>
+{pictureSizes ? (
+  <article class:list={['shell-card', 'shell-card-look', className]}>
+    {post.cover && <Fragment set:html={imgTag(shaped(post.cover), pictureSizes, eager)} />}
+    <Heading class="shell-card-title" dir={dirOf(post.title)}>
+      <a href={post.url}>{post.title}</a>
+    </Heading>
+    {post.description && (
+      <p class="shell-card-description" dir={dirOf(post.description)}>
+        {post.description}
+      </p>
+    )}
+    <p class="shell-card-meta">
+      <time datetime={isoSeconds(post.date)}>{formatDate(post.date)}</time>
+      <span class="shell-reading-time"> · {post.readingMinutes} min read</span>
+    </p>
+  </article>
+) : (
+  <article class:list={['shell-card', `shell-card-${style}`, className]}>
+    {style === 'cards' && post.cover && (
+      <Fragment set:html={imgTag(post.cover, SIZES.card, eager)} />
+    )}
+    {style === 'compact' && post.cover && (
+      <Fragment set:html={imgTag(post.cover, SIZES.thumb, eager)} />
+    )}
+    <Heading class="shell-card-title">
+      <a href={post.url}>{post.title}</a>
+    </Heading>
+    <p class="shell-card-meta">
+      <time datetime={isoSeconds(post.date)}>
+        {formatDate(post.date, style === 'minimal' ? 'short' : 'long')}
+      </time>
+      {style === 'list' && (
+        <span class="shell-reading-time"> · {post.readingMinutes} min read</span>
+      )}
+    </p>
+    {(style === 'list' || style === 'cards') && (
+      <p class="shell-card-description">{post.description}</p>
+    )}
+  </article>
+)}

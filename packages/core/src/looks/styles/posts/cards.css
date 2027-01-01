@@ -1,0 +1,83 @@
+.shell-section-heading {
+  margin-bottom: 1.5rem;
+  padding-top: 0.8rem;
+  border-top: 4px solid var(--shell-color-text);
+}
+
+.shell-list.shell-list-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 2.2rem 1.6rem;
+}
+
+.shell-card-look {
+  --_high: 16rem;
+  padding-top: 1rem;
+  border-top: 1px solid;
+}
+
+.shell-card-look:only-child {
+  max-width: 42rem;
+}
+
+.shell-card-look > img {
+  margin-bottom: 1rem;
+}
+
+/* One or two cards are wide, so on a large screen the words stand beside the picture, not under it. */
+@media screen and (min-width: 60rem) {
+  .shell-list-cards:not(:has(> :nth-child(3))) > .shell-card-look:has(> img) {
+    display: grid;
+    grid-template-columns: fit-content(50%) 1fr;
+    grid-template-rows: auto auto 1fr;
+    column-gap: 1.6rem;
+  }
+
+  .shell-list-cards:not(:has(> :nth-child(3))) > .shell-card-look > img {
+    grid-row: 1 / 4;
+    margin-bottom: 0;
+  }
+}
+
+.shell-card-title {
+  font-size: var(--shell-step-2);
+  font-weight: 780;
+  letter-spacing: -0.045em;
+  line-height: 1.03;
+}
+
+.shell-card-description {
+  line-height: 1.35;
+}
+
+.shell-card-meta {
+  margin-top: 0.8rem;
+}
+
+/* A post with no picture gets a box as tall as its neighbours' pictures, so it is as easy to find. */
+.shell-card-look:not(:has(> img)) {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  border: 1px solid;
+  border-radius: var(--shell-radius);
+}
+
+.shell-card-look:not(:has(> img)) .shell-card-title {
+  font-size: var(--shell-step-3);
+}
+
+.shell-card-look:not(:has(> img)) .shell-card-meta {
+  margin-top: auto;
+  padding-top: 0.8rem;
+}
+
+.shell-list:has(img) > .shell-card-look:not(:has(> img)) {
+  align-self: start;
+  min-height: 12rem;
+}
+
+@media (min-width: 50rem) {
+  .shell-list:has(img) > .shell-card-look:not(:has(> img)) {
+    min-height: calc(17rem + 1px);
+  }
+}

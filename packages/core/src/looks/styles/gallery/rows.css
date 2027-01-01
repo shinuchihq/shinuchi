@@ -1,0 +1,26 @@
+.shell-strip {
+  --_high: 999rem;
+  margin: 1.6rem auto;
+}
+
+@media screen and (min-width: 48rem) {
+  .shell-strip {
+    display: flex;
+    gap: 1.6rem;
+    max-width: var(--_span);
+  }
+
+  .shell-strip > * {
+    flex: var(--_ratio);
+  }
+
+  .shell-strip img {
+    width: 100%;
+  }
+}
+
+@media screen and (max-width: 47.99rem) {
+  .shell-strip > * + * {
+    margin-top: 1.6rem;
+  }
+}

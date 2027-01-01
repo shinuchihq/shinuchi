@@ -1,8 +1,8 @@
 // Sync Scrolling starts off (Writer and CMS tab, Admin page): before the editor starts, the admin
 // script keeps syncScrolling: false where Sveltia keeps its editor options, unless a choice is there.
 // The scripts run in the page as text, since the tools' TypeScript config has no DOM library.
-import { expect, test, type Page } from '@playwright/test';
 import { useTestRepo } from './admin.js';
+import { expect, test, type Page } from './test.js';
 
 // Sveltia names its database after the backend's repository, which the build takes from wherever it
 // runs (build-info.ts), so read it from the built configuration.

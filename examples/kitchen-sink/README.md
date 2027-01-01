@@ -13,7 +13,6 @@ https://shinuchi-kitchen-sink.gk01.workers.dev until `demo.shinuchi.dev` exists.
 | A post published by the schedule (F-SCHEDULE)                                                                                    | `src/content/posts/scheduled-check/` |
 | A page, and a page in the wide layout                                                                                            | `src/content/pages/`                 |
 | Math, a redirect, header and footer links, a social link and the test address                                                    | `src/settings/`                      |
-| Two themes to choose from in the editor, neither chosen                                                                          | `src/themes/`                        |
 | A rule in `custom.css`                                                                                                           | `src/styles/custom.css`              |
 
 The newsletter stays off here: its From address must be on the site's own domain, which this

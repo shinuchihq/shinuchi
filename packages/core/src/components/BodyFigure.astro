@@ -1,0 +1,28 @@
+---
+// BodyFigure (internal): one figure of a body through Figure, or a link when its picture is on
+// another site.
+import Figure from 'virtual:shell/components/Figure';
+import type { FigureSegment, ResolvedImage } from '@shinuchi/core/internal';
+
+interface Props {
+  segment: FigureSegment;
+  figures: Map<string, ResolvedImage>;
+  sizes: string;
+}
+
+const { segment, figures, sizes } = Astro.props;
+const image = figures.get(segment.image.raw);
+---
+
+{image === undefined || image.kind === 'link' ? (
+  <p>
+    <a href={segment.image.src}>Image: {segment.image.alt}</a>
+  </p>
+) : (
+  <Figure
+    image={image.ref}
+    {...(segment.image.caption === null ? {} : { caption: segment.image.caption })}
+    eager={false}
+    sizes={sizes}
+  />
+)}

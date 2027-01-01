@@ -27,6 +27,7 @@ import type { RecipeFact } from '../markdown/recipe.js';
 import type { ModuleUse, Picture } from '../markdown/remark-blocks.js';
 import { FRAMES, type SimulationFact } from '../markdown/simulation.js';
 import { blockOptions } from '../markdown/pipeline.js';
+import { withTranslation } from '../markdown/translation.js';
 import { markdownFingerprint } from '../markdown/processor.js';
 
 export type CollectionName = 'posts' | 'pages' | 'authors' | 'tags';
@@ -586,7 +587,9 @@ async function readPosts(
         }
       }
 
-      const rendered = await render(fm.body, rel, post.id);
+      const { body, warning } = await withTranslation(fm.body, post.translation);
+      if (warning !== null) problems.warn(`${rel} → ${warning}`);
+      const rendered = await render(body, rel, post.id);
       const facts = takeFacts(rendered, rel, fm.bodyLine, problems);
       checkBodyImages(rendered.html, { root, rel, bodyLine: fm.bodyLine, folder }, problems);
 
@@ -617,7 +620,7 @@ async function readPosts(
         id: post.id,
         data: { ...post, shell },
         filePath: rel,
-        body: fm.body,
+        body,
         rendered,
       });
     }),
@@ -667,7 +670,9 @@ async function readPages(
           );
         }
       }
-      const rendered = await render(fm.body, rel, name);
+      const { body, warning } = await withTranslation(fm.body, page.translation);
+      if (warning !== null) problems.warn(`${rel} → ${warning}`);
+      const rendered = await render(body, rel, name);
       const facts = takeFacts(rendered, rel, fm.bodyLine, problems);
       checkBodyImages(rendered.html, { root, rel, bodyLine: fm.bodyLine, folder: null }, problems);
       const slug = page.slug ?? name;
@@ -687,7 +692,7 @@ async function readPages(
         moduleBlocks: facts.moduleBlocks,
         bodyLine: fm.bodyLine,
       };
-      entries.push({ id: name, data: { ...page, shell }, filePath: rel, body: fm.body, rendered });
+      entries.push({ id: name, data: { ...page, shell }, filePath: rel, body, rendered });
     }),
   );
   return entries.sort((a, b) => a.filePath.localeCompare(b.filePath));

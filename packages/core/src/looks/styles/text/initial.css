@@ -1,0 +1,51 @@
+/* A soft page: italic labels, a double rule over each block. */
+.shell-prose {
+  --_top: 3px double var(--shell-color-border);
+  --_label: italic 400 var(--shell-step-0) / 1.5 var(--shell-font-body);
+}
+
+.shell-prose :is(.shell-block-event, .shell-block-recipe) > h2,
+.shell-prose .shell-block-menu > h3,
+.shell-place-name,
+.shell-event-date > :last-child {
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.shell-event-date {
+  border-color: var(--shell-color-border);
+  color: var(--shell-color-accent);
+}
+
+/* The first letter of the post's own text, after a link to its recipe. */
+:is(.shell-noted:first-child, .shell-recipe-jump + .shell-noted) > p:first-child {
+  display: flow-root;
+}
+
+.shell-prose > :is(p:first-child:not(.shell-recipe-jump), .shell-recipe-jump + p)::first-letter,
+.shell-prose
+  > :is(.shell-noted:first-child, .shell-recipe-jump + .shell-noted)
+  > p:first-child::first-letter {
+  float: inline-start;
+  padding: 0.03em 0.09em 0 0;
+  color: var(--shell-color-accent);
+  font-size: 3.7em;
+  line-height: 0.8;
+}
+
+.shell-prose
+  > :is(p:first-child, .shell-noted > p:first-child, .shell-recipe-jump + p):dir(
+    rtl
+  )::first-letter {
+  float: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+.shell-prose blockquote {
+  padding: 0;
+  border: 0;
+  font-size: 1.32em;
+  font-style: italic;
+  text-align: center;
+}

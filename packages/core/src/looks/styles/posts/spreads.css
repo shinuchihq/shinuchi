@@ -1,0 +1,109 @@
+.shell-section-heading {
+  margin-bottom: 0;
+  padding-block: 0.55em;
+  border-block: 4px double;
+  color: var(--shell-color-accent);
+}
+
+.shell-list.shell-list-cards {
+  display: block;
+  container-type: inline-size;
+}
+
+/* Not on the list: a container keeps its own counters out of reach of what it holds. */
+.shell-spread:first-child {
+  counter-reset: story;
+}
+
+.shell-spread {
+  display: grid;
+  gap: 1.3rem;
+  padding-block: 1.65rem;
+  border-bottom: 1px solid var(--shell-color-text);
+}
+
+.shell-card-look {
+  --_high: 20rem;
+  display: grid;
+  gap: 0.55rem clamp(1rem, 1.65vw, 2rem);
+  align-content: center;
+}
+
+.shell-card-look::before {
+  color: var(--shell-color-accent);
+  font: italic 2.3rem/1 var(--shell-font-body);
+  letter-spacing: -0.055em;
+  counter-increment: story;
+  content: counter(story, decimal-leading-zero);
+  content: counter(story, decimal-leading-zero) / '';
+}
+
+.shell-card-look > :not(img) {
+  grid-column: 1;
+  margin: 0;
+}
+
+.shell-card-look:has(> img) {
+  grid-template-columns: minmax(0, 1fr) minmax(4rem, 30%);
+}
+
+.shell-card-look > img {
+  grid-area: 1 / 2 / 5;
+  place-self: center;
+}
+
+.shell-card-look + .shell-card-look {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--shell-color-border);
+}
+
+.shell-card-title {
+  font-size: clamp(1.65rem, 4vw, 2.8rem);
+  letter-spacing: -0.033em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+@container (min-width: 48rem) {
+  .shell-spread {
+    grid-template-columns: var(--_left, 1fr) var(--_right, 0fr);
+    gap: 0;
+  }
+
+  .shell-card-look:first-child:not(:only-child) {
+    padding-inline-end: 2cqi;
+  }
+
+  .shell-card-look + .shell-card-look {
+    padding: 0;
+    padding-inline-start: 2cqi;
+    border-top: 0;
+    border-inline-start: 1px solid var(--shell-color-border);
+  }
+
+  .shell-card-title {
+    font-size: clamp(1.5rem, 2.7cqi, 3rem);
+  }
+
+  .shell-card-look:not(:has(> img)) .shell-card-title {
+    font-size: clamp(2rem, 4.2cqi, 4rem);
+  }
+
+  /* Pictures sit on the outer edges of a pair. */
+  .shell-card-look:first-child:has(> img) {
+    grid-template-columns: 40% 1fr;
+  }
+
+  .shell-card-look:first-child > img {
+    grid-column: 1;
+  }
+
+  .shell-card-look:first-child:has(> img) > :not(img),
+  .shell-card-look:first-child:has(> img)::before {
+    grid-column: 2;
+  }
+
+  .shell-card-look:only-child:has(> img) {
+    max-width: 55rem;
+  }
+}

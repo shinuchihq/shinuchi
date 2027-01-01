@@ -1,15 +1,14 @@
 // The theme picker (CP-0001): which installed theme a build uses, what a theme's tokens change, and
-// what Settings → Design offers and saves.
+// what the Design screen offers and saves.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { followTheme } from '../src/cms/browser/status.js';
-import { cmsConfig } from '../src/cms/config.js';
+import { withTheme, type Defaults } from '../src/cms/design/edit.js';
 import { validateOptions } from '../src/options.js';
 import { planSite } from '../src/plan.js';
 import { DEFAULT_PALETTES } from '../src/settings/schemas.js';
-import type { Field, ShellOptions, ShellTheme } from '../src/types.js';
+import type { ShellOptions, ShellTheme } from '../src/types.js';
 
 const roots: string[] = [];
 
@@ -237,127 +236,41 @@ describe('a theme’s tokens', () => {
   });
 });
 
-describe('Settings → Design', () => {
-  const form = (options: ShellOptions, design: unknown = {}) => {
-    const { plan } = planSite(site(design), options, 'build');
-    const config = cmsConfig({
-      settings: plan.settings,
-      repo: 'owner/my-site',
-      branch: 'main',
-      modules: [],
-      themes: plan.themes,
-    }) as { collections: { files?: { name: string; fields: Field[] }[] }[] };
-    const file = config.collections.flatMap((c) => c.files ?? []).find((f) => f.name === 'design');
-    return (file?.fields ?? []) as unknown as Record<string, unknown>[];
-  };
-  const field = (fields: Record<string, unknown>[], name: string) =>
-    fields.find((f) => f.name === name);
+const DEFAULTS = (options: ShellOptions, name: string): Defaults => {
+  const looks = planSite(site(), options, 'build').plan.themes.looks;
+  return { ...(looks[name] as Defaults), homeLayout: 'list', postWidth: 'narrow' };
+};
 
-  it('offers no choice while no theme is installed', () => {
-    expect(field(form({}), 'theme')).toBeUndefined();
-    expect(field(form({ theme: INK }), 'theme')).toBeUndefined();
+describe('choosing a theme on the Design screen', () => {
+  it('offers the default and each installed theme, or the one the code fixes', () => {
+    const looks = (options: ShellOptions) =>
+      Object.keys(planSite(site(), options, 'build').plan.themes.looks);
+    expect(looks({})).toEqual(['default']);
+    expect(looks(BOTH)).toEqual(['default', 'paper', 'ink']);
+    expect(looks({ ...BOTH, theme: PAPER })).toEqual(['default', 'paper']);
+    expect(DEFAULTS(BOTH, 'ink')).toMatchObject({ measure: 72, radius: 0 });
   });
 
-  it('lists the default and each installed theme once, first in the form', () => {
-    const fields = form(BOTH);
-    expect(fields[0]).toMatchObject({
-      name: 'theme',
-      widget: 'select',
-      options: [
-        { label: 'Default', value: 'default' },
-        { label: 'paper', value: 'paper' },
-        { label: 'ink', value: 'ink' },
-      ],
-      default: 'default',
-    });
-    expect(String(fields[0]?.hint)).not.toContain('astro.config.ts');
-  });
-
-  it('says why a choice has no effect while the code sets the theme', () => {
-    expect(field(form({ ...BOTH, theme: PAPER }), 'theme')?.hint).toBe(
-      'This site’s code sets the theme to paper, so a choice here changes nothing. To choose here, take theme out of shell() in astro.config.ts.',
-    );
-  });
-
-  it('gives a way back while the file names a theme that is gone', () => {
-    expect(field(form({}, { theme: 'gone' }), 'theme')?.options).toEqual([
-      { label: 'Default', value: 'default' },
-    ]);
-  });
-
-  it('starts each field from the theme in use', () => {
-    const fields = form(BOTH, { theme: 'ink' });
-    expect(field(fields, 'measure')?.default).toBe(72);
-    expect(field(fields, 'radius')?.default).toBe(0);
-    expect(JSON.stringify(field(fields, 'colors'))).toContain(INK_LIGHT.accent);
-    expect(field(form(BOTH), 'measure')?.default).toBe(68);
-  });
-});
-
-class FakeMap {
-  constructor(private readonly value: Record<string, unknown>) {}
-  get(key: string): unknown {
-    return this.value[key];
-  }
-  has(key: string): boolean {
-    return key in this.value;
-  }
-  set(key: string, value: unknown): FakeMap {
-    return new FakeMap({ ...this.value, [key]: value });
-  }
-  delete(key: string): FakeMap {
-    return new FakeMap(
-      Object.fromEntries(Object.entries(this.value).filter(([name]) => name !== key)),
-    );
-  }
-  plain(): Record<string, unknown> {
-    return Object.fromEntries(
-      Object.entries(this.value).map(([k, v]) => [k, v instanceof FakeMap ? v.plain() : v]),
-    );
-  }
-}
-const map = (value: Record<string, unknown>): FakeMap =>
-  new FakeMap(
-    Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [
-        k,
-        typeof v === 'object' && v !== null && !Array.isArray(v)
-          ? map(v as Record<string, unknown>)
-          : v,
-      ]),
-    ),
-  );
-
-describe('followTheme', () => {
-  const defaults = planSite(site({ theme: 'default' }), BOTH, 'build').plan.themes.defaults;
-  const save = (data: Record<string, unknown>, path = 'src/settings/design.json') => {
-    const result = followTheme(defaults)({ entry: map({ path, data }) });
-    return result === undefined ? undefined : (result as unknown as FakeMap).plain();
-  };
   const filled = {
-    theme: 'ink',
+    theme: 'default',
     colors: { light: { ...DEFAULT_PALETTES.light }, dark: { ...DEFAULT_PALETTES.dark } },
     fonts: { body: null, heading: null },
     scale: 'medium',
     measure: 68,
     homeLayout: 'list',
-    postWidth: 'narrow',
     radius: 4,
     kept: 'yes',
   };
 
-  it('saves only what differs from the theme, so the next theme brings its own look', () => {
-    const saved = save(filled);
-    expect(saved).toEqual({
-      theme: 'ink',
-      colors: { light: {}, dark: {} },
-      fonts: {},
-      homeLayout: 'list',
-      postWidth: 'narrow',
-      kept: 'yes',
-    });
+  it('lets go of what only repeats the theme before, so the next one brings its own look', () => {
+    const saved = withTheme(filled, 'ink', DEFAULTS(BOTH, 'default'));
+    expect(saved).toEqual({ theme: 'ink', homeLayout: 'list', kept: 'yes' });
     const { plan } = planSite(site(saved), BOTH, 'build');
     expect(plan.settings.design.colors.light).toEqual(INK_LIGHT);
+    expect(withTheme(saved, 'default', DEFAULTS(BOTH, 'ink'))).toEqual({
+      homeLayout: 'list',
+      kept: 'yes',
+    });
   });
 
   it('keeps the writer’s own choices, and reads a colour in either case', () => {
@@ -370,17 +283,13 @@ describe('followTheme', () => {
       fonts: { body: { family: 'Inter' }, heading: null },
       measure: 60,
     };
-    expect(save(own)).toMatchObject({
-      colors: { light: { accent: '#7A1F5C' }, dark: {} },
+    expect(withTheme(own, 'ink', DEFAULTS(BOTH, 'default'))).toEqual({
+      theme: 'ink',
+      colors: { light: { accent: '#7A1F5C' } },
       fonts: { body: { family: 'Inter' } },
       measure: 60,
+      homeLayout: 'list',
+      kept: 'yes',
     });
-  });
-
-  it('leaves other files, and a site with nothing to follow, alone', () => {
-    expect(save(filled, 'src/settings/site.json')).toBeUndefined();
-    expect(
-      followTheme(undefined)({ entry: map({ path: 'src/settings/design.json', data: filled }) }),
-    ).toBeUndefined();
   });
 });

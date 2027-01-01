@@ -1,0 +1,58 @@
+/* Large on the archive alone: a tag or author page lists hundreds of posts this way. */
+.shell-archive .shell-archive-list > li > a {
+  font-size: var(--shell-step-2);
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+/* Dates share one column, so the titles line up. */
+.shell-archive-list li {
+  display: grid;
+  grid-template-columns: 4.8rem minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.shell-archive-list time {
+  min-width: 0;
+}
+
+@supports (grid-template-columns: subgrid) {
+  .shell-archive-list {
+    display: grid;
+    grid-template-columns: fit-content(8rem) minmax(0, 1fr);
+    column-gap: 1.2rem;
+  }
+
+  .shell-archive-list li {
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    column-gap: inherit;
+  }
+}
+
+@media (min-width: 55rem) {
+  .shell-archive section {
+    display: grid;
+    grid-template-columns: 1fr 3fr;
+    gap: 3rem;
+    margin-top: 2rem;
+    border-top: 4px solid;
+  }
+
+  .shell-archive section > h2 {
+    display: block;
+    margin: 0;
+    border: 0;
+    color: var(--shell-color-accent);
+    font-size: var(--shell-step-4);
+  }
+
+  .shell-archive h2 .shell-count {
+    display: block;
+  }
+
+  .shell-archive .shell-archive-list {
+    align-content: start;
+    margin: 0;
+  }
+}

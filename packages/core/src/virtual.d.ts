@@ -1,7 +1,7 @@
 // Core's own view of its virtual modules, for compiling the runtime helpers. Sites get the same
 // declarations through injectTypes (vite/virtual-modules.ts).
 declare module 'virtual:shell/settings' {
-  export const settings: import('./settings/schemas.js').Settings;
+  export const settings: import('./plan.js').SiteSettings;
   export const build: {
     time: string;
     commit: string | null;
@@ -23,6 +23,9 @@ declare module 'virtual:shell/settings' {
   export const tagsDir: string;
   /** src/content/pages/ under the site's root. */
   export const pagesDir: string;
+  export const publicDir: string;
+  /** The components the site or its theme replaces. */
+  export const overridden: string[];
 }
 
 declare module 'virtual:shell/module-blocks' {

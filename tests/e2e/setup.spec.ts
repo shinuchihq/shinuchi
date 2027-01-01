@@ -1,8 +1,8 @@
 // Connect GitHub and Get started in a real browser, under the admin policy (CP-0004; Writer and CMS
 // tab). The admin API is mocked for Get started; the Worker's own tests cover it.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
 import { useTestRepo } from './admin.js';
+import { expect, test, type Page } from './test.js';
 
 test('the editor offers Connect GitHub until the site has an app', async ({ page }) => {
   // The local Worker has no GitHub App and no secrets, as a site just made by the Deploy button.
@@ -419,10 +419,12 @@ for (const built of ['live', 'main'])
 /** Presses Publish Changes under the admin policy, on a site whose editor saves to main. */
 async function publishFromEditor(page: Page, built: string): Promise<void> {
   await useTestRepo(page);
+  // Built before the writer publishes: a build that is always from just now would look like theirs.
+  const builtAt = new Date(Date.now() - 1000).toISOString();
   const writes = await mockGit(page);
   await page.route('**/_shell/build.json', (route) =>
     route.fulfill({
-      json: { builtAt: new Date().toISOString(), commit: 'abcdef123456', branch: built },
+      json: { builtAt, commit: 'abcdef123456', branch: built },
     }),
   );
   await page.route('**/admin/shell-admin.js', async (route) => {
@@ -438,16 +440,35 @@ async function publishFromEditor(page: Page, built: string): Promise<void> {
   await page.getByRole('button', { name: /Test Repository/ }).click();
   await page.getByRole('button', { name: 'New Post' }).waitFor();
   await expect(page.locator('#shell-status')).toContainText('Site rebuilt');
-  // The test backend has no Publish Changes button, so send what Sveltia's sends (5.8.0).
-  const status = await page.evaluate(async () => {
+  // The test backend has no Publish Changes button, so one of Sveltia's others stands in for it, and
+  // sends what Sveltia's sends (5.8.0).
+  const { status, looks } = await page.evaluate<{ status: number; looks: object[] }>(`(async () => {
     localStorage.setItem('sveltia-cms.user', JSON.stringify({ token: 'ghu_test' }));
-    const response = await fetch('https://api.github.com/repos/example/site/dispatches', {
+    const other = document.querySelector('#nc-root button[data-shell-label="New Post"]');
+    const button = other.cloneNode();
+    button.removeAttribute('data-shell-label');
+    button.classList.replace('primary', 'secondary');
+    button.textContent = button.dataset.label = 'Publish Changes';
+    other.after(button);
+    const look = () => {
+      const { filter, pointerEvents } = getComputedStyle(button);
+      return { off: button.disabled, grey: filter.includes('grayscale(1)'), pointerEvents };
+    };
+    const looks = [look()];
+    const sent = fetch('https://api.github.com/repos/example/site/dispatches', {
       method: 'POST',
       body: JSON.stringify({ event_type: 'sveltia-cms-publish' }),
     });
-    return response.status;
-  });
+    looks.push(look());
+    const { status } = await sent;
+    looks.push(look());
+    button.remove();
+    return { status, looks };
+  })()`);
   expect(status).toBe(204);
+  // Off and grey at the press, not once GitHub has answered; then it is Sveltia's again.
+  const on = { off: false, grey: false, pointerEvents: 'auto' };
+  expect(looks).toEqual([on, { off: true, grey: true, pointerEvents: 'none' }, on]);
   // Cloudflare builds main until the writer changes it, so there main gets the commit first.
   const main = { method: 'PATCH', path: 'git/refs/heads/main' };
   expect(writes).toEqual(

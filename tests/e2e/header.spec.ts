@@ -1,6 +1,6 @@
 // The header's logo (Theme and visuals tab, Header): centred on the links beside it. The example has
 // no logo, so the test puts one where Header.astro would, in place of the title.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test.js';
 
 test('a logo is centred on the header links', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });

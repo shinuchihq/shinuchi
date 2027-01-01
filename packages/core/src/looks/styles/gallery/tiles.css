@@ -1,0 +1,7 @@
+.shell-plates {
+  --_high: 27rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1.6rem;
+  align-items: center;
+}

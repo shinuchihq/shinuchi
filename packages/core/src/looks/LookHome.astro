@@ -1,0 +1,94 @@
+---
+// The home page of a look (CP-0023; Theme and visuals tab, The design engine): the sections in
+// layout.json's order. Each post list takes the look's one list style, whatever style the section
+// has. Only the first picture loads eagerly, by the rule the original design has (layout/home.ts).
+import type { AuthorView, PostView } from '@shinuchi/core/internal';
+import {
+  firstImage,
+  homeRows,
+  settings,
+  toSummary,
+  type ChosenLook,
+  type ResolvedSection,
+} from '@shinuchi/core/internal';
+import HomeSection from '../routes/HomeSection.astro';
+import LookLead from './LookLead.astro';
+import LookPosts from './LookPosts.astro';
+
+interface Props {
+  sections: ResolvedSection<{ view: PostView }>[];
+  look: ChosenLook;
+  authors: Map<string, AuthorView>;
+  /** Whether the header already holds the site's title. */
+  titled: boolean;
+}
+
+const { sections, look, authors, titled } = Astro.props;
+const id = (index: number) => `shell-section-${String(index)}`;
+const covered = new Set<string>();
+const summary = async (...of: Parameters<typeof toSummary>) => {
+  const post = await toSummary(...of);
+  if (post.cover) covered.add(post.id);
+  return post;
+};
+const lead = ({ view }: { view: PostView }) => summary(view, authors);
+const listed = (posts: { view: PostView }[]) =>
+  Promise.all(posts.map(({ view }) => summary(view, authors, look.look.posts)));
+const rows = await Promise.all(
+  homeRows(sections, look.look).map(async (row) => {
+    const section = row.type === 'beside' ? row.lead : row.section;
+    const list = row.type === 'beside' ? row.posts : section.type === 'posts' ? section : null;
+    return {
+      ...row,
+      leadPost: section.type === 'featured' ? await lead(section.post) : null,
+      list: list && { ...list, posts: await listed(list.posts) },
+      section,
+    };
+  }),
+);
+const first = firstImage(
+  sections,
+  ({ view }) => covered.has(view.id),
+  () => true,
+);
+const eagerAt = (index: number) => (index === first?.section ? first.post : undefined);
+const hasIntro = sections.some(({ type }) => type === 'intro');
+---
+
+<div class="shell-wide">
+  {!titled && !hasIntro && <h1 class="shell-home-title sr-only">{settings.site.title}</h1>}
+  {rows.map(({ type, index, section, leadPost, list }) => {
+    const opening = section.type === 'featured' && leadPost && (
+      <section class="shell-section shell-section-featured" aria-labelledby={id(index)}>
+        <LookLead
+          post={leadPost}
+          composition={section.post.view.front.composition}
+          look={look}
+          label={section.label}
+          labelId={id(index)}
+          beside={type === 'beside'}
+          eager={eagerAt(index) !== undefined}
+        />
+      </section>
+    );
+    if (type === 'beside' && list)
+      return (
+        <div class="shell-beside">
+          {opening}
+          <LookPosts
+            section={list}
+            look={look.look}
+            id={id(index + 1)}
+            beside={true}
+            eagerAt={eagerAt(index + 1)}
+          />
+        </div>
+      );
+    if (opening) return opening;
+    if (list)
+      return <LookPosts section={list} look={look.look} id={id(index)} eagerAt={eagerAt(index)} />;
+    if (section.type === 'featured' || section.type === 'posts') return null;
+    if (section.type === 'intro' && titled && !section.note) return null;
+    return <HomeSection section={section} id={id(index)} titled={!titled} />;
+  })}
+</div>

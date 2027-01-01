@@ -167,12 +167,7 @@ const FORMS: Record<
     icon: 'linear_scale',
     summary: 'Steps',
     fields: [
-      string(
-        'title',
-        'Title',
-        false,
-        'Names the steps for screen readers, such as Folding a crane.',
-      ),
+      string('title', 'Title', false, 'Shown above the steps, such as Folding a crane.'),
       rows('steps', 'Steps', LIMITS.steps, picture(true)),
     ],
     keys: { title: null, steps: ['image', 'alt', 'caption'] },

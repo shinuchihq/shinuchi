@@ -11,6 +11,7 @@ import type { BodyResult } from '../preview/types.js';
 interface Request {
   id: number;
   markdown: string;
+  translation?: unknown;
   options: PipelineOptions;
 }
 type Answer = { ready: true } | { id: number; result?: BodyResult; error?: string };
@@ -25,7 +26,7 @@ let started: Promise<RenderBody> | undefined;
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 scope.onmessage = (event) => {
-  const { id, markdown, options } = event.data;
+  const { id, markdown, translation, options } = event.data;
   void (async () => {
     let render: RenderBody;
     try {
@@ -37,7 +38,7 @@ scope.onmessage = (event) => {
       return;
     }
     try {
-      scope.postMessage({ id, result: await render(markdown) });
+      scope.postMessage({ id, result: await render(markdown, translation) });
     } catch (error) {
       scope.postMessage({ id, error: message(error) });
     }

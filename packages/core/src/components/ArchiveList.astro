@@ -1,15 +1,18 @@
 ---
 // ArchiveList (Interfaces tab, Overridable components; Theme and visuals tab, Archive): a year
 // heading for each year with its count, then each post's date (`2 Nov`, tabular, muted) and title.
-import type { PostSummary } from '@shinuchi/core';
-import { formatDate, isoSeconds } from '@shinuchi/core/internal';
+// With pictures, which only a look passes (CP-0023), each post's cover comes first.
+import type { ImageRef, PostSummary } from '@shinuchi/core';
+import { formatDate, imgTag, isoSeconds, shaped } from '@shinuchi/core/internal';
 
 interface Props {
   groups: { year: number; posts: PostSummary[] }[];
+  /** The `sizes` of a post's cover. */
+  pictures?: (cover: ImageRef) => string;
   class?: string;
 }
 
-const { groups, class: className } = Astro.props;
+const { groups, pictures, class: className } = Astro.props;
 ---
 
 <div class:list={['shell-archive', className]}>
@@ -24,6 +27,11 @@ const { groups, class: className } = Astro.props;
       <ul class="shell-archive-list">
         {group.posts.map((post) => (
           <li>
+            {pictures && post.cover && (
+              <Fragment
+                set:html={imgTag(shaped({ ...post.cover, alt: '' }), pictures(post.cover))}
+              />
+            )}
             <time datetime={isoSeconds(post.date)}>{formatDate(post.date, 'short')}</time>
             <a href={post.url}>{post.title}</a>
           </li>

@@ -2,7 +2,7 @@
 // starts from one, and the writer then changes it section by section. Each is written as layout.json
 // holds it, with only the settings that differ from their defaults.
 import type { HomeSection, HomeSectionInput, Settings } from '../settings/schemas.js';
-import { legacySections } from './home.js';
+import { defaultSections } from './home.js';
 
 export const PRESET_NAMES = [
   'journal',
@@ -65,9 +65,11 @@ export function presetSections(name: PresetName, topTags: readonly string[] = []
   }
 }
 
-/** The sections the home page shows: layout.json's, or today's page for homeLayout. */
-export function homeSections(settings: Pick<Settings, 'layout' | 'design'>): HomeSection[] {
+/** The sections the home page shows: layout.json's, or the look's, or today's page for homeLayout. */
+export function homeSections(
+  settings: Pick<Settings, 'layout' | 'design'> & { look?: unknown },
+): HomeSection[] {
   return settings.layout.home.length > 0
     ? settings.layout.home
-    : legacySections(settings.design.homeLayout);
+    : defaultSections(settings.design.homeLayout, Boolean(settings.look));
 }

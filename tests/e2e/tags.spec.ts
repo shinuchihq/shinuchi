@@ -1,6 +1,6 @@
 // Tag entries (CP-0009; Build tab, Pages). The example's `examples` tag has an entry, with a title,
 // a description and oldest-first order; its `dialect` tag has none, and keeps the plain page.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test.js';
 
 test('a tag with an entry shows its title and description, in its order', async ({ page }) => {
   await page.goto('/tags/examples/');

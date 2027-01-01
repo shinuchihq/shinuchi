@@ -1,0 +1,56 @@
+---
+// A list of posts on a look's home page (CP-0023). Beside the lead, the first few stay in its column
+// and the rest go on below both.
+import type { PostSummary } from '@shinuchi/core';
+import type { Look, ResolvedSection } from '@shinuchi/core/internal';
+import LookList from './LookList.astro';
+
+interface Props {
+  section: Omit<Extract<ResolvedSection<unknown>, { type: 'posts' }>, 'posts'> & {
+    posts: PostSummary[];
+  };
+  look: Look;
+  id: string;
+  beside?: boolean;
+  /** The post whose picture loads at once, counted from 0, when it is in this section. */
+  eagerAt: number | undefined;
+}
+
+const { section, look, id, beside = false, eagerAt } = Astro.props;
+const { heading, posts, more } = section;
+const split = beside ? look.count.beside : posts.length;
+const rest = posts.slice(split);
+const shared = { style: look.posts, headingLevel: (heading ? 3 : 2) as 2 | 3 };
+---
+
+<section
+  class="shell-section shell-section-posts shell-home-posts"
+  aria-labelledby={heading ? id : undefined}
+  aria-label={heading ? undefined : 'Latest posts'}
+>
+  {heading && (
+    <h2 class="shell-section-heading" id={id}>
+      {heading}
+    </h2>
+  )}
+  <LookList posts={posts.slice(0, split)} {...shared} eagerAt={eagerAt} />
+  {more && rest.length === 0 && (
+    <p class="shell-all-posts">
+      <a href={more.href}>{more.label}</a>
+    </p>
+  )}
+</section>
+{rest.length > 0 && (
+  <section class="shell-continued" aria-label={heading ? `${heading}, continued` : 'More posts'}>
+    <LookList
+      posts={rest}
+      {...shared}
+      eagerAt={eagerAt === undefined ? undefined : eagerAt - split}
+    />
+    {more && (
+      <p class="shell-all-posts">
+        <a href={more.href}>{more.label}</a>
+      </p>
+    )}
+  </section>
+)}

@@ -293,7 +293,7 @@ const ABOUT: Record<string, string> = {
   place: 'A shop or venue you saved, with its hours and directions.',
   recipe: 'Ingredients that scale, and a method.',
   simulation: 'An interactive page of your own, sealed off from your site.',
-  stepper: 'Images shown one at a time, for how to do something.',
+  stepper: 'Numbered instructions, each with a picture, for how to do something.',
 };
 
 function drawIncluded(): void {

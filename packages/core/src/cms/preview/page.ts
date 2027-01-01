@@ -11,6 +11,10 @@ import { normalizeRelative, resolveImageSrc } from '../../images/image-src.js';
 import { imgTag, SIZES } from '../../images/img-tag.js';
 import { settle } from '../../markdown/settle.js';
 import { FRAME_MESSAGES, resolveFrameSrc } from '../../markdown/simulation.js';
+import { lookBody } from '../../looks/body.js';
+import { groupFigures, photoRows, type FigureSegment } from '../../looks/flow.js';
+import type { Look } from '../../looks/looks.js';
+import { openerBox, openingFor, shaped } from '../../looks/opening.js';
 import type { ImageRef, OverridableName } from '../../types.js';
 import type { BodyResult, PreviewData, PreviewKind, PreviewNote, PreviewPost } from './types.js';
 
@@ -168,25 +172,62 @@ export function postFooterHtml(footer: {
 export const noteHtml = (text: string): string =>
   `<p class="shell-preview-note">${escapeHtml(text)}</p>`;
 
+/** The size of the picture at an address the editor gave, or zeros when it isn't known. */
+export type Measure = (url: string) => Promise<{ width: number; height: number }>;
+const NO_SIZE = { width: 0, height: 0 };
+const unmeasured: Measure = () => Promise.resolve(NO_SIZE);
+
 /** ProseBody.astro: images resolved, then the body split at its figures, embeds and callouts. */
 export async function proseHtml(
   html: string,
-  options: { sizes: string; resolve: (src: string, alt: string) => ResolvedImage },
+  options: {
+    sizes: string;
+    resolve: (src: string, alt: string) => ResolvedImage;
+    look?: Look | undefined;
+    measure?: Measure | undefined;
+  },
 ): Promise<string> {
+  const { look, measure = unmeasured } = options;
   const resolved = await replaceBodyImages(html, options.resolve, options.sizes);
-  const parts = splitBody(resolved.html).map((segment) => {
-    if (segment.type === 'html') return segment.html;
-    if (segment.type === 'figure') {
-      const image = resolved.figures.get(segment.image.raw);
-      if (image === undefined || image.kind === 'link') {
-        return `<p><a href="${escapeHtml(segment.image.src)}">Image: ${escapeHtml(segment.image.alt)}</a></p>`;
-      }
-      return figureHtml(image.ref, {
-        ...(segment.image.caption === null ? {} : { caption: segment.image.caption }),
-        eager: false,
-        sizes: options.sizes,
-      });
+  const sizeOf = async (segment: FigureSegment) => {
+    const image = resolved.figures.get(segment.image.raw);
+    return image?.kind === 'image' ? measure(image.ref.src) : NO_SIZE;
+  };
+  const figure = async (segment: FigureSegment): Promise<string> => {
+    const image = resolved.figures.get(segment.image.raw);
+    if (image === undefined || image.kind === 'link') {
+      return `<p><a href="${escapeHtml(segment.image.src)}">Image: ${escapeHtml(segment.image.alt)}</a></p>`;
     }
+    const ref = look === undefined ? image.ref : shaped(image.ref, await sizeOf(segment));
+    return figureHtml(ref, {
+      ...(segment.image.caption === null ? {} : { caption: segment.image.caption }),
+      eager: false,
+      sizes: options.sizes,
+    });
+  };
+  /** Neighbouring pictures under a look: rows of equal height, or tiles. */
+  const plates = async (figures: FigureSegment[]): Promise<string> => {
+    if (look?.gallery !== 'rows') return (await Promise.all(figures.map(figure))).join('');
+    const items = await Promise.all(
+      figures.map(async (item) => ({ item, ...(await sizeOf(item)) })),
+    );
+    const rows = photoRows(items, look.count.row).map(async (row) => {
+      if ('alone' in row) return figure(row.alone);
+      const cells = row.figures.map(
+        async ({ item, ratio }) =>
+          `<div style="--_ratio:${String(ratio)}">${await figure(item)}</div>`,
+      );
+      return `<div class="shell-strip" style="--_span:${String(row.span)}rem">${(await Promise.all(cells)).join('')}</div>`;
+    });
+    return (await Promise.all(rows)).join('');
+  };
+  const split = splitBody(resolved.html);
+  const segments = look === undefined ? split : groupFigures(split);
+  const parts = segments.map(async (segment) => {
+    if (segment.type === 'html') return segment.html;
+    if (segment.type === 'figure') return figure(segment);
+    if (segment.type === 'plates')
+      return `<div class="shell-plates">${await plates(segment.figures)}</div>`;
     if (segment.type === 'embed') {
       const name = segment.provider === 'youtube' ? 'YouTube' : 'Vimeo';
       return (
@@ -196,7 +237,7 @@ export async function proseHtml(
     }
     return calloutHtml(segment.kind, segment.title, segment.html);
   });
-  return `<div class="shell-prose">${parts.join('')}</div>`;
+  return `<div class="shell-prose">${(await Promise.all(parts)).join('')}</div>`;
 }
 
 /**
@@ -237,6 +278,8 @@ export interface PreviewInput {
   body: BodyResult;
   /** The address of the editor's file for an image path, or undefined when it has none. */
   asset: (path: string) => string | undefined;
+  /** Needed only under a look, which arranges pictures by their shape. */
+  measure?: Measure;
   preview: PreviewData;
   now: Date;
 }
@@ -257,7 +300,8 @@ const strings = (value: unknown): string[] =>
 
 /** A post or page as entry.astro builds it, from what the editor holds now. */
 export async function renderPreview(input: PreviewInput): Promise<PreviewOutput> {
-  const { kind, data, body, asset, preview } = input;
+  const { kind, data, body, asset, preview, measure = unmeasured } = input;
+  const { look } = preview;
   const notes: PreviewNote[] = [];
   const isPost = kind === 'posts';
   const width = isPost ? preview.postWidth : data.layout === 'wide' ? 'wide' : 'narrow';
@@ -309,8 +353,20 @@ export async function renderPreview(input: PreviewInput): Promise<PreviewOutput>
       : { kind: 'image', ref: { src: asset(src) ?? src, srcset: '', width: 0, height: 0, alt } };
   // Settled as the build settles it (settle.ts): an event that has ended is marked, and dates
   // that have passed are gone.
-  const prose = withoutFrames(await proseHtml(settle(body.html, input.now), { sizes, resolve }));
-  const articleClass = width === 'wide' ? 'shell-wide' : 'shell-column';
+  const settled = settle(body.html, input.now);
+  const flowed =
+    look === undefined
+      ? { html: settled, margin: false, rtl: false }
+      : lookBody(settled, {
+          look: look.look,
+          events: body.events ?? [],
+          language: preview.language,
+          translation: data.translation,
+        });
+  const prose = withoutFrames(
+    await proseHtml(flowed.html, { sizes, resolve, look: look?.look, measure }),
+  );
+  const opening = `<article class="${width === 'wide' || (isPost && look) ? 'shell-wide' : 'shell-column'}"${flowed.rtl ? ' dir="rtl"' : ''}>`;
 
   let article: string;
   if (isPost) {
@@ -332,6 +388,7 @@ export async function renderPreview(input: PreviewInput): Promise<PreviewOutput>
     });
 
     let cover = '';
+    let shape: { width: number; height: number } | undefined;
     const coverPath = text(data.cover);
     if (coverPath !== '') {
       const src = asset(coverPath);
@@ -348,7 +405,12 @@ export async function renderPreview(input: PreviewInput): Promise<PreviewOutput>
           });
         }
         const ref = { src, srcset: '', width: 0, height: 0, alt: text(data.coverAlt) };
-        cover = figureHtml(ref, { eager: true, sizes, className: 'shell-post-cover' });
+        if (look) shape = await measure(src);
+        cover = figureHtml(look ? shaped(ref, shape) : ref, {
+          eager: true,
+          sizes,
+          className: 'shell-post-cover',
+        });
       }
     }
 
@@ -379,9 +441,15 @@ export async function renderPreview(input: PreviewInput): Promise<PreviewOutput>
       first === undefined
         ? undefined
         : { url: `/tags/${first}/`, name: tagName(first, preview.tagTitles[first]) };
-    article = `<article class="${articleClass}">${postHeaderHtml(title, text(data.subtitle), byline, lead)}${cover}<div class="shell-post-body">${prose}</div>${postFooterHtml({ tags, tagTitles: preview.tagTitles, subscribe, previous, next })}</article>`;
+    const header = postHeaderHtml(title, text(data.subtitle), byline, lead);
+    let top = header + cover;
+    if (look) {
+      const box = openerBox(look.look, openingFor(look, shape, data.composition), title);
+      top = `<div class="${box.className}" style="${box.style}">${box.pictureFirst ? cover + header : top}</div>`;
+    }
+    article = `${opening}${top}<div class="shell-post-body${flowed.margin ? ' shell-with-notes' : ''}">${prose}</div>${postFooterHtml({ tags, tagTitles: preview.tagTitles, subscribe, previous, next })}</article>`;
   } else {
-    article = `<article class="${articleClass}"><h1 class="shell-page-title">${escapeHtml(title)}</h1><div class="shell-page-body">${prose}</div></article>`;
+    article = `${opening}<h1 class="shell-page-title">${escapeHtml(title)}</h1><div class="shell-page-body">${prose}</div></article>`;
   }
 
   const parts = (isPost ? Object.keys(PART_NAMES) : PAGE_PARTS) as OverridableName[];

@@ -1,0 +1,42 @@
+.shell-header {
+  padding-block: 1.6rem 1rem;
+  border-bottom: 3px double var(--shell-color-border);
+}
+
+.shell-header-inner {
+  gap: 0 1rem;
+  align-items: center;
+}
+
+.shell-site-title {
+  font-family: var(--shell-font-body);
+  font-size: 2.45rem;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.shell-nav {
+  font-family: var(--shell-font-body);
+  font-size: 1.08rem;
+}
+
+.shell-header .shell-home-tagline {
+  color: var(--shell-color-muted);
+  font: italic 1.1rem/1.4 var(--shell-font-body);
+}
+
+@media (max-width: 48rem) {
+  .shell-header {
+    padding-block: 1rem 0;
+  }
+
+  .shell-header-inner {
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .shell-header .shell-home-tagline {
+    display: none;
+  }
+}

@@ -1,7 +1,7 @@
 // The Tags collection (CP-0009; Writer and CMS tab, Tags). A new tag's file is named after the tag
 // as posts write it, typed in the Slug panel, and holds only the fields.
-import { expect, test, type Page } from '@playwright/test';
 import { readOpfs, useTestRepo } from './admin.js';
+import { expect, test, type Page } from './test.js';
 
 async function tagsFolder(page: Page): Promise<string> {
   const config = await (await page.request.get('/admin/config.yml')).text();

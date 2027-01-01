@@ -1,0 +1,48 @@
+.shell-header {
+  margin-top: 1rem;
+  padding: 0;
+  border-block: 1px solid;
+}
+
+.shell-header-inner {
+  gap: 0 1rem;
+  align-items: center;
+}
+
+.shell-site-title {
+  font: bold 1.5rem/1.3 var(--shell-font-mono);
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+}
+
+.shell-site-title:not(:has(img))::before {
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: repeating-linear-gradient(120deg, currentColor 0 2px, transparent 2px 4px);
+  content: var(--_mark, '');
+}
+
+.shell-nav,
+.shell-header .shell-home-tagline {
+  font: 400 0.81rem/1.55 var(--shell-font-mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.shell-nav a[aria-current] {
+  padding-inline: 0.8rem;
+  background-color: var(--shell-color-text);
+  color: var(--shell-color-background);
+  text-decoration: none;
+}
+
+@media (max-width: 57.99rem) {
+  .shell-nav {
+    gap: 0 0.75rem;
+  }
+
+  .shell-header .shell-home-tagline {
+    display: none;
+  }
+}

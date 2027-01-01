@@ -1,0 +1,80 @@
+/* The Changes page's layout (CP-0028; Writer and CMS tab). admin-page.css gives the type and colours. */
+body {
+  max-width: 60rem;
+}
+.list {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  list-style: none;
+}
+.list > li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.65rem 1rem;
+}
+.list > li + li {
+  border-top: 1px solid var(--line);
+}
+.what {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.title {
+  display: block;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.meta {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.list button {
+  flex: none;
+  min-width: 5.25rem;
+}
+h2 {
+  margin-top: 1.5rem;
+}
+button.quiet {
+  border-color: var(--control-line);
+  background: var(--control);
+  color: var(--fg);
+}
+.buttons,
+#done {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+}
+#status {
+  margin: 0;
+}
+dialog {
+  box-sizing: border-box;
+  width: min(34rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+dialog h2 {
+  margin-top: 0;
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+@media (max-width: 30rem) {
+  .list > li {
+    padding: 0.6rem 0.75rem;
+  }
+}

@@ -4,9 +4,9 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type Route } from '@playwright/test';
 import { FakeGitHub } from '../fixtures/github.js';
 import { useTestRepo, writeOpfs } from './admin.js';
+import { expect, test, type Page, type Route } from './test.js';
 
 const example = (path: string) =>
   readFileSync(new URL(`../../examples/kitchen-sink/${path}`, import.meta.url), 'utf8');
@@ -619,7 +619,7 @@ test('a sign-in that has ended is renewed once, and the block is still saved', a
   expect(github.refused).toBeLessThanOrEqual(2);
 });
 
-test('the page works from the keyboard and gives focus back', async ({ page }) => {
+test('the page works from the keyboard and gives focus back', async ({ page, browserName }) => {
   await world(page);
   await open(page);
   const remove = page.getByRole('button', { name: 'Remove: One-question quiz' });
@@ -627,7 +627,9 @@ test('the page works from the keyboard and gives focus back', async ({ page }) =
   await page.keyboard.press('Enter');
   await expect(dialog(page).getByRole('heading', { level: 2 })).toBeFocused();
   await expect(dialog(page)).toHaveAccessibleName('Remove One-question quiz?');
-  await page.keyboard.press('Tab');
+  // On a Mac, Safari's Tab stops only at fields, and Option with it at buttons too.
+  const mac = browserName === 'webkit' && process.platform === 'darwin';
+  await page.keyboard.press(mac ? 'Alt+Tab' : 'Tab');
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(dialog(page)).toBeHidden();

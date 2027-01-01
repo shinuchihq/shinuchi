@@ -2,7 +2,7 @@
 // Status line and subscriber tools). The admin API is mocked here; the Worker's own tests cover it.
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test.js';
 
 const STATS = {
   counts: { pending: 3, active: 812, unsubscribed: 40, bounced: 2, complained: 0, erased: 1 },

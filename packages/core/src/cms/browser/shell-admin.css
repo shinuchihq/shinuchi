@@ -110,6 +110,20 @@
   outline-offset: 1px;
 }
 
+/* Both Publish Changes buttons give way under the pointer, then go grey (status.ts). data-label is
+   Sveltia's. */
+:root .sui.button[data-label='Publish Changes']:active,
+#shell-status .shell-publish:active {
+  background: color-mix(in srgb, currentColor 20%, transparent);
+  scale: 0.95;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root .sui.button[data-label='Publish Changes'],
+  #shell-status .shell-publish {
+    transition: scale 0.12s;
+  }
+}
+
 #nc-root {
   position: fixed;
   top: var(--shell-status-height);
@@ -150,19 +164,23 @@
 /* The page buttons (Contents, Assets, Get started, Subscribers) carry their names only as
    aria-label (Sveltia's page-switcher.svelte). Show the names: ::after repeats the aria-label, so
    Sveltia's own pages are named in its language. On a laptop the names sit beside the icons, and
-   the search box gives up the room they need; in the phone's bottom bar they sit under the icons. */
+   the search box gives up the room they need; on a tablet and in the phone's bottom bar they sit
+   under the icons. */
 :root [role='radiogroup'][aria-controls='page-container'] [role='radio'][aria-label]::after {
   content: attr(aria-label);
   font-size: var(--sui-font-size-default, 14px);
   white-space: nowrap;
 }
 
-@media (width >= 768px) {
+@media (width >= 1280px) {
   :root [role='radiogroup'][aria-controls='page-container'] [role='radio'][aria-label] {
     width: auto;
     gap: 6px;
     padding-inline: 8px 12px;
   }
+}
+
+@media (width >= 768px) {
   :root .sui.toolbar:has([role='radiogroup'][aria-controls='page-container']) .buttons {
     flex: none;
     width: auto;
@@ -188,7 +206,7 @@
   }
 }
 
-@media (width < 768px) {
+@media (width < 1280px) {
   :root [role='radiogroup'][aria-controls='page-container'] [role='radio'][aria-label] {
     flex-direction: column;
     width: auto;
@@ -200,6 +218,28 @@
   :root [role='radiogroup'][aria-controls='page-container'] [role='radio'][aria-label]::after {
     font-size: 11px;
     line-height: 14px;
+  }
+}
+
+/* On a tablet the bar holds the names under the icons beside the search box, Publish Changes and the
+   + button, so each takes the least it can (CP-0028 added a page to it). */
+@media (768px <= width < 1280px) {
+  :root [role='radiogroup'][aria-controls='page-container'] [role='radio'][aria-label] {
+    min-width: 52px;
+    height: 48px;
+    padding: 0 4px;
+  }
+}
+@media (768px <= width < 900px) {
+  :root .sui.toolbar:has([role='radiogroup'][aria-controls='page-container']) .sui.search-bar {
+    min-width: 72px;
+    margin-inline: 8px;
+  }
+  :root button[aria-haspopup='menu'][aria-label='Create Entry or Assets']:not(#_) {
+    padding-inline: 8px;
+  }
+  :root button[aria-haspopup='menu'][aria-label='Create Entry or Assets']:not(#_)::after {
+    content: none;
   }
 }
 

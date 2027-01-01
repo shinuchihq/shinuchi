@@ -1,0 +1,49 @@
+.shell-opener {
+  text-align: center;
+}
+
+.shell-post-header,
+.shell-lead-text {
+  padding-block: 1.25rem 0.25rem;
+}
+
+.shell-post-title,
+.shell-lead-title,
+.shell-page-title {
+  font-weight: 400;
+  letter-spacing: -0.04em;
+}
+
+.shell-post-kicker,
+.shell-lead-label,
+.shell-section-heading {
+  margin-bottom: 1.15rem;
+  color: var(--shell-color-accent);
+  font: 600 0.78rem/1.6 var(--shell-font-body);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+:is(.shell-post-kicker, .shell-lead-label)::before,
+:is(.shell-post-kicker, .shell-lead-label)::after {
+  display: inline-block;
+  width: 2.25rem;
+  margin: 0 1em;
+  border-top: 1px solid;
+  vertical-align: middle;
+  content: '';
+}
+
+.shell-post-subtitle,
+.shell-lead-subtitle {
+  max-width: 35em;
+  margin-inline: auto;
+  font-style: italic;
+  text-wrap: balance;
+}
+
+@media (min-width: 50rem) {
+  .shell-opener {
+    --_high: 32rem;
+  }
+}

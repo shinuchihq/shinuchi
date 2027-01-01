@@ -1,0 +1,46 @@
+/* A notebook: each block is a labelled specimen, with dashed rules inside its outline. */
+.shell-prose {
+  --_top: 1px solid;
+  --_row: 1px dashed var(--shell-color-border);
+  --_label: 400 0.81rem / 1.6 var(--shell-font-mono);
+  --_caps: uppercase;
+  --_track: 0.03em;
+  --_side: clamp(1rem, 3vw, 1.5rem);
+}
+
+:is(
+  .shell-block-event,
+  .shell-block-place,
+  .shell-block-recipe,
+  .shell-block-contents,
+  .shell-block-explorer
+) {
+  border: 1px solid;
+}
+
+.shell-event-date > :last-child,
+.shell-recipe-steps li::before,
+.shell-stepper-steps figure::before {
+  font-family: var(--shell-font-mono);
+  font-weight: 400;
+}
+
+.shell-callout {
+  border: 1px dashed var(--_callout);
+}
+
+.shell-prose .shell-block > h2 {
+  font-family: var(--shell-font-heading);
+  font-weight: 600;
+}
+
+.shell-prose h2 {
+  padding: 0.4em 0;
+  border-block: 1px solid;
+  font: 1.2em/1.4 var(--shell-font-mono);
+}
+
+/* A typewriter face breaks up letters that join. */
+.shell-prose h2:dir(rtl) {
+  font-family: var(--shell-font-body);
+}

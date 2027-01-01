@@ -211,44 +211,25 @@ describe('gallery', () => {
 });
 
 describe('stepper', () => {
-  it('shows one step at a time with radio buttons, and labels only for steps that exist', async () => {
-    const { html } = await render(STEPPER);
-    expect(html).toContain('role="group" aria-label="Frying an egg"');
-    expect(html.match(/type="radio"/g)).toHaveLength(3);
-    expect(html.match(/ checked/g)).toHaveLength(1);
-    expect(html).toContain(
-      'id="shell-stepper-1-1" class="shell-stepper-radio" aria-label="Step 1 of 3" checked',
-    );
-    const labels = [
-      ...html.matchAll(/<label for="([^"]+)" class="shell-stepper-(\w+)">(\w+)<\/label>/g),
-    ].map((m) => [m[1], m[2], m[3]]);
-    expect(labels).toEqual([
-      ['shell-stepper-1-2', 'next', 'Next'],
-      ['shell-stepper-1-1', 'previous', 'Previous'],
-      ['shell-stepper-1-3', 'next', 'Next'],
-      ['shell-stepper-1-2', 'previous', 'Previous'],
-    ]);
-  });
-
-  it('gives two steppers in one post their own names, so neither controls the other', async () => {
-    const { html } = await render(STEPPER + '\n\n' + STEPPER);
-    const ids = [...html.matchAll(/ id="(shell-stepper-[^"]+)"/g)].map((m) => m[1]);
-    expect(new Set(ids).size).toBe(6);
-    expect(html).toContain('name="shell-stepper-2"');
-    const second = html.slice(html.indexOf('name="shell-stepper-2"'));
-    expect(second).not.toContain('for="shell-stepper-1-');
-  });
-
-  it('needs no controls for one step, and lists every step in order when Post blocks are off', async () => {
-    const one = await render(
-      fence('stepper', 'steps:\n  - { image: ./one.png, alt: A pan, caption: Warm it }'),
-    );
-    expect(one.html).not.toContain('type="radio"');
-    expect(one.html).not.toContain('role="group"');
-    const off = await render(STEPPER, false);
-    expect(off.html).not.toMatch(/type="radio"|<label/);
-    expect(off.html.match(/<li>/g)).toHaveLength(3);
-  });
+  it.each([true, false])(
+    'lists every step in order, what to do before its picture (Post blocks on: %s)',
+    async (on) => {
+      const { html } = await render(STEPPER, on);
+      expect(html).toContain('<strong>Frying an egg</strong>');
+      expect(
+        [
+          ...html.matchAll(
+            /<li><figure><figcaption>([^<]+)<\/figcaption><shell-img src="([^"]+)"[^>]*><\/shell-img><\/figure><\/li>/g,
+          ),
+        ].map((m) => [m[1], m[2]]),
+      ).toEqual([
+        ['Warm the pan', './one.png'],
+        ['Add oil', './two.png'],
+        ['Crack the egg', './three.png'],
+      ]);
+      expect(html).not.toMatch(/<input|<label|<script/);
+    },
+  );
 
   it('refuses a step without a caption', () => {
     expect(readBlock('stepper', 'steps:\n  - { image: ./one.png, alt: A pan }')).toBeNull();

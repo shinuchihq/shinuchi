@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
 import { CHART, EXPLORER } from '../fixtures/dialect.js';
 import { bodyRaw, bodyRich, bodyToggle, openNewPost, useTestRepo } from './admin.js';
+import { expect, test } from './test.js';
 
 test('a chart opens in a dialog and appears in the page preview', async ({ page }) => {
   await useTestRepo(page);

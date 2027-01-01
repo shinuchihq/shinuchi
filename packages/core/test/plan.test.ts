@@ -187,9 +187,9 @@ describe('/admin/preview/data.json', () => {
       settings: plan.settings,
       katexCss: plan.katex.css,
       overridden: ['Footer'],
-      content: { authors: { me: 'Me' }, tagTitles: {}, posts: [], homePosts: [] },
+      content: { authors: { me: 'Me' }, tagTitles: {}, posts: [], homePosts: [], samples: [] },
       presets: { journal: [] },
-      homeHtml:
+      frameHtml:
         '<html lang="en"><head></head><body><header>H</header><main id="main" class="shell-main">x</main><footer>F</footer></body></html>',
     });
     expect(data.consentNoticeHtml).not.toContain('{site}');

@@ -19,7 +19,15 @@ import {
 } from './content/query.js';
 import { buildManifest, type BuildJson, type PrivateOutbox } from './machine/files.js';
 import { computeRedirects, type RedirectRule } from './machine/redirects.js';
-import { assets, cacheDir, generator, moduleOrigins, modulesOn } from 'virtual:shell/settings';
+import {
+  assets,
+  cacheDir,
+  generator,
+  moduleOrigins,
+  modulesOn,
+  overridden,
+  publicDir,
+} from 'virtual:shell/settings';
 import { media } from 'virtual:shell/media';
 import { mediaImageRef } from './images/media-ref.js';
 import {
@@ -38,13 +46,45 @@ export { initialsOf, inlineMarkdown, tagCounts, tagName };
 export { publicPostIndex };
 export { listPages, listPageTitle, onListPage, type ListPage } from './content/paging.js';
 export { homeSections } from './layout/presets.js';
-export { homeShape, noteHtml } from './layout/home.js';
+export { firstImage, homeShape, noteHtml } from './layout/home.js';
 export { mainSubset } from './theme/fonts.js';
 export { resolveHome } from './layout/resolve.js';
+export type { ResolvedSection } from './layout/resolve.js';
+import type { ResolvedSection } from './layout/resolve.js';
+/** The sections HomeSection.astro draws. */
+export type HomeSectionView = Exclude<
+  ResolvedSection<unknown>,
+  { type: 'featured' } | { type: 'posts' }
+>;
+export { overridden };
+// The design engine (CP-0023).
+export { homeRows, inPairs } from './looks/home.js';
+export { lookBody } from './looks/body.js';
+export { groupFigures, isRtl, photoRows, type FigureSegment } from './looks/flow.js';
+export {
+  listSizes,
+  openerBox,
+  openingFor,
+  shaped,
+  plateSizes,
+  spreadShare,
+  thumbnailSizes,
+} from './looks/opening.js';
+import { OPENINGS } from './looks/looks.js';
+import { isOpening, shapeOf } from './looks/opening.js';
+export type { Look } from './looks/looks.js';
+export type { ChosenLook } from './looks/read.js';
+import type { SiteSettings } from './plan.js';
+import {
+  estimateFiles,
+  pictureWidths,
+  ROOM_FOR_WIDTHS,
+  type PictureUse,
+} from './looks/pictures.js';
 import { getImage } from 'astro:assets';
 import { images } from 'virtual:shell/post-images';
 import { resolveImageSrc } from './images/image-src.js';
-import { bodyImageSrc, postImage, SIZES } from './images/variants.js';
+import { bodyImage, bodyImageSrc, postImage, SIZES } from './images/variants.js';
 import { cardId, isoDuration, printPath } from './markdown/recipe.js';
 import { addressLines, blockSite, DAYS, type Place, type Span } from './markdown/place.js';
 import { calendarPath, eventCardId } from './markdown/event.js';
@@ -55,7 +95,8 @@ import { nextRebuild } from './content/schedule.js';
 import type { PrintableRecipe, PublishedEvent } from './content/loader.js';
 import { findImages, splitBody } from './content/body.js';
 import type { AuthorRef, ImageRef, NavItem, PostSummary, TagRef } from './types.js';
-import type { Settings } from './settings/schemas.js';
+import type { SamplePost } from './cms/design/data.js';
+import { hasGroup } from './cms/design/examples.js';
 import type { PreviewContent } from './cms/preview/data.js';
 import { createOembed, fallbackTitle, type EmbedProvider } from './content/oembed.js';
 import {
@@ -67,6 +108,7 @@ import {
   type PrivateEmail,
 } from './email/outbox.js';
 import { bodyIsSerif } from './email/styles.js';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Handoff, HandoffName, PrivateFeed } from './machine/handoff.js';
 
@@ -76,8 +118,8 @@ export { splitBody, splitModuleBlocks } from './content/body.js';
 import { blockKey, type ModuleUse } from './markdown/remark-blocks.js';
 import { recordWarnings } from './warnings.js';
 export type { ModuleUse };
-export { imgTag, resolveBodyImages, SIZES } from './images/variants.js';
-export type RuntimeSettings = Settings;
+export { imgTag, resolveBodyImages, SIZES, type ResolvedImage } from './images/variants.js';
+export type RuntimeSettings = SiteSettings;
 
 /** The script that opens a simulation's frame (CP-0007). */
 export const SIMULATION_SCRIPT = '/_shell/blocks/simulation.js';
@@ -98,6 +140,19 @@ export const placedModuleBlocks = (
   entry: PostView | PageView,
 ): { use: ModuleUse; where: string }[] =>
   entry.shell.moduleBlocks.map((use) => ({ use, where: usePlace(entry, use) }));
+
+/** Warns about a post's `composition` that names no opening: the post follows its cover (CP-0023). */
+export function checkComposition({ id, filePath, front }: PostView): void {
+  const { composition } = front;
+  recordWarnings(
+    `composition ${id}`,
+    composition === undefined || isOpening(composition)
+      ? []
+      : [
+          `${filePath}: composition: ${JSON.stringify(composition)} isn't an opening, so the post follows its cover. Choose ${OPENINGS.join(', ')}, or remove the line`,
+        ],
+  );
+}
 
 /** The scripts of the module blocks a page holds, each once. */
 export const moduleScripts = (uses: readonly ModuleUse[]): string[] => [
@@ -140,12 +195,49 @@ export function authorRef(authors: Map<string, AuthorView>, key: string): Author
   };
 }
 
+/**
+ * Whether a look's two extra picture widths fit in the files a deployment may have (CP-0023, Lighter
+ * pages). Decided once, before any picture is made, so choosing a look never stops a site building.
+ */
+let lighter: Promise<boolean> | undefined;
+const lighterPictures = (): Promise<boolean> =>
+  (lighter ??= (async () => {
+    const posts = await getPosts();
+    const files = estimateFiles({
+      pages: posts.length + (await getPages()).length,
+      pictures: new Set(
+        posts.flatMap((post) => [
+          ...(post.shell.cover === null ? [] : [post.shell.cover]),
+          ...findImages(post.html).map(({ src }) => `${post.shell.folder}/${src}`),
+        ]),
+      ).size,
+      covers: posts.filter((post) => post.shell.cover !== null).length,
+      tags: tagCounts(posts).length,
+      others: existsSync(publicDir) ? readdirSync(publicDir, { recursive: true }).length : 0,
+    });
+    const fits = files <= ROOM_FOR_WIDTHS;
+    recordWarnings(
+      'look pictures',
+      fits
+        ? []
+        : [
+            `The look ${settings.look?.name ?? ''} leaves out its two smaller picture sizes, because with them the site would come close to the 18,000 files it may have. Its pages load a little slower; nothing else changes`,
+          ],
+    );
+    return fits;
+  })());
+
+/** `use` is where a look shows the cover; without a look every cover has the same widths. */
 export async function toSummary(
   post: PostView,
   authors: Map<string, AuthorView>,
+  use: PictureUse = 'page',
 ): Promise<PostSummary> {
+  const widths = settings.look === null ? undefined : pictureWidths(use, await lighterPictures());
   const cover =
-    post.shell.cover === null ? null : await postImage(post.shell.cover, post.front.coverAlt ?? '');
+    post.shell.cover === null
+      ? null
+      : await postImage(post.shell.cover, post.front.coverAlt ?? '', widths);
   return {
     id: post.id,
     url: post.path,
@@ -1067,6 +1159,60 @@ export async function privateCheckJson(): Promise<Handoff['check']> {
 /** How many of the newest posts the home preview draws from: as many as Settings → Layout names. */
 const HOME_PREVIEW_POSTS = 100;
 
+/**
+ * The posts the Design screen draws whole (CP-0023): the newest with each shape of cover, which is what
+ * a look arranges a post by, and the newest with pictures side by side. One a module draws a block in is passed over, since
+ * only the build can run the module.
+ */
+async function samplePosts(live: readonly PostView[], covers: ReadonlyMap<string, ImageRef>) {
+  const chosen = new Map<string, PostView>();
+  for (const post of live) {
+    if (post.shell.moduleBlocks.length > 0) continue;
+    const shape = shapeOf(covers.get(post.id));
+    if (!chosen.has(shape)) chosen.set(shape, post);
+    if (!chosen.has('group') && hasGroup(post.html)) chosen.set('group', post);
+  }
+  return Promise.all(
+    [...new Set(chosen.values())].map(async ({ id, front, shell, html }): Promise<SamplePost> => {
+      const images: SamplePost['images'] = {};
+      const cover = covers.get(id);
+      if (cover && front.cover) images[front.cover] = cover;
+      for (const { src } of findImages(html)) {
+        const image = await bodyImage(src, shell.folder);
+        if (image) images[src] = image;
+      }
+      return {
+        slug: shell.slug,
+        data: {
+          id,
+          title: front.title,
+          subtitle: front.subtitle,
+          date: isoSeconds(shell.date),
+          updated: shell.updated === null ? undefined : isoSeconds(shell.updated),
+          authors: shell.authors,
+          tags: front.tags,
+          visibility: front.visibility,
+          cover: front.cover,
+          coverAlt: front.coverAlt,
+          composition: front.composition,
+          translation: front.translation,
+        },
+        html,
+        readingMinutes: shell.readingMinutes,
+        hasMath: shell.hasMath,
+        blocks: shell.blocks,
+        events: shell.events,
+        images: Object.fromEntries(
+          Object.entries(images).map(([path, { src, width, height }]) => [
+            path,
+            { src, width, height },
+          ]),
+        ),
+      };
+    }),
+  );
+}
+
 export async function privatePreviewJson(): Promise<PreviewContent> {
   const authors = await getAuthors();
   const tags = await getTags();
@@ -1085,6 +1231,7 @@ export async function privatePreviewJson(): Promise<PreviewContent> {
         tags: [...post.front.tags],
         authors: summary.authors.map((a) => a.name),
         ...(summary.cover === undefined ? {} : { cover: summary.cover }),
+        ...(post.front.composition === undefined ? {} : { composition: post.front.composition }),
       };
     }),
   );
@@ -1092,6 +1239,10 @@ export async function privatePreviewJson(): Promise<PreviewContent> {
     authors: Object.fromEntries([...authors].map(([key, author]) => [key, author.data.name])),
     tagTitles: Object.fromEntries([...tags].map(([slug, tag]) => [slug, tag.data.title])),
     homePosts,
+    samples: await samplePosts(
+      live.slice(0, HOME_PREVIEW_POSTS),
+      new Map(homePosts.flatMap(({ id, cover }) => (cover ? [[id, cover]] : []))),
+    ),
     posts: live.map((post) => ({
       id: post.id,
       title: post.front.title,

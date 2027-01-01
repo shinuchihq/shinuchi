@@ -7,12 +7,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 // The line keeps its state in the module, as one page load does, so each test loads it afresh.
 type Status = typeof import('../src/cms/browser/status.js');
 let GOES_LIVE: Status['GOES_LIVE'];
+let hearUndone: Status['hearUndone'];
 let keepUnwritten: Status['keepUnwritten'];
 let markSaved: Status['markSaved'];
 let start: Status['start'];
 beforeEach(async () => {
   vi.resetModules();
-  ({ GOES_LIVE, keepUnwritten, markSaved, start } = await import('../src/cms/browser/status.js'));
+  ({ GOES_LIVE, hearUndone, keepUnwritten, markSaved, start } =
+    await import('../src/cms/browser/status.js'));
 });
 
 afterEach(() => {
@@ -219,10 +221,11 @@ it('counts a save as waiting at once, without a Publishing… flash', async () =
   await commit('[skip ci] Update Post “a”');
   markSaved();
   expect(line.textContent).toMatch(/^1 saved change not published yet/);
+  // The same post saved again is still one change; GitHub's answer says when it was another.
   markSaved();
-  expect(line.textContent).toMatch(/^2 saved changes not published yet/);
+  expect(line.textContent).toMatch(/^1 saved change not published yet/);
   // Sveltia's own button is there to press, so the line adds none.
-  expect(line.added).toEqual([]);
+  expect(line.added.filter((added) => added.className === 'shell-publish')).toEqual([]);
   expect(moves()).toEqual([]);
 });
 
@@ -429,4 +432,103 @@ it('looks at the site as soon as Check publishing has seen it rebuilt, and hears
   expect(line.textContent).toMatch(/^Site rebuilt/);
   expect(line.textContent).not.toContain(GOES_LIVE);
   expect(line.added).toEqual([]);
+});
+
+/** GitHub's compare answer with both trees, and the trees themselves (CP-0028). */
+function stubTrees(saved: Record<string, string>) {
+  const answer = globalThis.fetch;
+  const live = { 'src/content/posts/a/index.md': '1', 'src/settings/site.json': '2' };
+  const commits = Array.from({ length: 3 }, (_, n) => ({
+    sha: `S${String(n)}`,
+    commit: { message: '[skip ci] Update Post “a”', tree: { sha: `SAVED${String(n)}` } },
+  }));
+  const treeOf = (files: Record<string, string>) => ({
+    truncated: false,
+    tree: Object.entries(files).map(([path, sha]) => ({ path, sha, mode: '100644', type: 'blob' })),
+  });
+  const trees: string[] = [];
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+    const tree = /\/git\/trees\/(\w+)\?recursive=1$/.exec(url)?.[1];
+    if (tree !== undefined) {
+      trees.push(tree);
+      return Promise.resolve(Response.json(treeOf(tree === 'LIVETREE' ? live : saved)));
+    }
+    if (url.includes('/compare/aaaaaaaaaaaa...'))
+      return Promise.resolve(
+        Response.json({
+          status: 'ahead',
+          ahead_by: commits.length,
+          base_commit: { commit: { tree: { sha: 'LIVETREE' } } },
+          commits,
+        }),
+      );
+    return answer(url, init);
+  });
+  const undo = () => {
+    commits.push({
+      sha: 'UNDO',
+      commit: { message: '[skip ci] Undo', tree: { sha: 'LIVETREE' } },
+    });
+  };
+  return { trees, undo };
+}
+
+it('counts what changed, not how often it was saved, and links to it (CP-0028)', async () => {
+  vi.useFakeTimers();
+  const line = stubPage();
+  stubNetwork({ branch: 'live', live: 'LIVE' });
+  const { trees } = stubTrees({
+    'src/content/posts/a/index.md': '9',
+    'src/settings/site.json': '2',
+  });
+  start({ repo: 'example/site', branch: 'main', publishChanges: true });
+  await settle();
+  expect(line.textContent).toMatch(/^1 saved change not published yet/);
+  expect(line.added.at(-1)).toMatchObject({
+    textContent: 'See or undo it',
+    href: '/admin/#/pages/changes',
+  });
+  expect(trees.sort()).toEqual(['LIVETREE', 'SAVED2']);
+  // Nothing new on GitHub, so the trees aren't asked for again.
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(trees).toHaveLength(2);
+});
+
+it('says nothing waits, or went live, once every save was undone (CP-0028)', async () => {
+  vi.useFakeTimers();
+  const line = stubPage();
+  stubNetwork({ branch: 'live', live: 'LIVE' });
+  const github = stubTrees({
+    'src/content/posts/a/index.md': '9',
+    'src/settings/site.json': '2',
+  });
+  const heard: Record<string, (event: unknown) => void> = {};
+  const location = { origin: 'https://a.example', hash: '#/pages/changes', reload: vi.fn() };
+  hearUndone({
+    addEventListener: (name: string, listener: (event: unknown) => void) => {
+      heard[name] = listener;
+    },
+    location,
+  } as never);
+  const go = (hash: string) => {
+    location.hash = hash;
+    heard.hashchange?.({});
+  };
+  start({ repo: 'example/site', branch: 'main', publishChanges: true });
+  await settle();
+  markSaved();
+  expect(line.textContent).toMatch(/^1 saved change/);
+  heard.message?.({ origin: 'https://b.example', data: 'shell-undone' });
+  go('#/collections/posts');
+  expect(location.reload).not.toHaveBeenCalled();
+
+  github.undo();
+  heard.message?.({ origin: 'https://a.example', data: 'shell-undone' });
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(line.textContent).toMatch(/^Site rebuilt/);
+  // The editor still shows the text that was undone until it loads again.
+  go('#/pages/changes');
+  expect(location.reload).not.toHaveBeenCalled();
+  go('#/collections/posts/entries/a/index');
+  expect(location.reload).toHaveBeenCalledOnce();
 });

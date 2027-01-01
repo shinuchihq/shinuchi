@@ -25,9 +25,11 @@ interface Props {
   hasMath?: boolean;
   /** The blocks of the site's files on the page, whose CSS loads only there (CP-0008). */
   blocks?: readonly string[];
+  /** The home page of a look: the title, and a tagline if it shows one, are in the header (CP-0023). */
+  homeHeader?: { homeTitle: true; homeTagline?: string };
 }
 
-const { head, bare = false, hasMath = false, blocks = [] } = Astro.props;
+const { head, bare = false, hasMath = false, blocks = [], homeHeader = {} } = Astro.props;
 const { tags = [], ...withoutTags } = head;
 const path = Astro.url.pathname;
 const { site, navigation } = settings;
@@ -57,6 +59,7 @@ const logo = site.logo === undefined ? undefined : mediaImage(site.logo, site.ti
         {...(site.tagline ? { tagline: site.tagline } : {})}
         {...(logo ? { logo } : {})}
         nav={navItems(navigation.header, path)}
+        {...homeHeader}
       />
     )}
     <main id="main" class="shell-main">

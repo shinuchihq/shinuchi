@@ -1,0 +1,40 @@
+.shell-section-heading {
+  border: 0;
+  text-align: center;
+}
+
+.shell-card-look {
+  --_high: 8rem;
+  display: grid;
+  grid-template: auto auto 1fr / 1fr;
+  gap: 0.3rem 1rem;
+  align-content: center;
+  padding-block: 1.35rem;
+  border-bottom: 1px solid var(--shell-color-border);
+}
+
+.shell-card-look:has(> img) {
+  grid-template-columns: 1fr 6rem;
+}
+
+.shell-card-look > * {
+  grid-column: 1;
+  margin: 0;
+}
+
+.shell-card-look > img {
+  grid-area: 1 / 2 / 4;
+  place-self: center;
+}
+
+.shell-card-title {
+  font-size: var(--shell-step-2);
+  font-weight: 450;
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 48rem) {
+  .shell-card-look:has(> img) {
+    grid-template-columns: 1fr 4rem;
+  }
+}

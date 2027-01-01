@@ -2,7 +2,6 @@
 // vu" into cafe-deja-vu inside the bundled CMS, under the admin policy, with no request leaving the
 // site. Sveltia 0.262 stopped bundling the library behind clean_accents into its CDN build; the npm
 // build, which core bundles, must still carry it.
-import { expect, test } from '@playwright/test';
 import {
   bodyRaw,
   bodyToggle,
@@ -11,6 +10,7 @@ import {
   showPostSettings,
   useTestRepo,
 } from './admin.js';
+import { expect, test } from './test.js';
 
 test('an accented title gives a plain folder name, with no outside request', async ({ page }) => {
   const outside: string[] = [];

@@ -1,8 +1,8 @@
 // The posts grid in /admin: on a post with no cover image, the title must start clear of the
 // checkbox Sveltia pins to the card's corner (shell-admin.css).
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
 import { useTestRepo, writeOpfs } from './admin.js';
+import { expect, test } from './test.js';
 
 test("a post without a cover keeps its title clear of the card's checkbox", async ({ page }) => {
   await useTestRepo(page);

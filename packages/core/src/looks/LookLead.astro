@@ -1,0 +1,60 @@
+---
+// The lead post of a look's home page (CP-0023): the opening its own page has, except beside a list,
+// where its picture takes the width of its column.
+import type { PostSummary } from '@shinuchi/core';
+import {
+  formatDate,
+  imgTag,
+  isoSeconds,
+  isRtl,
+  openerBox,
+  openingFor,
+  shaped,
+  type ChosenLook,
+} from '@shinuchi/core/internal';
+
+interface Props {
+  post: PostSummary;
+  composition: unknown;
+  look: ChosenLook;
+  label: string;
+  /** The label's id, which names the section. */
+  labelId: string;
+  beside: boolean;
+  eager: boolean;
+}
+
+const { post, composition, look, label, labelId, beside, eager } = Astro.props;
+const box = openerBox(
+  look.look,
+  openingFor(look, post.cover, composition),
+  post.title,
+  beside ? 'beside' : 'lead',
+);
+const picture = post.cover && imgTag(shaped(post.cover), box.sizes, eager);
+const names = post.authors.map((a) => a.name);
+---
+
+<article
+  class={`shell-lead ${box.className}`}
+  style={box.style}
+  dir={isRtl(post.title) ? 'rtl' : undefined}
+>
+  {box.pictureFirst && picture && <Fragment set:html={picture} />}
+  <div class="shell-lead-text">
+    <p class="shell-lead-label" id={labelId}>
+      {label}
+    </p>
+    <h2 class="shell-lead-title">
+      <a href={post.url}>{post.title}</a>
+    </h2>
+    {(post.subtitle || post.description) && (
+      <p class="shell-lead-subtitle">{post.subtitle || post.description}</p>
+    )}
+    <p class="shell-lead-meta">
+      <time datetime={isoSeconds(post.date)}>{formatDate(post.date)}</time>
+      {names.length > 0 && <span> · {names.join(', ')}</span>}
+    </p>
+  </div>
+  {!box.pictureFirst && picture && <Fragment set:html={picture} />}
+</article>

@@ -356,7 +356,7 @@ describe('the file', () => {
 
   it('is too big for the page to save above 1.5 MB', async () => {
     const options = {
-      snapshot: { head: '', blocks: new Map(), content: new Map() },
+      snapshot: { head: '', files: new Map(), content: new Map() },
       content: [],
       folder: '',
     };

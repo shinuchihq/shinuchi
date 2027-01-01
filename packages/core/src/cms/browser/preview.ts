@@ -59,7 +59,7 @@ function loadData(): Promise<PreviewData> {
 
 /** Where the Markdown step runs: the worker, or this page when the worker can't start. */
 interface Engine {
-  render(markdown: string, options: PipelineOptions): Promise<BodyResult>;
+  render(markdown: string, options: PipelineOptions, translation: unknown): Promise<BodyResult>;
   where: 'worker' | 'page';
 }
 interface Waiting {
@@ -98,11 +98,11 @@ function workerEngine(): Promise<Engine> {
         clearTimeout(timer);
         resolve({
           where: 'worker',
-          render: (markdown, options) =>
+          render: (markdown, options, translation) =>
             new Promise((done, fail) => {
               const id = nextId++;
               waiting.set(id, { resolve: done, reject: fail });
-              worker.postMessage({ id, markdown, options });
+              worker.postMessage({ id, markdown, options, translation });
             }),
         });
         return;
@@ -132,9 +132,9 @@ async function pageEngine(): Promise<Engine> {
   let started: Promise<RenderBody> | undefined;
   return {
     where: 'page',
-    render: async (markdown, options) => {
+    render: async (markdown, options, translation) => {
       started ??= previewMarkdown(options);
-      return (await started)(markdown);
+      return (await started)(markdown, translation);
     },
   };
 }
@@ -151,19 +151,29 @@ function startEngine(): Promise<Engine> {
 }
 
 /** The last body drawn, so a look for images doesn't run the Markdown step again. */
-let last: { markdown: string; result: BodyResult } | undefined;
+let last: { key: string; result: BodyResult } | undefined;
 
-async function renderBody(markdown: string, settings: PreviewData): Promise<BodyResult> {
-  if (last?.markdown === markdown) return last.result;
+async function renderBody(
+  markdown: string,
+  settings: PreviewData,
+  translation?: unknown,
+): Promise<BodyResult> {
+  // How a translation is shown changes the body too, with its text the same.
+  const key = JSON.stringify([markdown, translation]);
+  if (last?.key === key) return last.result;
   const { math, frameOrigins, blocks = { enabled: false } } = settings;
   const result = await (
     await startEngine()
-  ).render(markdown, {
-    math,
-    frameOrigins,
-    blocks: { ...blocks, timeZone: settings.timezone, language: settings.language },
-  });
-  last = { markdown, result };
+  ).render(
+    markdown,
+    {
+      math,
+      frameOrigins,
+      blocks: { ...blocks, timeZone: settings.timezone, language: settings.language },
+    },
+    translation,
+  );
+  last = { key, result };
   return result;
 }
 
@@ -203,13 +213,18 @@ export async function previewPage(
       settings,
     };
   }
-  const body = await renderBody(typeof fields.body === 'string' ? fields.body : '', settings);
+  const body = await renderBody(
+    typeof fields.body === 'string' ? fields.body : '',
+    settings,
+    fields.translation,
+  );
   const output = await renderPreview({
     kind,
     data: fields,
     slug,
     body,
     asset,
+    measure,
     preview: settings,
     now: new Date(),
   });
@@ -222,6 +237,27 @@ export async function previewPage(
       });
   }
   return { output, settings };
+}
+
+const measured = new Map<string, Promise<{ width: number; height: number }>>();
+/** A picture's own size, which a look arranges it by. One that can't load yet has none. */
+function measure(url: string): Promise<{ width: number; height: number }> {
+  let size = measured.get(url);
+  if (size === undefined) {
+    size = new Promise((resolve) => {
+      const image = new Image();
+      image.onload = () => {
+        resolve({ width: image.naturalWidth, height: image.naturalHeight });
+      };
+      image.onerror = () => {
+        measured.delete(url); // Sveltia may still be fetching it
+        resolve({ width: 0, height: 0 });
+      };
+      image.src = url;
+    });
+    measured.set(url, size);
+  }
+  return size;
 }
 
 /** §7.4's limits, as content/frames.ts applies them at build. */

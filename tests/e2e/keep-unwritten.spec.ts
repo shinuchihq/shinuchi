@@ -3,8 +3,9 @@
 // post that lacks it, which would save the post as a draft and as an email; the editor reads the
 // file on GitHub before saving and keeps what the build made of it. GitHub here is a stand-in that
 // answers with the same file the test backend holds.
-import { expect, test, type Page } from '@playwright/test';
-import { readOpfs, useTestRepo, writeOpfs } from './admin.js';
+import { openingField, translationField } from '../../packages/core/dist/cms/config.js';
+import { readOpfs, scrollTo, useTestRepo, writeOpfs } from './admin.js';
+import { expect, test, type Page } from './test.js';
 
 const SLUG = 'unwritten-fixture';
 const HAND_WRITTEN = `---
@@ -23,13 +24,21 @@ async function postPath(page: Page): Promise<string> {
   return `${folder}/${SLUG}/index.md`;
 }
 
-/** Opens a post with this file and edits its title, unsaved. `answer` is GitHub's status, or 200. */
+interface Editing {
+  /** GitHub's status, or 200. */
+  answer?: () => number;
+  change?: (config: string) => string;
+  /** Fields the form must be showing before the save. */
+  shown?: readonly string[];
+}
+
+/** Opens a post with this file and edits its title, unsaved. */
 async function editTitle(
   page: Page,
   file: string,
-  answer: () => number = () => 200,
+  { answer = () => 200, change, shown = [] }: Editing = {},
 ): Promise<string> {
-  await useTestRepo(page);
+  await useTestRepo(page, change);
   const path = await postPath(page);
   await page.route('https://api.github.com/repos/**', (route) =>
     route.request().url().includes(`/contents/${path}`)
@@ -43,6 +52,7 @@ async function editTitle(
   await page.getByText('Written by hand').first().click();
   const title = page.locator('[data-key-path="title"] input').first();
   await title.fill('Written by hand, edited');
+  for (const field of shown) await scrollTo(page, field);
   // The test backend signs in without a token; the check asks GitHub with the writer's. Set it once
   // the post is open, so the sign-in can't write over it.
   await page.evaluate(`(() => {
@@ -52,8 +62,8 @@ async function editTitle(
   return path;
 }
 
-async function saveTitleEdit(page: Page, file: string): Promise<string> {
-  const path = await editTitle(page, file);
+async function saveTitleEdit(page: Page, file: string, editing?: Editing): Promise<string> {
+  const path = await editTitle(page, file, editing);
   await page.getByRole('button', { name: 'Save' }).click();
   await expect
     .poll(() => readOpfs(page, path).catch(() => ''), { timeout: 15_000 })
@@ -78,6 +88,31 @@ test('an edited post keeps the lines its file has', async ({ page }) => {
   expect(saved).toMatch(/^ {2}send: true$/m);
 });
 
+test('a post keeps its opening and translation while the site has no look (CP-0023)', async ({
+  page,
+}) => {
+  // Sveltia writes keys it has no field for in alphabetical order.
+  const lines = 'composition: split\ntranslation:\n  from: es\n  show: stacked\n';
+  const saved = await saveTitleEdit(page, HAND_WRITTEN.replace('---\n\n', `${lines}---\n\n`));
+  expect(saved).toContain(lines);
+});
+
+test('a look adds no opening or translation to a post that has none (CP-0023)', async ({
+  page,
+}) => {
+  const fields = [openingField, translationField]
+    .map((field) => `      - ${JSON.stringify(field)}\n`)
+    .join('');
+  const withLook = (body: string) =>
+    body.replace(/( {2}- name: posts\n(?: {4}.*\n)*? {4}fields:\n)/, `$1${fields}`);
+  const saved = await saveTitleEdit(page, HAND_WRITTEN, {
+    change: withLook,
+    shown: ['composition', 'translation'],
+  });
+  expect(saved).not.toContain('composition');
+  expect(saved).not.toContain('translation');
+});
+
 for (const { name, file, saved } of [
   {
     name: 'neither line',
@@ -92,7 +127,7 @@ for (const { name, file, saved } of [
 ]) {
   test(`a post with ${name} isn’t saved until GitHub shows its file`, async ({ page }) => {
     let answer = 503;
-    const path = await editTitle(page, file, () => answer);
+    const path = await editTitle(page, file, { answer: () => answer });
     await page.getByRole('button', { name: 'Save' }).click();
     const dialog = page.getByRole('alertdialog').or(page.getByRole('dialog'));
     await expect(dialog).toContainText('We couldn’t check the saved Draft and email settings.');

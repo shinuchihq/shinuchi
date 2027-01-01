@@ -7,7 +7,8 @@
     "emitDeclarationOnly": true,
     "rootDir": ".",
     "outDir": "node_modules/.cache/tsc/tools",
-    "types": ["node"]
+    "types": ["node"],
+    "paths": { "@shinuchi/core": ["./packages/core/dist/index.d.ts"] }
   },
   "include": ["*.config.ts", "scripts/**/*.mjs", "tests/**/*.ts"]
 }

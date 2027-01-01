@@ -17,7 +17,10 @@ export const SIZES = {
 export const escapeAttribute = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-export function imgTag(ref: ImageRef, sizes: string, eager = false, className = ''): string {
+/** A picture with its shape for the CSS of a look, which sets how high it may be (CP-0023). */
+export type ShapedImage = ImageRef & { style?: string };
+
+export function imgTag(ref: ShapedImage, sizes: string, eager = false, className = ''): string {
   // How many cards stand in a row depends on the theme's fonts and measure, which a sizes value
   // can't read. A lazy image is laid out before it is fetched, so browsers that know `auto` use its
   // real width, and the others skip the keyword and take the rest of the list.
@@ -32,6 +35,7 @@ export function imgTag(ref: ImageRef, sizes: string, eager = false, className = 
     `alt="${escapeAttribute(ref.alt)}"`,
     eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"',
     'decoding="async"',
+    ...(ref.style === undefined ? [] : [`style="${escapeAttribute(ref.style)}"`]),
     ...(className === '' ? [] : [`class="${escapeAttribute(className)}"`]),
   ];
   return `<img ${attributes.join(' ')}>`;

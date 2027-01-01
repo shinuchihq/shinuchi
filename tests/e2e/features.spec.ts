@@ -1,8 +1,8 @@
 // The settings with a switch in a group of their own, in the real editor (CP-0007; Writer and CMS tab,
 // Settings): each is one switch, with no "Add" tick of Sveltia's before it, and a file without the
 // setting still saves.
-import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readOpfs, useTestRepo, writeOpfs } from './admin.js';
+import { expect, test, type Locator, type Page } from './test.js';
 
 async function settingsPath(page: Page, name: string): Promise<string> {
   const config = await (await page.request.get('/admin/config.yml')).text();

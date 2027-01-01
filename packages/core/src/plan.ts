@@ -17,6 +17,8 @@ import { readModuleBlocks, type ModuleBlocks } from './content/module-blocks.js'
 import { Problems } from './errors.js';
 import { loadSettings } from './settings/load.js';
 import type { Settings } from './settings/schemas.js';
+import { designUnder } from './looks/design.js';
+import { readEdition, type ChosenLook } from './looks/read.js';
 import { chooseTheme, designWith, type Themes } from './theme/choose.js';
 import { checkContrast, contrastMessage } from './theme/contrast.js';
 import { validateOptions } from './options.js';
@@ -43,13 +45,21 @@ const FIRST_PARTY_MODULES: ShellModule[] = [
 /** The font files a page may load (§10.4): weights times styles, a variable range counting once. */
 const FONT_FILE_BUDGET = 4;
 
+/** The settings a build uses. Under a look, `design` holds the look's colours, fonts and sizes. */
+export interface SiteSettings extends Settings {
+  /** The look design.json chooses, or null for the original design (CP-0023). */
+  look: ChosenLook | null;
+}
+
 export interface SitePlan {
   root: string;
   /** The options as given, but `theme` is the one this build uses (CP-0001). */
   options: ShellOptions;
   /** The themes Settings → Design offers, and what its fields start from. */
   themes: Themes;
-  settings: Settings;
+  settings: SiteSettings;
+  /** design.json's own settings, which a look replaces; the editor's forms hold these. */
+  original: Settings['design'];
   build: BuildInfo;
   /** The settings files read, for astro dev to watch. */
   settingsFiles: string[];
@@ -92,11 +102,21 @@ export function planSite(
   problems.absorb(loaded.problems);
 
   // One theme for the whole build (CP-0001), its tokens under what design.json says.
-  const { options, themes, warning } = chooseTheme(given, loaded.settings.design.theme);
-  if (warning !== undefined) problems.warn(warning);
-  const settings: Settings = {
+  const chosen = chooseTheme(given, loaded.settings.design.theme);
+  const { themes } = chosen;
+  if (chosen.warning !== undefined) problems.warn(chosen.warning);
+  const original = designWith(chosen.options.theme?.tokens, loaded.design);
+
+  // The one place design.edition is read (CP-0023). Without a look nothing of the engine runs.
+  const edition = readEdition(loaded.design.edition);
+  for (const error of edition.errors) problems.error(error);
+  for (const message of edition.warnings) problems.warn(message);
+  const look = lookFor(edition.chosen, chosen.options, given, problems);
+  const options = look === null ? chosen.options : given;
+  const settings: SiteSettings = {
     ...loaded.settings,
-    design: designWith(options.theme?.tokens, loaded.design),
+    design: look === null ? original : designUnder(look, original),
+    look,
   };
 
   // The contrast check: a warning in the build, a failure in shinuchi check (§10.3).
@@ -174,6 +194,7 @@ export function planSite(
       options,
       themes,
       settings,
+      original,
       build,
       settingsFiles: loaded.files,
       modulesOn,
@@ -196,4 +217,25 @@ export function planSite(
     },
     problems,
   };
+}
+
+/** The look this build uses: a theme fixed in the site's code beats it, and it beats a chosen one. */
+function lookFor(
+  look: ChosenLook | null,
+  options: ShellOptions,
+  given: ShellOptions,
+  problems: Problems,
+): ChosenLook | null {
+  if (look === null) return null;
+  if (given.theme !== undefined) {
+    problems.warn(
+      `src/settings/design.json → edition.look: the site's code fixes the theme ${given.theme.name}, so the look ${look.name} isn't used. Take theme out of shell() in astro.config.ts to use it`,
+    );
+    return null;
+  }
+  if (options.theme !== undefined)
+    problems.warn(
+      `src/settings/design.json → theme: the look ${look.name} is on, so the theme ${options.theme.name} isn't used. Choose one of the two under Design`,
+    );
+  return look;
 }

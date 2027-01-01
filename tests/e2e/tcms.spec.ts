@@ -3,7 +3,6 @@
 // body in raw mode; the editor switches to rich text, one character is typed at the end (a kept
 // edit, because Sveltia restores the original text when content returns to what it loaded), and
 // switching back must give the input plus that character.
-import { expect, test, type Page } from '@playwright/test';
 import {
   BUTTON,
   CHART,
@@ -24,6 +23,7 @@ import {
   STEPPER,
 } from '../fixtures/dialect.js';
 import { bodyRaw, bodyToggle, openNewPost, typeAtEnd, useTestRepo } from './admin.js';
+import { expect, test, type Page } from './test.js';
 
 /** The kept edit lands in a closing paragraph, so every item ends where a reader would type. */
 const SENTINEL = 'End';

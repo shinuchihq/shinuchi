@@ -1,18 +1,18 @@
 // The generated /admin/config.yml (Writer and CMS tab, Generated CMS configuration; §9.2). It is
 // built from the same limits as the content and settings schemas, so the editor and the build
 // never disagree; test/cms-config.test.ts walks the Zod schemas to keep the two in step.
+import type { ChosenLook } from '../looks/read.js';
 import { stringify } from 'yaml';
 import { isKnownTimeZone } from '../content/dates.js';
 import { POST_ID, RESERVED_SLUGS, SLUG_MAX, SLUG_RULE, TAG_MAX } from '../content/slugs.js';
 import { PRESET_LABELS, PRESET_NAMES } from '../layout/presets.js';
 import { HOME_POST_CAP } from '../layout/home.js';
 import { DAYS, PLACE_KEY, PLACE_LIMITS } from '../markdown/place.js';
-import { DEFAULT_THEME, type Settings } from '../settings/schemas.js';
-import { chooseTheme, type Themes } from '../theme/choose.js';
-import type { CmsConfig, Field, ShellModule, ThemeDefaults } from '../types.js';
+import { type Settings } from '../settings/schemas.js';
+import type { CmsConfig, Field, ShellModule } from '../types.js';
 
 export interface CmsConfigInput {
-  settings: Settings;
+  settings: Settings & { look?: ChosenLook | null };
   repo: string | null;
   branch: string | null;
   /** The site's folder inside the repository, ending in /, or '' (BuildInfo.prefix). */
@@ -28,8 +28,6 @@ export interface CmsConfigInput {
    * then skip the build, and the editor's Publish Changes button puts them live together.
    */
   publishChanges?: boolean;
-  /** The installed themes, and the look Design starts from (CP-0001). */
-  themes?: Themes;
 }
 
 interface LayoutChoices {
@@ -53,6 +51,8 @@ function layoutFile(
   file: string,
   layout: Settings['layout'],
   { posts, tags }: LayoutChoices,
+  /** A look draws every section its own way, so the sections offer no style (CP-0023). */
+  look: boolean,
 ): {
   name: string;
   label: string;
@@ -77,6 +77,7 @@ function layoutFile(
         : { label: `Tagged ${tagTitle.get(value.slice(4)) ?? value.slice(4)}`, value },
     );
   };
+  const styled = (style: Field): Field[] => (look ? [] : [style]);
   const postTitle = new Map(posts.map((p) => [p.id, p.title]));
   const chosen = [
     ...new Set([
@@ -150,7 +151,7 @@ function layoutFile(
         required: false,
         max: 20,
         collapsed: 'auto',
-        hint: `The home page, top to bottom. With no sections, it follows Design → Home page. It shows at most ${String(HOME_POST_CAP)} posts in all, and each post once.`,
+        hint: `The home page, top to bottom. With no sections, it ${look ? 'shows your newest posts' : 'follows Design → Home page'}. It shows at most ${String(HOME_POST_CAP)} posts in all, and each post once.`,
         types: [
           {
             name: 'intro',
@@ -170,7 +171,7 @@ function layoutFile(
                 default: 'latest',
                 options: [...fromOptions('The latest post'), ...chosen],
               },
-              {
+              ...styled({
                 name: 'style',
                 label: 'Style',
                 widget: 'select',
@@ -180,7 +181,7 @@ function layoutFile(
                   { label: 'Image above the text', value: 'stacked' },
                   { label: 'Text over the image', value: 'overlay' },
                 ],
-              },
+              }),
             ],
           },
           {
@@ -195,7 +196,7 @@ function layoutFile(
                 default: 'latest',
                 options: fromOptions('The latest posts'),
               },
-              {
+              ...styled({
                 name: 'style',
                 label: 'Style',
                 widget: 'select',
@@ -206,7 +207,7 @@ function layoutFile(
                   { label: 'Compact: a small cover beside the title', value: 'compact' },
                   { label: 'Minimal: title and date', value: 'minimal' },
                 ],
-              },
+              }),
               {
                 name: 'count',
                 label: 'How many',
@@ -526,94 +527,51 @@ export function timeZoneOptions(current: string): string[] {
   return [...new Set([...listed, 'UTC', current])].sort();
 }
 
-/** A site with no installed theme: Design starts from Shinuchi's own look. */
-const NO_THEMES = chooseTheme({}, DEFAULT_THEME).themes;
+/** How a post's title and cover are arranged, while the site has a look that follows covers. */
+export const openingField: Field = {
+  name: 'composition',
+  label: 'Opening',
+  widget: 'select',
+  required: false,
+  default: '',
+  options: [
+    { label: 'Automatic: follows the cover’s shape', value: '' },
+    { label: 'Stacked, in a narrow column', value: 'book' },
+    { label: 'Full width', value: 'panorama' },
+    { label: 'Side by side, uneven', value: 'split' },
+    { label: 'Side by side, equal', value: 'portrait' },
+  ],
+  hint: 'How the title and cover sit together. On a phone they always stack.',
+};
 
-function palette(mode: 'light' | 'dark', { colors }: ThemeDefaults): Field {
-  return {
-    name: mode,
-    label: mode === 'light' ? 'Light mode' : 'Dark mode',
-    widget: 'object',
-    fields: (['background', 'text', 'muted', 'accent', 'border'] as const).map((key) => ({
-      name: key,
-      label: key.charAt(0).toUpperCase() + key.slice(1),
-      widget: 'color',
-      default: colors[mode][key],
-    })),
-  };
-}
-
-/**
- * Design → Theme (CP-0001): the installed themes. A site with none has no such field, unless its
- * file names a theme that is gone, when Default is the way back.
- */
-function themeField({ installed, pinned }: Themes, chosen: string): Field[] {
-  if (installed.length === 0 && (pinned !== null || chosen === DEFAULT_THEME)) return [];
-  return [
+/** How a quotation and its translation show, while the site has a look (CP-0023). */
+export const translationField: Field = {
+  name: 'translation',
+  label: 'Translation',
+  widget: 'object',
+  required: false,
+  hint: 'For a quotation of two paragraphs: the original, then its translation.',
+  fields: [
     {
-      name: 'theme',
-      label: 'Theme',
+      name: 'show',
+      label: 'Show it',
       widget: 'select',
+      default: 'beside',
       options: [
-        { label: 'Default', value: DEFAULT_THEME },
-        ...installed.map((name) => ({ label: name, value: name })),
+        { label: 'Side by side', value: 'beside' },
+        { label: 'One above the other', value: 'stacked' },
+        { label: 'Original only: readers never get the translation', value: 'hidden' },
       ],
-      default: DEFAULT_THEME,
-      required: true, // no (None): Default is that choice
-      hint:
-        pinned === null
-          ? 'The look of the whole site. What you haven’t changed below follows the theme.'
-          : `This site’s code sets the theme to ${pinned}, so a choice here changes nothing. To choose here, take theme out of shell() in astro.config.ts.`,
     },
-  ];
-}
-
-function font(name: 'body' | 'heading', { fonts }: ThemeDefaults): Field {
-  const own = fonts[name];
-  return {
-    name,
-    label: name === 'body' ? 'Body font' : 'Heading font',
-    widget: 'object',
-    required: false,
-    hint:
-      own === null
-        ? 'Leave empty for the system fonts, which load nothing.'
-        : `Leave empty for the theme’s font, ${own.family}.`,
-    fields: [
-      { name: 'family', label: 'Family', widget: 'string', pattern: chars(100, 1) },
-      {
-        name: 'provider',
-        label: 'From',
-        widget: 'select',
-        options: [
-          { label: 'Fontsource', value: 'fontsource' },
-          { label: 'Google Fonts', value: 'google' },
-        ],
-        default: 'fontsource',
-      },
-      {
-        name: 'weights',
-        label: 'Weights',
-        widget: 'list',
-        default: ['400', '700'],
-        field: {
-          name: 'weight',
-          label: 'Weight',
-          widget: 'string',
-          pattern: ['^[1-9]00( [1-9]00)?$', 'A weight such as 400, or a range such as 200 900'],
-        },
-      },
-      {
-        name: 'styles',
-        label: 'Styles',
-        widget: 'select',
-        multiple: true,
-        options: ['normal', 'italic'],
-        default: ['normal'],
-      },
-    ],
-  };
-}
+    {
+      name: 'from',
+      label: 'Language of the original',
+      widget: 'string',
+      required: false,
+      hint: 'A code such as es or ar, so screen readers pronounce it.',
+    },
+  ],
+};
 
 function moduleFields(modules: readonly ShellModule[], target: 'posts' | 'pages'): Field[] {
   return modules.flatMap((m) =>
@@ -630,9 +588,7 @@ export function cmsConfig({
   blockKinds = [],
   choices = { posts: [], tags: [] },
   publishChanges = false,
-  themes = NO_THEMES,
 }: CmsConfigInput): CmsConfig {
-  const look = themes.defaults;
   const { site, newsletter, features } = settings;
   const math = features.math;
   const tz = site.timezone;
@@ -751,6 +707,8 @@ export function cmsConfig({
         pattern: chars(300),
         hint: 'Required with a cover: say what the image shows, for people who cannot see it.',
       },
+      ...(settings.look && settings.look.mode === 'adaptive' ? [openingField] : []),
+      ...(settings.look ? [translationField] : []),
       urlName('Empty uses the folder name. Changing it later redirects the old address.'),
       {
         name: 'aliases',
@@ -852,6 +810,7 @@ export function cmsConfig({
       },
       { name: 'draft', label: 'Draft', widget: 'boolean', default: true },
       bodyField(math, features.blocks.enabled, blockKinds),
+      ...(settings.look ? [translationField] : []),
       urlName('Empty uses the file name.'),
       {
         name: 'layout',
@@ -1055,70 +1014,6 @@ export function cmsConfig({
         widget: 'string',
         type: 'email',
         required: false,
-      },
-    ],
-  };
-
-  const designFile = {
-    name: 'design',
-    label: 'Design',
-    icon: 'palette',
-    file: `${prefix}src/settings/design.json`,
-    fields: [
-      ...themeField(themes, settings.design.theme),
-      {
-        name: 'colors',
-        label: 'Colours',
-        widget: 'object',
-        fields: [palette('light', look), palette('dark', look)],
-      },
-      {
-        name: 'fonts',
-        label: 'Fonts',
-        widget: 'object',
-        fields: [font('body', look), font('heading', look)],
-      },
-      {
-        name: 'scale',
-        label: 'Text size',
-        widget: 'select',
-        options: ['small', 'medium', 'large'],
-        default: look.scale,
-      },
-      {
-        name: 'measure',
-        label: 'Line length',
-        widget: 'number',
-        value_type: 'int',
-        min: 50,
-        max: 90,
-        default: look.measure,
-        hint: 'In characters.',
-      },
-      {
-        name: 'homeLayout',
-        label: 'Home page',
-        widget: 'select',
-        options: ['list', 'cards', 'minimal'],
-        default: 'list',
-        hint: 'Used while Site settings → Layout has no sections. Once it has some, they set the home page.',
-      },
-      {
-        name: 'postWidth',
-        label: 'Post width',
-        widget: 'select',
-        options: ['narrow', 'wide'],
-        default: 'narrow',
-      },
-      {
-        name: 'radius',
-        label: 'Corner rounding',
-        widget: 'number',
-        value_type: 'int',
-        min: 0,
-        max: 16,
-        default: look.radius,
-        hint: 'In pixels.',
       },
     ],
   };
@@ -1456,12 +1351,16 @@ export function cmsConfig({
         // fields optional keeps a missing key from blocking the save of the whole file.
         files: [
           siteFile,
-          designFile,
           navigationFile,
           newsletterFile,
           featuresFile,
           redirectsFile,
-          layoutFile(`${prefix}src/settings/layout.json`, settings.layout, choices),
+          layoutFile(
+            `${prefix}src/settings/layout.json`,
+            settings.layout,
+            choices,
+            Boolean(settings.look),
+          ),
           customCssFile,
         ].map((file) => ({
           ...file,

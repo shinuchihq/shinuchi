@@ -1,0 +1,48 @@
+---
+// The posts of one list under a look (CP-0023): cards in a row, or in uneven pairs for `spreads`.
+import type { PostSummary } from '@shinuchi/core';
+import PostCard from 'virtual:shell/components/PostCard';
+import { inPairs, listSizes, spreadShare, type Look } from '@shinuchi/core/internal';
+
+interface Props {
+  posts: PostSummary[];
+  style: Look['posts'];
+  headingLevel: 2 | 3;
+  /** The post whose picture loads at once, counted from 0, when it is in this list. */
+  eagerAt: number | undefined;
+}
+
+const { posts, style, headingLevel, eagerAt } = Astro.props;
+const { sizes } = listSizes(style);
+const share = (pair: PostSummary[]) => {
+  const left = spreadShare(pair.map(({ title, cover }) => ({ title, picture: Boolean(cover) })));
+  return left === undefined ? undefined : `--_left:${left}fr;--_right:${100 - left}fr`;
+};
+const groups =
+  style === 'spreads'
+    ? inPairs(posts).map((pair) => ({ pair, share: share(pair) }))
+    : [{ pair: posts, share: undefined }];
+const cards = groups.map(({ pair, share }, g) => ({
+  share,
+  cards: pair.map((post, n) => {
+    // Only spreads has a second group, and each of its groups is a pair.
+    const eager = 2 * g + n === eagerAt;
+    return { post, eager, pictureSizes: eager ? sizes : `auto, ${sizes}` };
+  }),
+}));
+const card = { layout: 'cards' as const, headingLevel };
+---
+
+<div class="shell-list shell-list-cards">
+  {cards.map(({ share, cards }) =>
+    style === 'spreads' ? (
+      <div class="shell-spread" style={share}>
+        {cards.map((props) => (
+          <PostCard {...card} {...props} />
+        ))}
+      </div>
+    ) : (
+      cards.map((props) => <PostCard {...card} {...props} />)
+    ),
+  )}
+</div>

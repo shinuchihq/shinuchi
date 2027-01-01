@@ -1,0 +1,13 @@
+/* Neighbouring pictures, as a group. It may be wider than the text around it. */
+.shell-post-body:not(.shell-with-notes):has(.shell-plates) {
+  max-width: 58rem;
+}
+
+.shell-plates {
+  --_high: 75vh;
+  margin-block: 2rem;
+}
+
+.shell-plates .shell-figure {
+  margin: 0;
+}

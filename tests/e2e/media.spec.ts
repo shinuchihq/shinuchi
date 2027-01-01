@@ -1,7 +1,6 @@
 // Media uploads and the cover-description check in /admin (M2.3; §9.5; Writer and CMS tab, Media
 // uploads): JPEG, PNG, WebP and HEIC become WebP, GIF and SVG are kept as they are, and a cover with no
 // description cancels the save with the design's message.
-import { expect, test, type Page } from '@playwright/test';
 import {
   bodyRaw,
   bodyToggle,
@@ -10,6 +9,7 @@ import {
   showPostSettings,
   useTestRepo,
 } from './admin.js';
+import { expect, test, type Page } from './test.js';
 
 const media = (name: string) => new URL(`../fixtures/media/${name}`, import.meta.url).pathname;
 

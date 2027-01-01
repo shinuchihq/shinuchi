@@ -4,6 +4,7 @@
 // An admin also sees the notices and the next scheduled post, from /api/admin/stats, asked on each
 // refresh with the admin cookie and then with the writer's GitHub token. Only a notice the writer
 // hasn't seen in Subscribers turns the line yellow (CP-0018 A9).
+import { changedItems, readTree, type Tree } from './changes-list.js';
 import { answerPublish, LIVE, makeLive, PublishError, publishLive } from './publish.js';
 import { githubFetch, githubToken, liveToken, storedUser } from './token.js';
 
@@ -26,6 +27,9 @@ export interface Message {
   link?: { href: string; text: string };
   /** Saves wait for Publish Changes, so the line offers it when Sveltia's own button can't. */
   publish?: boolean;
+  /** The link to the Changes page, which comes before `after` (CP-0028). */
+  changes?: string;
+  after?: string;
 }
 export interface State {
   now: number;
@@ -52,7 +56,10 @@ export interface State {
   live?: string;
 }
 
-/** Commits after the live build: how many, and whether one of them will be built (CP-0019). */
+/**
+ * What waits after the live build: how many things changed (CP-0028), or commits when that can't be
+ * told, and whether one of them will be built (CP-0019).
+ */
 export interface Pending {
   count: number;
   building: boolean;
@@ -62,6 +69,7 @@ export interface Pending {
 const PUBLISH = 'Publish Changes';
 const SUBSCRIBERS = '/admin/#/pages/subscribers';
 const GET_STARTED = '/admin/#/pages/setup';
+const CHANGES = '#/pages/changes';
 /** In a folder of a larger repository, each save builds by itself until the site is built from live. */
 export const GOES_LIVE = 'Your saves go live as you make them.';
 const FINISH_SETUP = {
@@ -169,7 +177,9 @@ function zoneName(at: number, timeZone: string): string {
 export function describe(state: State): Message {
   const base = describeBuild(state);
   if (state.needsAttention > 0 || base.link !== undefined) return base;
-  const text = `${base.text}${scheduledText(state)}`;
+  const scheduled = scheduledText(state);
+  if (base.changes !== undefined && scheduled !== '') base.after = scheduled.trim();
+  const text = base.changes === undefined ? `${base.text}${scheduled}` : base.text;
   const notices = state.notices ?? 0;
   if (notices === 0 && state.publishSetup === true && state.waits === true)
     return (state.nextScheduled ?? null) === null
@@ -219,7 +229,8 @@ function describeBuild(state: State): Message {
   const rebuilt = `Site rebuilt ${ago(state.now - state.builtAt)}.`;
   const started = startedAt(state);
   if (live(state)) {
-    return started === null
+    // A save that was put back, or undone by hand, is no change that went live (CP-0028).
+    return started === null || (state.builtAt < started && !publishAsked(state))
       ? { text: rebuilt, tone: 'plain' }
       : { text: `Your change is live. ${rebuilt}`, tone: 'good' };
   }
@@ -230,6 +241,7 @@ function describeBuild(state: State): Message {
       text: `${changes} not published yet. Select Publish Changes at the top to put ${waiting === 1 ? 'it' : 'them'} live together.`,
       tone: 'warn',
       publish: true,
+      ...(state.waits === true ? { changes: `See or undo ${waiting === 1 ? 'it' : 'them'}` } : {}),
     };
   }
   if (started === null) return { text: rebuilt, tone: 'plain' };
@@ -337,12 +349,15 @@ function show(message: Message): void {
   const focused = document.activeElement?.className === 'shell-publish';
   line.dataset.tone = message.tone;
   line.textContent = message.text;
-  if (message.link !== undefined) {
+  const link = (href: string, text: string): void => {
     const a = document.createElement('a');
-    a.href = message.link.href;
-    a.textContent = message.link.text;
+    a.href = href;
+    a.textContent = text;
     line.append(' ', a);
-  }
+  };
+  if (message.changes !== undefined) link(`/admin/${CHANGES}`, message.changes);
+  if (message.after !== undefined) line.append(` ${message.after}`);
+  if (message.link !== undefined) link(message.link.href, message.link.text);
   if (message.publish === true && !sveltiaPublishes()) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -440,14 +455,20 @@ let pressed: Promise<void> | null = null;
  * Sveltia's button pressed (publish.ts). Sveltia turns the button off only once GitHub has answered,
  * some seconds later, so a writer who sees nothing happen presses again. It goes off at the press
  * here, and comes back as the publish ends, when Sveltia turns it off itself or shows what failed.
+ * Sveltia draws a button grey by its aria-disabled, not by disabled alone (5.8.0).
  */
 function publishPressed(): Promise<void> {
   if (pressed !== null) return pressed;
   const button = sveltiaButton();
-  if (button !== undefined) button.disabled = true;
+  const turnOff = (off: boolean): void => {
+    if (button === undefined) return;
+    button.disabled = off;
+    button.ariaDisabled = String(off);
+  };
+  turnOff(true);
   pressed = publishNow().finally(() => {
     pressed = null;
-    if (button !== undefined) button.disabled = false;
+    turnOff(false);
   });
   return pressed;
 }
@@ -465,6 +486,7 @@ async function publishNow(saved = false): Promise<void> {
   timer = setTimeout(() => void refresh(), PUBLISHING_MS);
   try {
     await moveLive();
+    tellPages();
   } catch (error) {
     publishAt = null;
     kept = {
@@ -654,6 +676,10 @@ async function readPending(commit: string | null, branch: string | null): Promis
     const answer = await ask(`compare/${commit}...${saves}`);
     const fromLive = branch !== null && branch !== (saveBranch ?? branch);
     const all = pendingFrom(answer, fromLive);
+    if (publishChanges && all !== null && !all.building && all.count > 0) {
+      const count = await countItems(answer, saves, ask).catch(() => null);
+      if (count !== null) return { count, building: false };
+    }
     if (folder === '' || all === null || all.count === 0) return all;
     const touching = (await ask(
       `commits?sha=${saves}&path=${encodeURIComponent(folder.replace(/\/$/, ''))}&per_page=100`,
@@ -662,6 +688,41 @@ async function readPending(commit: string | null, branch: string | null): Promis
   } catch {
     return null;
   }
+}
+
+/** The files of the trees last compared, which never change under their hash. */
+const trees = new Map<string, Tree>();
+
+/**
+ * How many things differ between the live build and what is saved, as the Changes page lists them: a
+ * post saved three times is one, and one put back is none (CP-0028). Null when GitHub's compare
+ * answer doesn't name both trees, or lists a tree in part.
+ */
+async function countItems(
+  answer: unknown,
+  saves: string,
+  ask: (path: string) => Promise<unknown>,
+): Promise<number | null> {
+  interface Listed {
+    commit?: { tree?: { sha?: string } };
+  }
+  const {
+    base_commit: base,
+    commits = [],
+    ahead_by: ahead,
+  } = answer as { base_commit?: Listed; commits?: Listed[]; ahead_by?: number };
+  const before = base?.commit?.tree?.sha;
+  // GitHub lists the newest commit last, but not every commit of a long list.
+  const after = commits.length === ahead ? commits.at(-1)?.commit?.tree?.sha : saves;
+  if (before === undefined || after === undefined) return null;
+  const treeOf = async (at: string): Promise<Tree | null> =>
+    trees.get(at) ?? readTree(await ask(`git/trees/${at}?recursive=1`), folder);
+  const [live, saved] = await Promise.all([treeOf(before), treeOf(after)]);
+  if (live === null || saved === null) return null;
+  trees.clear();
+  trees.set(before, live);
+  if (after !== saves) trees.set(after, saved);
+  return changedItems(live, saved).length;
 }
 
 /** Starts the line. Called by shell-admin.js once the editor is set up. */
@@ -706,6 +767,36 @@ export function hearSaves(win: Pick<Window, 'addEventListener' | 'location'> = w
 }
 
 /**
+ * The Changes page, in its frame, has put saves back (CP-0028). Nothing was saved then that could go
+ * live, so the line counts again; and the editor, which read the repository when it loaded, loads
+ * again as the writer leaves the page, so it can't show, or save, the text that was undone.
+ */
+export function hearUndone(win: Pick<Window, 'addEventListener' | 'location'> = window): void {
+  let stale = false;
+  win.addEventListener('message', (event) => {
+    if (event.origin !== win.location.origin || event.data !== 'shell-undone') return;
+    stale = true;
+    savedAt = null;
+    try {
+      sessionStorage.removeItem(SAVED_KEY);
+    } catch {
+      // Storage can be blocked; then nothing was kept there either.
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => void refresh(), 1_000);
+  });
+  win.addEventListener('hashchange', () => {
+    if (stale && !win.location.hash.startsWith(CHANGES)) win.location.reload();
+  });
+}
+
+/** Tells the Changes page, when it is open, that what it lists has just been published. */
+function tellPages(): void {
+  for (const frame of document.querySelectorAll<HTMLIFrameElement>('#nc-root iframe'))
+    frame.contentWindow?.postMessage('shell-live-moved', location.origin);
+}
+
+/**
  * Get started, in its frame, says when Check publishing has seen the site rebuilt (CP-0020). The line
  * then looks at once, and not up to a minute later.
  */
@@ -719,8 +810,9 @@ export function hearPublished(win: Pick<Window, 'addEventListener' | 'location'>
 export function markSaved(): void {
   refreshGeneration += 1;
   savedAt = now();
-  // With Publish Changes the save builds nothing, so it waits; GitHub's count replaces this guess.
-  pending = publishChanges ? { count: (pending?.count ?? 0) + 1, building: false } : null;
+  // With Publish Changes the save builds nothing, so it waits. GitHub's count follows: this may be
+  // the same post saved again, which is still one change.
+  pending = publishChanges ? { count: Math.max(pending?.count ?? 0, 1), building: false } : null;
   writeSaved(savedAt);
   // Save and Publish leaves its commit unmarked and does nothing else, which builds main, not live.
   if (publishChanges && commitWaited === false) {
@@ -951,53 +1043,6 @@ export function applyLayoutPreset(presets: Record<string, unknown[]>) {
     return (sections === undefined ? data : data.set('home', sections)).delete('preset');
   };
 }
-
-/** The parts of a theme's look that Design can change (types.ts, ThemeDefaults). */
-interface ThemeLook {
-  colors: { light: object; dark: object };
-  fonts: object;
-  scale: string;
-  measure: number;
-  radius: number;
-}
-
-/**
- * Settings → Design on a site with themes (CP-0001). Sveltia fills every field's default into the
- * file, which would hold the look of the theme in use through every later choice of theme. So a value
- * equal to that theme's own is left out of the file, and an empty font too: both follow the theme.
- */
-export function followTheme(look: ThemeLook | undefined) {
-  const differing = (at: ImmutableMap, own: object): ImmutableMap =>
-    Object.entries(own).reduce<ImmutableMap>((map, [key, value]) => {
-      if (!map.has(key)) return map;
-      const held = map.get(key);
-      if (isMap(held)) {
-        // A font the writer chose is one choice; colours are compared one by one.
-        const isGroup = value !== null && !('family' in (value as object));
-        return isGroup ? map.set(key, differing(held, value as object)) : map;
-      }
-      const same =
-        held === null ||
-        held === undefined ||
-        held === '' ||
-        held === value ||
-        // #7A1F5C and #7a1f5c are one colour.
-        (typeof held === 'string' &&
-          typeof value === 'string' &&
-          held.toLowerCase() === value.toLowerCase());
-      return same ? map.delete(key) : map;
-    }, at);
-  return ({ entry }: { entry: ImmutableLike }): ImmutableMap | undefined => {
-    const path = entry.get('path');
-    const data = entry.get('data');
-    if (look === undefined || typeof path !== 'string' || !isMap(data)) return;
-    if (!path.endsWith('src/settings/design.json')) return;
-    return differing(data, look);
-  };
-}
-
-const isMap = (value: unknown): value is ImmutableMap =>
-  typeof value === 'object' && value !== null && 'has' in value && 'delete' in value;
 
 /** The starter site's address, until the writer gives the site its own (template/src/settings/site.json). */
 const PLACEHOLDER = 'https://example.com';

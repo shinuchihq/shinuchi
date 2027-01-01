@@ -5,9 +5,20 @@
 // The blocks of the site's modules are drawn by their own components (CP-0008).
 import Callout from 'virtual:shell/components/Callout';
 import EmbedCard from 'virtual:shell/components/EmbedCard';
-import Figure from 'virtual:shell/components/Figure';
+import BodyFigure from './BodyFigure.astro';
 import BodyHtml from './BodyHtml.astro';
-import { embedCard, resolveBodyImages, splitBody, type ModuleUse } from '@shinuchi/core/internal';
+import {
+  embedCard,
+  groupFigures,
+  photoRows,
+  plateSizes,
+  resolveBodyImages,
+  settings,
+  shaped,
+  splitBody,
+  type FigureSegment,
+  type ModuleUse,
+} from '@shinuchi/core/internal';
 
 interface Props {
   html: string;
@@ -20,7 +31,32 @@ interface Props {
 
 const { html, folder, sizes, moduleBlocks = [] } = Astro.props;
 const resolved = await resolveBodyImages(html, folder, sizes);
-const segments = splitBody(resolved.html);
+// Under a look (CP-0023) a figure's picture carries its shape, and neighbouring pictures are one group, in rows of equal height or as tiles.
+const look = settings.look?.look;
+const figures =
+  look === undefined
+    ? resolved.figures
+    : new Map(
+        [...resolved.figures].map(([raw, image]) => [
+          raw,
+          image.kind === 'image' ? { ...image, ref: shaped(image.ref) } : image,
+        ]),
+      );
+const parts = splitBody(resolved.html);
+const segments = look === undefined ? parts : groupFigures(parts);
+const sizeOf = (figure: FigureSegment) => {
+  const image = resolved.figures.get(figure.image.raw);
+  return image?.kind === 'image' ? image.ref : { width: 0, height: 0 };
+};
+const plates = (figures: FigureSegment[]) =>
+  look?.gallery === 'rows'
+    ? photoRows(
+        figures.map((item) => ({ item, ...sizeOf(item) })),
+        look.count.row,
+      )
+    : figures.map((alone) => ({ alone }));
+const share = (row: { ratio: number }[], ratio: number) =>
+  `auto, ${plateSizes(ratio / row.reduce((sum, { ratio }) => sum + ratio, 0))}`;
 const embeds = new Map(
   await Promise.all(
     segments.flatMap((segment) =>
@@ -40,21 +76,33 @@ const calloutKind = (kind: string) =>
     if (segment.type === 'html')
       return <BodyHtml html={segment.html} moduleBlocks={moduleBlocks} />;
     if (segment.type === 'figure') {
-      const image = resolved.figures.get(segment.image.raw);
-      if (image === undefined || image.kind === 'link') {
-        return (
-          <p>
-            <a href={segment.image.src}>Image: {segment.image.alt}</a>
-          </p>
-        );
-      }
+      return <BodyFigure segment={segment} figures={figures} sizes={sizes} />;
+    }
+    if (segment.type === 'plates') {
       return (
-        <Figure
-          image={image.ref}
-          {...(segment.image.caption === null ? {} : { caption: segment.image.caption })}
-          eager={false}
-          sizes={sizes}
-        />
+        <div class="shell-plates">
+          {plates(segment.figures).map((row) =>
+            'alone' in row ? (
+              <BodyFigure
+                segment={row.alone}
+                figures={figures}
+                sizes={`auto, ${plateSizes(0.5)}`}
+              />
+            ) : (
+              <div class="shell-strip" style={`--_span:${String(row.span)}rem`}>
+                {row.figures.map(({ item, ratio }) => (
+                  <div style={`--_ratio:${String(ratio)}`}>
+                    <BodyFigure
+                      segment={item}
+                      figures={figures}
+                      sizes={share(row.figures, ratio)}
+                    />
+                  </div>
+                ))}
+              </div>
+            ),
+          )}
+        </div>
       );
     }
     if (segment.type === 'embed') {

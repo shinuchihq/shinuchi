@@ -4,11 +4,10 @@
 // compares the result with each preset's built home page, so the two can't drift apart unnoticed.
 import { imgTag, SIZES } from '../../images/img-tag.js';
 import {
+  defaultSections,
   FEATURED_STYLES,
   HOME_POST_CAP,
   homeShape,
-  legacySections,
-  noteHtml,
   POSTS_STYLES,
   postsAskedFor,
 } from '../../layout/home.js';
@@ -16,7 +15,9 @@ import { resolveHome } from '../../layout/resolve.js';
 import type { HomeSection } from '../../settings/schemas.js';
 import type { ImageRef } from '../../types.js';
 import { tagName } from '../../content/slugs.js';
-import { escapeHtml, subscribeFormHtml } from './page.js';
+import { lookHomeHtml } from './look.js';
+import { escapeHtml } from './page.js';
+import { formatDate, headingHtml, sectionHtml } from './sections.js';
 import type { PreviewData, PreviewNote } from './types.js';
 
 /** A live public post as the home page shows it: PostSummary, with names in place of authors. */
@@ -33,6 +34,8 @@ export interface HomePreviewPost {
   /** The authors' names. */
   authors: string[];
   cover?: ImageRef;
+  /** The post's own opening under a look (CP-0023), left out when it has none. */
+  composition?: unknown;
 }
 
 /** What the home preview needs beyond the post preview's data. */
@@ -92,14 +95,6 @@ export function withDefaults(raw: Record<string, unknown>): HomeSection | null {
     default:
       return null;
   }
-}
-
-function formatDate(iso: string, preview: PreviewData, style: 'long' | 'short'): string {
-  const options: Intl.DateTimeFormatOptions =
-    style === 'long'
-      ? { day: 'numeric', month: 'short', year: 'numeric', timeZone: preview.timezone }
-      : { day: 'numeric', month: 'short', timeZone: preview.timezone };
-  return escapeHtml(new Intl.DateTimeFormat(preview.language, options).format(new Date(iso)));
 }
 
 /** PostCard.astro */
@@ -233,7 +228,9 @@ export function renderHomePreview(
     out.push({
       level: 'info',
       message:
-        'with no sections, the home page follows Design → Home page, as shown. Add a section or choose a preset to change it',
+        preview.look === undefined
+          ? 'with no sections, the home page follows Design → Home page, as shown. Add a section or choose a preset to change it'
+          : 'with no sections, the home page shows your newest posts, as here. Add a section or choose a preset to change it',
     });
   }
   out.push({
@@ -243,13 +240,22 @@ export function renderHomePreview(
 
   const titleOf = (slug: string) => tagName(slug, preview.tagTitles[slug]);
   const resolved = resolveHome(
-    sections.length > 0 ? sections : legacySections(home.homeLayout),
+    sections.length > 0 ? sections : defaultSections(home.homeLayout, preview.look !== undefined),
     home.posts,
     titleOf,
   );
   for (const warning of resolved.warnings)
     out.push({ level: 'warning', message: sectionMessage(warning) });
 
+  const { look, frame } = preview;
+  if (look !== undefined) {
+    const { main, header } = lookHomeHtml(resolved.sections, look, preview);
+    return {
+      main,
+      page: `${frame.skip}${header}${frame.main}${main}</main>${frame.footer}`,
+      notes: out,
+    };
+  }
   const { firstImage, wide, hasIntro } = homeShape(
     resolved.sections,
     (post) => post.cover !== undefined,
@@ -258,32 +264,7 @@ export function renderHomePreview(
   if (!hasIntro) parts.push(`<h1 class="shell-home-title sr-only">${escapeHtml(home.title)}</h1>`);
   resolved.sections.forEach((section, index) => {
     const id = `shell-section-${String(index)}`;
-    const heading = (text: string) =>
-      `<h2 class="shell-section-heading" id="${id}">${escapeHtml(text)}</h2>`;
     switch (section.type) {
-      case 'intro':
-        parts.push(
-          `<div class="shell-section shell-section-intro"><h1 class="shell-home-title">${escapeHtml(home.title)}</h1>${home.tagline ? `<p class="shell-home-tagline">${escapeHtml(home.tagline)}</p>` : ''}${section.note ? `<div class="shell-section-note">${noteHtml(section.note)}</div>` : ''}</div>`,
-        );
-        return;
-      case 'text':
-        parts.push(
-          `<div class="shell-section shell-section-text"><div class="shell-section-note">${noteHtml(section.note)}</div></div>`,
-        );
-        return;
-      case 'subscribe': {
-        if (!preview.newsletter) return;
-        const label = section.heading ? `aria-labelledby="${id}"` : 'aria-label="Subscribe"';
-        const form = subscribeFormHtml(
-          '/',
-          preview.consentNoticeHtml,
-          section.heading || section.text ? undefined : preview.subscribe,
-        );
-        parts.push(
-          `<section class="shell-section shell-section-subscribe" ${label}>${section.heading ? heading(section.heading) : ''}${section.text ? `<p class="shell-section-lead">${escapeHtml(section.text)}</p>` : ''}${form}</section>`,
-        );
-        return;
-      }
       case 'featured':
         parts.push(
           `<section class="shell-section shell-section-featured" aria-labelledby="${id}">${featuredHtml(section.post, { style: section.style, label: section.label, labelId: id, eager: index === firstImage?.section }, preview)}</section>`,
@@ -311,26 +292,15 @@ export function renderHomePreview(
           ? `<p class="shell-all-posts"><a href="${escapeHtml(section.more.href)}">${escapeHtml(section.more.label)}</a></p>`
           : '';
         parts.push(
-          `<section class="shell-section shell-section-posts shell-home-posts" ${label}>${section.heading ? heading(section.heading) : ''}<div class="shell-list shell-list-${section.style}">${cards}</div>${more}</section>`,
+          `<section class="shell-section shell-section-posts shell-home-posts" ${label}>${section.heading ? headingHtml(section.heading, id) : ''}<div class="shell-list shell-list-${section.style}">${cards}</div>${more}</section>`,
         );
         return;
       }
-      case 'tags': {
-        const items = section.tags
-          .map(
-            (tag) =>
-              `<li><a href="/tags/${escapeHtml(tag.slug)}/">${escapeHtml(tag.title)}</a> <span class="shell-count">${String(tag.count)} ${tag.count === 1 ? 'post' : 'posts'}</span></li>`,
-          )
-          .join('');
-        parts.push(
-          `<section class="shell-section shell-section-tags" aria-labelledby="${id}">${heading(section.heading)}<ul class="shell-tag-index">${items}</ul></section>`,
-        );
-        return;
-      }
+      default:
+        parts.push(sectionHtml(section, id, preview));
     }
   });
   const main = `<div class="${wide ? 'shell-wide' : 'shell-column'}">${parts.join('')}</div>`;
-  const { frame } = preview;
   return {
     main,
     page: `${frame.skip}${frame.header}${frame.main}${main}</main>${frame.footer}`,

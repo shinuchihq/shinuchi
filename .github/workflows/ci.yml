@@ -39,12 +39,17 @@ jobs:
         run: pnpm run licence-scan
 
   webkit:
-    name: Editor preview in WebKit
-    # Safari's engine, for the editor preview, which once failed there alone. It runs on the public
-    # repository, where Actions minutes are free; the private one skips it (owner, 17 Nov 2026).
+    name: End-to-end tests in WebKit (${{ matrix.part }} of 3)
+    # Safari's engine, where the editor preview once failed alone. It runs on the public repository,
+    # where Actions minutes are free; the private one skips it (owner, 17 Nov 2026). The tests run one
+    # at a time there, so three machines share them.
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,7 +63,7 @@ jobs:
       - run: pnpm run build && pnpm run build:example
       - name: WebKit for the end-to-end tests
         run: pnpm exec playwright install --with-deps webkit
-      - run: pnpm exec playwright test --project webkit
+      - run: pnpm exec playwright test --project webkit --shard ${{ matrix.part }}/3
         env:
           E2E_WEBKIT: '1'
 

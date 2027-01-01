@@ -12,6 +12,7 @@ export interface StoredUser {
   token?: unknown;
   refreshToken?: unknown;
   backendName?: unknown;
+  login?: unknown;
 }
 
 export function storedUser(): StoredUser | null {

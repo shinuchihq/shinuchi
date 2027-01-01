@@ -1,5 +1,6 @@
 ---
-// Header (Interfaces tab, Overridable components; Theme and visuals tab, Layouts).
+// Header (Interfaces tab, Overridable components; Theme and visuals tab, Layouts). On the home page
+// of a look (CP-0023), homeTitle makes the site's title the page's h1 and homeTagline follows it.
 import type { ImageRef, NavItem } from '@shinuchi/core';
 
 interface Props {
@@ -7,25 +8,31 @@ interface Props {
   tagline?: string;
   logo?: ImageRef;
   nav: NavItem[];
+  homeTitle?: boolean;
+  homeTagline?: string;
   class?: string;
 }
 
-const { siteTitle, logo, nav, class: className } = Astro.props;
+const { siteTitle, logo, nav, homeTitle = false, homeTagline, class: className } = Astro.props;
+const Title = homeTitle ? 'h1' : Fragment;
 ---
 
 <header class:list={['shell-header', className]}>
   <div class="shell-wide shell-header-inner">
-    <a class="shell-site-title" href="/">
-      {logo && (
-        <img
-          src={logo.src}
-          width={logo.width || undefined}
-          height={logo.height || undefined}
-          alt={siteTitle}
-        />
-      )}
-      {!logo && siteTitle}
-    </a>
+    <Title {...(homeTitle ? { class: 'shell-home-title' } : {})}>
+      <a class="shell-site-title" href="/">
+        {logo && (
+          <img
+            src={logo.src}
+            width={logo.width || undefined}
+            height={logo.height || undefined}
+            alt={siteTitle}
+          />
+        )}
+        {!logo && siteTitle}
+      </a>
+    </Title>
+    {homeTagline && <p class="shell-home-tagline">{homeTagline}</p>}
     {nav.length > 0 && (
       <nav aria-label="Main">
         <ul class="shell-nav">

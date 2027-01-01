@@ -172,7 +172,7 @@ describe('reading the repository', () => {
     });
     const snapshot = await repository.read();
     expect(snapshot.head).toBe(github.head.oid);
-    expect([...snapshot.blocks.keys()]).toEqual([PATH]);
+    expect([...snapshot.files.keys()]).toEqual([PATH]);
     expect(snapshot.content.size).toBe(7);
     // A second read asks only for what changed.
     github.write('src/content/posts/one/index.md', post('One, edited'));
@@ -231,7 +231,7 @@ describe('reading the repository', () => {
     const { github, repository, folder } = world(SITE, 'sites/blog/');
     github.write(PATH, ROSEHIP); // another site's, at the root
     const snapshot = await repository.read();
-    expect([...snapshot.blocks.keys()]).toEqual([`sites/blog/${PATH}`]);
+    expect([...snapshot.files.keys()]).toEqual([`sites/blog/${PATH}`]);
     expect((await review(snapshot, ROSEHIP, folder)).path).toBe(`sites/blog/${PATH}`);
   });
 
@@ -283,7 +283,7 @@ describe('guarding every write', () => {
     expect(github.head.files.get(PATH)).toBe(source);
     expect(github.head.files.size).toBe(before.size + 1);
     expect(after).toMatchObject({ head: github.head.oid });
-    expect((after as Snapshot).blocks.get(PATH)).toBe(source);
+    expect((after as Snapshot).files.get(PATH)).toBe(source);
   });
 
   it('refuses the same review twice, and then offers nothing to save', async () => {
@@ -394,7 +394,7 @@ describe('guarding every write', () => {
     const seen = await repository.read();
     const size = github.head.files.size;
     const after = await repository.save({ path: PATH, source: null, message: 'Remove' }, seen);
-    expect((after as Snapshot).blocks.has(PATH)).toBe(false);
+    expect((after as Snapshot).files.has(PATH)).toBe(false);
     expect(github.head.files.has(PATH)).toBe(false);
     expect(github.head.files.size).toBe(size - 1);
   });
@@ -452,7 +452,7 @@ describe('guarding every write', () => {
 });
 
 describe('the review', () => {
-  const empty: Snapshot = { head: '', blocks: new Map(), content: new Map() };
+  const empty: Snapshot = { head: '', files: new Map(), content: new Map() };
   const errors = async (source: string, taken: string[] = []) => {
     const r = await reviewBlock(source, { snapshot: empty, content: [], folder: '', taken });
     return r.ok ? [] : r.errors.map((e) => e.message);
@@ -520,7 +520,7 @@ describe('the review', () => {
   it('shows a file that can’t be used, and one under another name', () => {
     const list = installedBlocks({
       ...empty,
-      blocks: new Map([
+      files: new Map([
         ['src/blocks/a/broken.block.html', 'nothing'],
         ['src/blocks/a/other.block.html', ROSEHIP],
         [PATH, ROSEHIP],

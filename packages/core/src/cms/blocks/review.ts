@@ -29,7 +29,7 @@ export type Installed = { path: string; name: string; source: string } & (
 );
 
 export function installedBlocks(snapshot: Snapshot): Installed[] {
-  return [...snapshot.blocks]
+  return [...snapshot.files]
     .map(([path, source]): Installed => {
       const name = /src\/blocks\/(.+)\.block\.html$/.exec(path)?.[1] ?? path;
       const read = readBlockSource(source);
@@ -103,7 +103,7 @@ export async function reviewBlock(
         },
       ],
     };
-  const existing = options.snapshot.blocks.get(path);
+  const existing = options.snapshot.files.get(path);
   const old = existing === undefined ? undefined : readBlockSource(existing);
   const before = old?.ok === true ? old.block : null;
   return {

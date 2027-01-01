@@ -30,3 +30,8 @@ examples/kitchen-sink/src/content/posts/layout-check-*/
 
 # The copies of the example scripts/check-themes.mjs builds, and removes afterwards
 examples/.themes/
+
+# The copies of the example that other scripts build, and remove afterwards (scripts/sites.mjs)
+examples/.baseline/
+examples/.looks/
+examples/.looks-check/

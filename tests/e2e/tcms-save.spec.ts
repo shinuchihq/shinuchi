@@ -2,7 +2,6 @@
 // post, make a kept edit, save, and read the whole saved file back, front matter included. Every
 // run saves to Sveltia's test backend, which formats files as the GitHub backend does. The nightly
 // and release layer (tcms-nightly.yml) saves to a dedicated GitHub repository instead.
-import { expect, test, type Page } from '@playwright/test';
 import { DIALECT_POST } from '../fixtures/dialect.js';
 import {
   hasGitHubTest,
@@ -15,6 +14,7 @@ import {
   writeGitHub,
   writeOpfs,
 } from './admin.js';
+import { expect, test, type Page } from './test.js';
 
 const SLUG = 'tcms-fixture';
 const SENTINEL = 'End';

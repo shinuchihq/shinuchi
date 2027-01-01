@@ -1,0 +1,388 @@
+/* Every look's shared shape (CP-0023): the page's frame, the opening, notes, and small screens. The
+   build puts this and the chosen parts in one cascade layer after core's, so they win over core's
+   rules, and the writer's custom.css wins over them. Sizes come from the look's own tokens. */
+:is(body, .shell-opener, .shell-beside, .shell-spread, .shell-list, .shell-card-look, .shell-strip)
+  > *,
+.shell-noted > * {
+  min-width: 0;
+}
+
+body {
+  max-width: 110rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 5rem);
+}
+
+.shell-wide,
+.shell-header,
+.shell-footer {
+  width: min(var(--shell-frame), 100%);
+  margin-inline: auto;
+}
+
+.shell-main {
+  padding-block: clamp(1.5rem, 3vw, 3.5rem) 5rem;
+}
+
+.shell-nav {
+  gap: 0 1.2rem;
+}
+
+.shell-nav a {
+  color: inherit;
+}
+
+.shell-site-title {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.shell-home-title {
+  font: inherit;
+  letter-spacing: normal;
+}
+
+.shell-header .shell-home-tagline {
+  margin: 0;
+}
+
+/* A web address or a very long word in a title breaks rather than leave its column. */
+:is(.shell-opener, .shell-page-title, .shell-list, .shell-archive-list, .shell-post-nav) {
+  overflow-wrap: anywhere;
+}
+
+/* A picture is never cropped. It stands at most --_high, and --_shape, its width over its height, keeps
+   its box no wider than what shows, so its corners can be round. */
+:is(.shell-opener, .shell-card-look, .shell-archive-list, .shell-plates) img {
+  max-width: min(100%, var(--_high) * var(--_shape, 99));
+  max-height: var(--_high);
+  border-radius: var(--shell-radius);
+  object-fit: contain;
+}
+
+/* The opening: a title and its picture. */
+.shell-opener {
+  --_high: 75vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--shell-gutter);
+  align-items: center;
+}
+
+.shell-post-cover {
+  margin: 0;
+}
+
+.shell-opener img {
+  display: block;
+  width: 100%;
+  margin-inline: auto;
+}
+
+.shell-post-header,
+.shell-lead-text {
+  line-height: 1.3;
+}
+
+.shell-post-title,
+.shell-lead-title,
+.shell-page-title {
+  font-size: var(--shell-display);
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.shell-lead-title,
+.shell-lead-label,
+.shell-lead-subtitle,
+.shell-lead-meta {
+  margin: 0;
+}
+
+.shell-lead-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.shell-lead-title a:hover {
+  text-decoration: underline;
+}
+
+.shell-lead-label {
+  font-size: var(--shell-step--1);
+}
+
+.shell-lead-subtitle {
+  margin-top: var(--shell-space-3);
+  font-size: var(--shell-step-1);
+}
+
+.shell-lead-meta {
+  margin-top: var(--shell-space-4);
+  color: var(--shell-color-muted);
+  font-size: var(--shell-step--1);
+  line-height: 1.5;
+}
+
+.shell-opener-book {
+  --_high: 32rem;
+  max-width: 48rem;
+  gap: 1.6rem;
+  margin-inline: auto;
+}
+
+:is(.shell-opener-book, .shell-opener-title) :is(.shell-post-title, .shell-lead-title) {
+  font-size: calc(var(--shell-display) * 0.85);
+}
+
+.shell-opener-title {
+  max-width: var(--shell-measure);
+  margin-inline: auto;
+  padding-block: 1rem 2rem;
+  border-bottom: 1px solid var(--shell-color-border);
+}
+
+@media (min-width: 50rem) {
+  .shell-opener-split,
+  .shell-opener-portrait {
+    grid-template-columns: 1.55fr 1fr;
+  }
+
+  .shell-opener-portrait {
+    --_high: 38rem;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* The headline is sized by the box it sits in, and its longest word always fits. */
+  @supports (width: 1cqi) {
+    :is(.shell-opener-split, .shell-opener-portrait) > :is(.shell-post-header, .shell-lead-text) {
+      container-type: inline-size;
+    }
+
+    :is(.shell-opener-split, .shell-opener-portrait) :is(.shell-post-title, .shell-lead-title) {
+      font-size: min(
+        var(--shell-display),
+        (1.25rem + 6.5cqi) * var(--_grow),
+        max(1.25rem + 6.5cqi, 100cqi / var(--_word))
+      );
+    }
+  }
+}
+
+/* The home page's sections, and its list of posts. */
+.shell-section + .shell-section {
+  margin-top: clamp(2rem, 4vw, 4rem);
+}
+
+.shell-list.shell-list-cards {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+.shell-card-look > img {
+  display: block;
+  width: 100%;
+}
+
+.shell-card-description {
+  font-size: var(--shell-step--1);
+}
+
+/* The post's text. */
+.shell-post-body,
+.shell-post-footer {
+  max-width: var(--shell-measure);
+  margin-inline: auto;
+}
+
+.shell-post-body {
+  margin-top: clamp(2rem, 4vw, 4rem);
+}
+
+.shell-post-body :is(.shell-figure img, figcaption) {
+  margin-inline: auto;
+  text-align: center;
+}
+
+.shell-post-body
+  > .shell-prose
+  > :not(
+    .shell-noted,
+    .shell-plates,
+    .shell-pair-beside,
+    .shell-table,
+    .shell-copy-bar,
+    pre,
+    .sr-only
+  ) {
+  max-width: var(--shell-measure);
+  margin-inline: auto;
+}
+
+/* Notes: under their paragraph, or in the margin where there is room and they are short. */
+.shell-prose > .shell-noted {
+  max-width: var(--shell-measure);
+  margin-inline: auto;
+}
+
+.shell-prose .shell-notes {
+  margin-bottom: 0.7em;
+  padding: 1rem 1rem 0.2rem 2rem;
+  border-top: 1px solid var(--shell-color-border);
+  color: var(--shell-color-muted);
+  font-size: var(--shell-step--1);
+  line-height: 1.45;
+}
+
+.shell-prose .shell-notes p {
+  margin-bottom: 0.5em;
+}
+
+.shell-notes li::marker {
+  color: var(--shell-color-accent);
+  font-weight: bold;
+}
+
+.shell-notes [data-footnote-backref] {
+  display: inline-block;
+  min-width: 1.6rem;
+  min-height: 1.6rem;
+}
+
+@media screen and (min-width: 68rem) {
+  .shell-with-notes {
+    max-width: calc(var(--shell-measure) + 18rem);
+  }
+
+  .shell-with-notes + .shell-post-footer {
+    max-width: min(var(--shell-measure), 100% - 18rem);
+    margin-inline-start: max(0px, (100% - var(--shell-measure) - 18rem) / 2);
+  }
+
+  .shell-with-notes > .shell-prose > :not(.shell-plates, .sr-only) {
+    margin-inline: 0 18rem;
+  }
+
+  .shell-with-notes > .shell-prose > .shell-noted:not(.shell-noted-below) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    gap: 3rem;
+    max-width: none;
+    margin-inline-end: 0;
+  }
+
+  .shell-noted:not(.shell-noted-below) > .shell-notes {
+    padding-block-start: 0.6em;
+    padding-inline-end: 0;
+  }
+}
+
+/* A quotation and its translation. */
+.shell-post-body:not(.shell-with-notes):has(.shell-pair-beside) {
+  max-width: 58rem;
+}
+
+.shell-prose .shell-pair {
+  display: grid;
+  gap: 1rem;
+  padding: 1.4rem 0;
+  border: 0;
+  border-top: 1px solid var(--shell-color-border);
+  font: inherit;
+  letter-spacing: normal;
+  text-align: start;
+  break-inside: avoid;
+}
+
+.shell-pair > p {
+  margin: 0;
+}
+
+.shell-pair > p + p {
+  color: var(--shell-color-muted);
+}
+
+.shell-prose > .shell-pair:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+@media (min-width: 44rem) {
+  .shell-prose .shell-pair-beside {
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+  }
+}
+
+/* A long archive starts with a link to each year. */
+.shell-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block: 1rem 2rem;
+}
+
+.shell-years a {
+  padding: 0.55rem 1.1rem;
+  border: 1px solid;
+  border-radius: var(--shell-radius);
+  font: 600 1rem/1.45 var(--shell-font-mono);
+  text-decoration: none;
+}
+
+.shell-years a:hover {
+  background-color: var(--shell-color-accent);
+  color: var(--shell-color-background);
+}
+
+/* Titles that read from right to left, as their page's language says. */
+:is(.shell-post-title, .shell-lead-title, .shell-card-title):dir(rtl) {
+  letter-spacing: normal;
+  line-height: 1.35;
+}
+
+.shell-card-look:has(> [dir='rtl']) > .shell-card-meta {
+  text-align: end;
+}
+
+.shell-prose pre {
+  direction: ltr;
+}
+
+@media (max-width: 49.99rem) {
+  .shell-opener {
+    --_high: 58vh;
+    gap: 1rem;
+  }
+
+  /* A tall picture leaves room for the first lines: at most --_phone of the screen, less on a
+     short one. */
+  .shell-opener-tall {
+    --_high: 40vh;
+  }
+
+  @supports (height: 1svh) {
+    .shell-opener-tall {
+      --_high: clamp(26svh, 100svh - 29rem, var(--_phone));
+    }
+  }
+
+  .shell-opener .shell-post-header,
+  .shell-opener .shell-lead-text {
+    padding-block: 0;
+  }
+
+  /* The longest word fits the screen. */
+  .shell-opener :is(.shell-post-title, .shell-lead-title) {
+    font-size: min(var(--shell-display), max(1.8rem, (100vw - 2rem) / var(--_word)));
+  }
+
+  .shell-opener .shell-post-subtitle,
+  .shell-opener .shell-byline {
+    margin-top: 0.65rem;
+  }
+
+  .shell-post-body {
+    margin-top: 1.35rem;
+  }
+}

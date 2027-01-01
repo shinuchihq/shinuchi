@@ -29,34 +29,73 @@ export function legacySections(homeLayout: 'list' | 'cards' | 'minimal'): HomeSe
   ];
 }
 
+/** The home page of a look (CP-0023) on a site without layout.json. */
+const LOOK_SECTIONS: HomeSection[] = [
+  { type: 'intro', note: '' },
+  { type: 'featured', post: 'latest', style: 'stacked' },
+  {
+    type: 'posts',
+    from: 'latest',
+    style: 'cards',
+    count: 12,
+    heading: 'More posts',
+    more: true,
+  },
+  { type: 'subscribe', heading: '', text: '' },
+];
+
+/** The sections a site without layout.json shows. */
+export const defaultSections = (
+  homeLayout: 'list' | 'cards' | 'minimal',
+  look: boolean,
+): HomeSection[] => (look ? LOOK_SECTIONS : legacySections(homeLayout));
+
 /** How many posts without a cover the search for the first image passes: about a row of cards. */
 const COVERLESS = 3;
+
+/** The first picture of a home page: the section it stands in, and its post among the section's. */
+export interface FirstImage {
+  section: number;
+  post: number;
+}
+
+/**
+ * The one cover that loads eagerly, or null. A post without a cover draws no image, so it is passed
+ * over; after a few of those the next cover is likely below the first screen, and nothing is eager.
+ * `drawsCovers` says whether a list of posts shows their covers large enough to count.
+ */
+export function firstImage<P>(
+  sections: readonly ResolvedSection<P>[],
+  hasCover: (post: P) => boolean,
+  drawsCovers: (list: { style: (typeof POSTS_STYLES)[number] }) => boolean,
+): FirstImage | null {
+  const drawn = sections.flatMap((s, section) =>
+    s.type === 'featured'
+      ? [{ section, post: 0, cover: hasCover(s.post) }]
+      : s.type === 'posts' && drawsCovers(s)
+        ? s.posts.map((p, post) => ({ section, post, cover: hasCover(p) }))
+        : [],
+  );
+  const first = drawn.slice(0, COVERLESS + 1).find((d) => d.cover);
+  return first === undefined ? null : { section: first.section, post: first.post };
+}
 
 /**
  * How the page around the sections is drawn: only the first image loads eagerly, the page takes
  * the wide column once a section lays posts out across it, and without an intro the site's title
- * is a hidden h1. The first image is the first cover, since a post without one draws no image. After
- * a few posts with none, the next cover is likely below the first screen, so nothing is eager.
+ * is a hidden h1.
  */
 export function homeShape<P>(
   sections: readonly ResolvedSection<P>[],
   hasCover: (post: P) => boolean,
 ): {
   /** The section and the post in it whose cover loads eagerly, or null. */
-  firstImage: { section: number; post: number } | null;
+  firstImage: FirstImage | null;
   wide: boolean;
   hasIntro: boolean;
 } {
-  const drawn = sections.flatMap((s, section) =>
-    s.type === 'featured'
-      ? [{ section, post: 0, cover: hasCover(s.post) }]
-      : s.type === 'posts' && s.style === 'cards'
-        ? s.posts.map((p, post) => ({ section, post, cover: hasCover(p) }))
-        : [],
-  );
-  const first = drawn.slice(0, COVERLESS + 1).find((d) => d.cover);
   return {
-    firstImage: first === undefined ? null : { section: first.section, post: first.post },
+    firstImage: firstImage(sections, hasCover, ({ style }) => style === 'cards'),
     wide: sections.some(
       (s) =>
         s.type === 'featured' ||
