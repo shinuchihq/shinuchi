@@ -93,6 +93,22 @@ describe('links', () => {
     ]);
   });
 
+  it('leaves HTML shown as code, scripts and comments alone, and still finds the links around them', () => {
+    const shown = `<code>&#x3C;img src="{{photo}}" srcset="/no/x.webp 1x" id="shown"></code>`;
+    const script = `<script>if (a<b) c = ' href="/no/"'; d = "it's"</script>`;
+    const comment = `<!-- it's <a href="/no/">old</a> -->`;
+    const around = `<a title="a > b" href="/gone/">x</a>`;
+    const build = site({
+      'index.html': page(`${shown}${script}${comment}${around}<img srcset="/lost.webp 1x">`),
+      'a/index.html': page(`${shown}<a href="#shown">x</a>`),
+    });
+    expect(checkLinks(build)).toEqual([
+      '/a/ links to /a/#shown, but that page has no id "shown"',
+      "/ links to /gone/, which isn't in the build",
+      "/ links to /lost.webp, which isn't in the build",
+    ]);
+  });
+
   it('reports a link with a broken percent escape instead of crashing', () => {
     const build = site({
       'index.html': page('<a href="/notes/100%zz/">x</a> <a href="/a/#growth-50%">y</a>'),
@@ -116,6 +132,14 @@ describe('machine files', () => {
 describe('feed', () => {
   it('passes a correct feed', () => {
     expect(checkFeed(site({}))).toEqual([]);
+  });
+
+  it('leaves HTML shown as code alone', () => {
+    const shown =
+      '<content:encoded><![CDATA[<code>&#x3C;img src="photo.jpg"></code>]]></content:encoded>';
+    expect(
+      checkFeed(site({ 'feed.xml': FEED.replace('</item>', () => `${shown}</item>`) })),
+    ).toEqual([]);
   });
 
   it.each([

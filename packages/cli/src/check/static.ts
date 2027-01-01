@@ -38,12 +38,22 @@ function targetFile(build: Build, path: string): string | null {
   return null;
 }
 
+const ATTRIBUTES = `(?:"[^"]*"|'[^']*'|[^"'>])*`;
+const MARKUP = new RegExp(
+  `<!--[\\s\\S]*?-->|(<(script|style)(?=[\\s/>])${ATTRIBUTES}>)[\\s\\S]*?</\\2\\s*>|<[a-z]${ATTRIBUTES}>`,
+  'gi',
+);
+
+/** A document's start tags alone, so an attribute shown as code, or inside a script or a comment, isn't read as one. */
+const startTags = (html: string): string =>
+  [...html.matchAll(MARKUP)].map((m) => m[1] ?? (m[0].startsWith('<!--') ? '' : m[0])).join('\n');
+
 const idsCache = new Map<string, Set<string>>();
 function idsOf(build: Build, file: string): Set<string> {
   let ids = idsCache.get(file);
   if (ids === undefined) {
     ids = new Set(
-      [...build.read(file).matchAll(/\s(?:id|name)="([^"]+)"/g)].map((m) =>
+      [...startTags(build.read(file)).matchAll(/\s(?:id|name)="([^"]+)"/g)].map((m) =>
         decodeEntities(m[1] ?? ''),
       ),
     );
@@ -58,7 +68,7 @@ export function checkLinks(build: Build): string[] {
   const site = new URL(build.facts.siteUrl || 'https://example.com');
   const problems: string[] = [];
   for (const file of htmlPages(build)) {
-    const html = build.read(file);
+    const html = startTags(build.read(file));
     const base = new URL(pageUrl(file), site);
     const values = [
       ...[...html.matchAll(/\s(?:href|src)="([^"]*)"/g)].map((m) => m[1] ?? ''),
@@ -135,7 +145,7 @@ export function checkFeed(build: Build): string[] {
       if (guids.has(guid)) problems.push(`${label} repeats the guid ${guid}`);
       guids.add(guid);
     }
-    for (const href of item.matchAll(/(?:href|src)="([^"]*)"/g)) {
+    for (const href of startTags(item).matchAll(/\s(?:href|src)="([^"]*)"/g)) {
       const value = decodeEntities(href[1] ?? '');
       // Any value with a scheme (https:, mailto:, tel:, data:…) is absolute; a relative one has none.
       if (!value.startsWith('#') && !/^[a-z][a-z0-9+.-]*:/i.test(value))
