@@ -33,6 +33,7 @@ Once it's set up, you write at `/admin` on your site. You never need Git or a te
 | Folder or file          | What it holds                                 | Who changes it                                            |
 | ----------------------- | --------------------------------------------- | --------------------------------------------------------- |
 | `src/content/`          | Your posts, pages and authors                 | You, at `/admin`                                          |
+| `src/blocks/`           | Blocks you add to the ones that come with it  | You, at `/admin` (Blocks)                                 |
 | `src/settings/`         | Your site's settings                          | You, at `/admin`                                          |
 | `src/styles/custom.css` | Your own CSS                                  | You, at `/admin` (Site settings → Custom CSS)             |
 | `src/overrides/`        | Components that replace Shinuchi's, in code   | Anyone who writes code                                    |

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Two galaxies collide</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: #05060d; color: #f2efe9; font: 1rem/1.4 system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  canvas { flex: 1; width: 100%; min-height: 0; cursor: grab; touch-action: pan-y; outline-offset: -4px; }
+  canvas:active { cursor: grabbing; }
+  form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.5rem 0.75rem; background: #0c0e1a; }
+  label { display: flex; flex: 1 1 12rem; align-items: center; gap: 0.75rem; }
+  input { flex: 1; min-width: 6rem; min-height: 44px; margin: 0; accent-color: #ffb45c; }
+  button { min-height: 44px; padding: 0 1rem; border: 1px solid #777c96; border-radius: 6px; background: #1b1f33; color: inherit; font: inherit; }
+  button:hover { background: #2a3050; }
+  p { margin: auto; padding: 2rem; }
+</style>
+</head>
+<body>
+<canvas id="sky" tabindex="0" role="img" aria-label="Two spiral galaxies passing through each other. Use the left and right arrow keys to turn the view."></canvas>
+<form id="controls">
+  <label>Aim <input id="aim" type="range" min="0" max="100" value="45" aria-valuetext="Near miss"></label>
+  <button id="again" type="button">Crash them again</button>
+  <button id="pause" type="button">Pause</button>
+</form>
+<script>
+  // Stars feel the pull of two heavy centres, and not of each other. Alar and Juri Toomre showed in
+  // 1972 that this is enough to draw the long tails of real colliding galaxies.
+  const STARS = 16000;
+  const SOFT = 0.09; // keeps the pull finite close to a centre
+  const canvas = document.getElementById('sky');
+  const gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: true });
+  const aim = document.getElementById('aim');
+  const pause = document.getElementById('pause');
+
+  const pos = new Float32Array(STARS * 3);
+  const vel = new Float32Array(STARS * 3);
+  const look = new Float32Array(STARS * 4); // red, green, blue, size
+  let centres = [];
+  let clock = 0;
+
+  // A spiral disc, tilted, whose stars circle its centre.
+  function disc(from, to, centre, tilt, turn, palette) {
+    for (let i = from; i < to; i++) {
+      const bulge = Math.random() < 0.22;
+      const r = bulge ? 0.04 + 0.35 * Math.random() ** 2 : 0.25 + 2.1 * Math.random() ** 1.25;
+      const arm = Math.floor(Math.random() * 2) * Math.PI;
+      const spread = (Math.random() + Math.random() + Math.random() - 1.5) * (bulge ? 6 : 0.75);
+      const a = arm + spread - 2.1 * Math.log(r + 0.25);
+      const speed = Math.sqrt((centre.mass * r * r) / (r * r + SOFT) ** 1.5);
+      const height = (Math.random() - 0.5) * (bulge ? 0.3 : 0.06);
+      const p = [r * Math.cos(a), height, r * Math.sin(a)];
+      const v = [-speed * Math.sin(a), 0, speed * Math.cos(a)];
+      for (const [out, w, shift] of [[pos, p, centre.p], [vel, v, centre.v]]) {
+        const y = w[1] * Math.cos(tilt) - w[2] * Math.sin(tilt);
+        const z = w[1] * Math.sin(tilt) + w[2] * Math.cos(tilt);
+        out[i * 3] = w[0] * Math.cos(turn) + z * Math.sin(turn) + shift[0];
+        out[i * 3 + 1] = y + shift[1];
+        out[i * 3 + 2] = -w[0] * Math.sin(turn) + z * Math.cos(turn) + shift[2];
+      }
+      const heat = Math.min(1, r / 1.5);
+      const young = !bulge && Math.random() < 0.05;
+      const tone = young ? palette[2] : palette[0].map((c, k) => c + (palette[1][k] - c) * heat);
+      const light = young ? 0.75 : 0.2 + 0.25 * Math.random();
+      look.set([tone[0] * light, tone[1] * light, tone[2] * light, young ? 3.4 : 1.5 + Math.random()], i * 4);
+    }
+  }
+
+  function start() {
+    const miss = 1.9 - 0.018 * Number(aim.value); // how wide they pass
+    const away = 3.3;
+    const speed = 0.42;
+    centres = [
+      { mass: 1.1, p: [-away, -miss / 2, 0.3], v: [speed, 0, 0] },
+      { mass: 0.9, p: [away, miss / 2, -0.3], v: [-speed * 1.2, 0, 0] },
+    ];
+    disc(0, STARS * 0.56, centres[0], 0.5, 0.3, [[1, 0.78, 0.5], [0.42, 0.6, 1], [0.6, 0.85, 1]]);
+    disc(STARS * 0.56, STARS, centres[1], -0.9, 1.9, [[1, 0.7, 0.55], [1, 0.42, 0.62], [1, 0.62, 0.9]]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, looks);
+    gl.bufferData(gl.ARRAY_BUFFER, look, gl.STATIC_DRAW);
+    clock = 0;
+  }
+
+  function step(dt) {
+    const [a, b] = centres;
+    const d = [0, 1, 2].map((k) => b.p[k] - a.p[k]);
+    const r2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2 + 0.25;
+    const pull = 1 / r2 ** 1.5;
+    // Passing through each other's stars slows them, so in the end they become one.
+    const drag = 0.32 * Math.exp(-r2 / 1.6);
+    for (let k = 0; k < 3; k++) {
+      const slow = (b.v[k] - a.v[k]) * drag;
+      a.v[k] += (b.mass * d[k] * pull + slow * 0.5) * dt;
+      b.v[k] -= (a.mass * d[k] * pull + slow * 0.5) * dt;
+    }
+    for (const c of centres) for (let k = 0; k < 3; k++) c.p[k] += c.v[k] * dt;
+    const [ax, ay, az] = a.p;
+    const [bx, by, bz] = b.p;
+    for (let i = 0; i < pos.length; i += 3) {
+      const ux = ax - pos[i], uy = ay - pos[i + 1], uz = az - pos[i + 2];
+      const wx = bx - pos[i], wy = by - pos[i + 1], wz = bz - pos[i + 2];
+      const u2 = ux * ux + uy * uy + uz * uz + SOFT;
+      const w2 = wx * wx + wy * wy + wz * wz + SOFT;
+      const f = (a.mass * dt) / (u2 * Math.sqrt(u2));
+      const g = (b.mass * dt) / (w2 * Math.sqrt(w2));
+      vel[i] += ux * f + wx * g;
+      vel[i + 1] += uy * f + wy * g;
+      vel[i + 2] += uz * f + wz * g;
+      pos[i] += vel[i] * dt;
+      pos[i + 1] += vel[i + 1] * dt;
+      pos[i + 2] += vel[i + 2] * dt;
+    }
+    clock += dt;
+  }
+
+  // ---- Drawing ----
+  const VERTEX = `
+    attribute vec3 place; attribute vec4 look;
+    uniform vec2 turn; uniform float wide; uniform float scale;
+    varying vec3 tone;
+    void main() {
+      float c = cos(turn.x), s = sin(turn.x), e = cos(turn.y), f = sin(turn.y);
+      vec3 p = vec3(place.x * c + place.z * s, place.y, place.z * c - place.x * s);
+      p = vec3(p.x, p.y * e - p.z * f, p.y * f + p.z * e);
+      float far = 7.8 + p.z;
+      gl_Position = vec4(p.x * 2.5 / wide, p.y * 2.5, 0.0, far);
+      gl_PointSize = clamp(look.a * scale * 8.5 / far, 1.0, 400.0);
+      tone = look.rgb * clamp(8.5 / far, 0.3, 1.6);
+    }`;
+  const FRAGMENT = `
+    precision mediump float; varying vec3 tone;
+    void main() {
+      float d = length(gl_PointCoord - 0.5) * 2.0;
+      float glow = max(0.0, 1.0 - d);
+      gl_FragColor = vec4(tone * glow * glow * 2.3, 1.0);
+    }`;
+
+  let looks, places, program, uniforms, sky, skyLook, glow, glowLook;
+  function setUp() {
+    program = gl.createProgram();
+    for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+    }
+    gl.bindAttribLocation(program, 0, 'place');
+    gl.bindAttribLocation(program, 1, 'look');
+    gl.linkProgram(program);
+    gl.useProgram(program);
+    uniforms = Object.fromEntries(['turn', 'wide', 'scale'].map((n) => [n, gl.getUniformLocation(program, n)]));
+    [looks, places, sky, skyLook, glow, glowLook] = Array.from({ length: 6 }, () => gl.createBuffer());
+    gl.enableVertexAttribArray(0);
+    gl.enableVertexAttribArray(1);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    // The stars far behind.
+    const far = [], dim = [];
+    for (let i = 0; i < 700; i++) {
+      const a = Math.random() * 2 * Math.PI, y = Math.random() * 2 - 1, r = 26;
+      far.push(r * Math.sqrt(1 - y * y) * Math.cos(a), r * y, r * Math.sqrt(1 - y * y) * Math.sin(a));
+      const light = 0.25 + 1.4 * Math.random() ** 6;
+      dim.push(light, light, light * 1.1, 5 + 4 * Math.random());
+    }
+    fill(sky, far);
+    fill(skyLook, dim);
+    fill(glowLook, [0.34, 0.25, 0.15, 120, 0.3, 0.17, 0.16, 110]);
+  }
+  function fill(buffer, values) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(values), gl.DYNAMIC_DRAW);
+  }
+  function points(from, tones, count) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, from);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, tones);
+    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.POINTS, 0, count);
+  }
+
+  let yaw = 0.35, pitch = 0.5;
+  function draw() {
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    const w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio);
+    if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0.016, 0.02, 0.045, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    // On a narrow screen the view steps back, so both galaxies still fit.
+    const wide = w / h;
+    gl.uniform2f(uniforms.turn, yaw, pitch);
+    gl.uniform1f(uniforms.wide, Math.max(wide, 0.9));
+    gl.uniform1f(uniforms.scale, h / 420);
+    points(sky, skyLook, 700);
+    gl.bindBuffer(gl.ARRAY_BUFFER, places);
+    gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW);
+    points(places, looks, STARS);
+    fill(glow, centres.flatMap((c) => c.p));
+    points(glow, glowLook, 2);
+  }
+
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let paused = false, last = 0;
+  function frame(now) {
+    const time = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (!paused) {
+      // The pace is the same on every screen: 0.95 units of galaxy time a second, in small steps.
+      const steps = Math.max(1, Math.round(time / 0.0085));
+      for (let i = 0; i < steps; i++) step((time * 0.95) / steps);
+      if (!calm && !held) yaw += time * 0.07;
+    }
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  let held = false, grip = [0, 0];
+  canvas.addEventListener('pointerdown', (e) => {
+    held = true;
+    grip = [e.clientX, e.clientY];
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!held) return;
+    yaw += (e.clientX - grip[0]) * 0.008;
+    pitch = Math.max(-1.5, Math.min(1.5, pitch + (e.clientY - grip[1]) * 0.006));
+    grip = [e.clientX, e.clientY];
+  });
+  for (const name of ['pointerup', 'pointercancel']) canvas.addEventListener(name, () => (held = false));
+  canvas.addEventListener('keydown', (e) => {
+    const turn = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
+    if (!turn) return;
+    e.preventDefault();
+    yaw += turn[0];
+    pitch = Math.max(-1.5, Math.min(1.5, pitch + turn[1]));
+  });
+  aim.addEventListener('input', () => {
+    aim.setAttribute('aria-valuetext', aim.value < 34 ? 'Wide miss' : aim.value < 75 ? 'Near miss' : 'Head-on');
+    start();
+  });
+  document.getElementById('again').addEventListener('click', () => {
+    paused = false;
+    pause.textContent = 'Pause';
+    start();
+  });
+  pause.addEventListener('click', () => {
+    paused = !paused;
+    pause.textContent = paused ? 'Play' : 'Pause';
+  });
+  document.getElementById('controls').addEventListener('submit', (e) => e.preventDefault());
+
+  if (gl) {
+    setUp();
+    start();
+    requestAnimationFrame((now) => {
+      last = now;
+      frame(now);
+    });
+  } else {
+    document.body.innerHTML = '<p>This browser can’t draw 3D graphics, so the galaxies stay in the picture.</p>';
+  }
+</script>
+</body>
+</html>

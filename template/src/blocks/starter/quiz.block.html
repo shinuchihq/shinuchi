@@ -1,0 +1,60 @@
+---
+format: shell-block
+version: 1
+name: starter/quiz
+title: Quiz question
+description: A question with a few choices, which tells the reader at once whether they're right.
+author: Shinuchi
+license: CC0-1.0
+tier: template
+fields:
+  - { name: question, label: Question, widget: string }
+  - name: choices
+    label: Choices
+    widget: list
+    min: 2
+    max: 6
+    fields:
+      - { name: text, label: Choice, widget: string }
+      - { name: right, label: This is the right one, widget: boolean, required: false }
+  - { name: why, label: Why, widget: markdown, required: false }
+example:
+  question: Which planet has the shortest day?
+  choices:
+    - { text: Mercury }
+    - { text: Jupiter, right: true }
+  why: Jupiter turns once in **under ten hours**.
+---
+<div class="quiz" role="radiogroup" aria-labelledby="question">
+  <p id="question"><strong>{{question}}</strong></p>
+  {{#choices}}
+  <label class="choice"><input type="radio" name="pick">
+    <span>{{text}}</span>
+    {{#right}}<strong class="mark right">That’s it!</strong>{{/right}}
+    {{^right}}<span class="mark">Not this one</span>{{/right}}
+  </label>
+  {{/choices}}
+</div>
+{{#why}}
+<details>
+  <summary>Why?</summary>
+  <div>{{why}}</div>
+</details>
+{{/why}}
+
+<style>
+  .quiz { display: grid; gap: var(--shell-space-2); margin-bottom: var(--shell-space-4); }
+  .choice {
+    display: flex;
+    gap: var(--shell-space-4);
+    align-items: center;
+    min-height: 3rem;
+    padding: var(--shell-space-2) var(--shell-space-4);
+    border: 1px solid var(--shell-color-border);
+    border-radius: var(--shell-radius);
+  }
+  .choice:has(:checked) { border-color: var(--shell-color-accent); }
+  .mark { margin-inline-start: auto; visibility: hidden; }
+  :checked ~ .mark { visibility: visible; }
+  .right { color: var(--shell-color-accent); }
+</style>
