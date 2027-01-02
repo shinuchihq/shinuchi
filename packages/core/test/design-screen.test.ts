@@ -19,6 +19,7 @@ import {
   FONT_LIST,
   fontFaces,
   fontFiles,
+  headlineFiles,
   isListed,
   listedFont,
 } from '../src/cms/design/fonts.js';
@@ -174,6 +175,15 @@ describe('the fonts to try', () => {
     ]);
     const policy = /font-src 'self' (https:\S+);/.exec(HEADERS)?.[1] ?? 'none';
     expect(files.every(({ url }) => url.startsWith(policy))).toBe(true);
+  });
+
+  it('keep a headline font as it is drawn, beside the same family for text', () => {
+    const anton = (weights: string[]) =>
+      headlineFiles({ family: 'Anton', provider: 'fontsource', weights, styles: ['normal'] }, 'en');
+    expect(fontFaces(anton(['400']))).toContain(
+      `font-family: 'Anton for headlines'; src: url('${FONT_FILES}anton@latest/latin-400-normal.woff2') format('woff2'); font-weight: 400 900;`,
+    );
+    expect(anton(['400', '700']).map((f) => f.weight)).toEqual(['400', '700', '400', '700']);
   });
 
   it('can’t break out of the stylesheet by their name', () => {

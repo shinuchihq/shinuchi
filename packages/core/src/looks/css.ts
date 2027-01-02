@@ -31,9 +31,11 @@ export function lookCss(look: Look, read: (name: string) => string): string {
   // The technical headlines were drawn for their pair's wide letters. In the reader's own font, or one
   // the writer chose, letters set as tightly run together.
   const drawnFor = look.fonts.heading === null && lookFonts(look).heading !== null;
+  // The others suit the reader's own fonts too, but not every font a writer can choose.
+  const own = look.fonts.heading !== null;
   return [
     '@layer shell-look {',
-    `:root { --_tight: ${drawnFor ? '1' : '0.4'};${look.mark === 'hidden' ? ' --_mark: none;' : ''} }`,
+    `:root { --_tight: ${drawnFor ? '1' : '0.4'}; --_own: ${own ? '0.4' : '1'};${look.mark === 'hidden' ? ' --_mark: none;' : ''} }`,
     `.shell-opener-tall { --_phone: ${String(look.covers.phone)}svh; }`,
     ...stylesOf(look).map(read),
     '}',

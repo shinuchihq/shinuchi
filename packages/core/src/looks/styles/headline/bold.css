@@ -2,7 +2,7 @@
 .shell-lead-title,
 .shell-page-title {
   font-weight: 850;
-  letter-spacing: -0.04em;
+  letter-spacing: calc(-0.04em * var(--_own));
   line-height: 0.98;
 }
 

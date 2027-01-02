@@ -41,7 +41,7 @@
 .shell-card-title {
   font-size: var(--shell-step-2);
   font-weight: 780;
-  letter-spacing: -0.045em;
+  letter-spacing: calc(-0.045em * var(--_own));
   line-height: 1.03;
 }
 

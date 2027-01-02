@@ -8,7 +8,7 @@
 .shell-block-stepper > p,
 .shell-prose .shell-block-menu > h3 {
   font-weight: 830;
-  letter-spacing: -0.035em;
+  letter-spacing: calc(-0.035em * var(--_own));
 }
 
 .shell-prose .shell-block-event > .shell-event-date {
@@ -24,13 +24,13 @@
 
 .shell-event-date > :last-child {
   font-weight: 830;
-  letter-spacing: -0.05em;
+  letter-spacing: calc(-0.05em * var(--_own));
 }
 
 .shell-prose h2 {
   font-size: var(--shell-step-3);
   font-weight: 830;
-  letter-spacing: -0.045em;
+  letter-spacing: calc(-0.045em * var(--_own));
 }
 
 .shell-prose blockquote {
@@ -38,5 +38,5 @@
   border: 0;
   border-top: 4px solid var(--shell-color-accent);
   font: 720 var(--shell-step-2) / 1.18 var(--shell-font-heading);
-  letter-spacing: -0.035em;
+  letter-spacing: calc(-0.035em * var(--_own));
 }

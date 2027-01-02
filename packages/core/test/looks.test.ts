@@ -10,6 +10,7 @@ import { imgTag } from '../src/images/img-tag.js';
 import { widthsFor } from '../src/images/widths.js';
 import { homeSections } from '../src/layout/presets.js';
 import { resolveHome } from '../src/layout/resolve.js';
+import type { FontChoice } from '../src/types.js';
 import { LOOK_STYLES, lookCss, lookTokens, stylesOf } from '../src/looks/css.js';
 import {
   groupFigures,
@@ -409,6 +410,10 @@ describe('the stylesheet', () => {
     // Letters as tight as the pair's own font needs run together in any other.
     expect(css).toContain('--_tight: 0.4');
     expect(lookCss({ ...Photographic, type: 'grotesk' }, read)).toContain('--_tight: 1;');
+    const Anton = { family: 'Anton', provider: 'fontsource', weights: ['400'], styles: ['normal'] };
+    const own = { ...Editorial, fonts: { body: null, heading: Anton as FontChoice } };
+    expect(lookCss(own, read)).toContain('--_own: 0.4;');
+    expect(lookCss(Editorial, read)).toContain('--_own: 1;');
     expect(lookTokens(Editorial)).toMatchObject({ '--shell-frame': '84rem' });
     expect(css).not.toContain('--_mark: none');
     expect(lookCss({ ...Photographic, mark: 'hidden' }, read)).toContain('--_mark: none;');

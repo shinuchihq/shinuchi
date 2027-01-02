@@ -8,7 +8,7 @@ import { previewData } from '../src/cms/preview/data.js';
 import { existsInDist, previewCss } from '../src/finish.js';
 import { checkFacts } from '../src/machine/files.js';
 import { planSite } from '../src/plan.js';
-import { mainSubset, subsetsFor } from '../src/theme/fonts.js';
+import { mainSubset, subsetsFor, withOwnBold } from '../src/theme/fonts.js';
 import type { ShellModule } from '../src/types.js';
 import { settingsModule, VIRTUAL_TYPES } from '../src/vite/virtual-modules.js';
 
@@ -244,6 +244,25 @@ describe('font subsets', () => {
   ])('%s', (language, main, all) => {
     expect(mainSubset(language)).toBe(main);
     expect(subsetsFor(language)).toEqual(all);
+  });
+});
+
+describe('a headline font without a bold (§10.4)', () => {
+  const weights = (...list: (string | number)[]) =>
+    withOwnBold(list.map((weight) => ({ weight }))).map((face) => face.weight);
+
+  it('stands for the heavier weights itself, so the browser doesn’t thicken it', () => {
+    expect(weights(400)).toEqual(['400 900']);
+    expect(weights('400', '400')).toEqual(['400 900', '400 900']); // one for each script
+    expect(weights(300, 500)).toEqual([300, '500 900']);
+    expect(weights('300 500')).toEqual(['300 900']);
+  });
+
+  it('is left alone when it has one', () => {
+    expect(weights(400, 700)).toEqual([400, 700]);
+    expect(weights('400', '600')).toEqual(['400', '600']);
+    expect(weights('200 900')).toEqual(['200 900']);
+    expect(weights()).toEqual([]);
   });
 });
 

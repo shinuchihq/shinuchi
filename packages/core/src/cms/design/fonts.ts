@@ -2,7 +2,7 @@
 // where the preview gets one the site doesn't have yet. Only the editor asks for these files, and
 // only once the writer picks a font; the build puts the chosen ones on the site itself (§10.1).
 import type { FontChoice } from '../../types.js';
-import { subsetsFor } from '../../theme/fonts.js';
+import { subsetsFor, withOwnBold } from '../../theme/fonts.js';
 
 /** What to load of each: the weights Fontsource has, and italics where the family draws its own. */
 type Listed = readonly [family: string, weights: string, italic: boolean];
@@ -120,6 +120,16 @@ export function fontFiles(choice: FontChoice, language: string): FontFile[] {
     ),
   );
 }
+
+/** What the preview calls a headline font, which one family can be beside the text's (withOwnBold). */
+export const headlineFamily = (family: string): string => `${family} for headlines`;
+
+/** The files of a headline font, declared as the build declares them. */
+export const headlineFiles = (choice: FontChoice, language: string): FontFile[] =>
+  withOwnBold(fontFiles(choice, language)).map((file) => ({
+    ...file,
+    family: headlineFamily(file.family),
+  }));
 
 const quoted = (family: string): string => `'${family.replace(/[\\']/g, '\\$&')}'`;
 

@@ -11,7 +11,7 @@
 .shell-lead-title,
 .shell-page-title {
   font-weight: 400;
-  letter-spacing: -0.04em;
+  letter-spacing: calc(-0.04em * var(--_own));
 }
 
 .shell-post-kicker,

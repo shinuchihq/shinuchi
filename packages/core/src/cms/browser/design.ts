@@ -29,6 +29,7 @@ import {
   FONT_LIST,
   fontFaces,
   fontFiles,
+  headlineFiles,
   isListed,
   listedFont,
   listWeights,
@@ -231,15 +232,19 @@ async function canShow(choice: FontChoice): Promise<boolean> {
 }
 /** The @font-face rules of the fonts in use that the site doesn't load itself. */
 async function facesOf({ body, heading }: Design['fonts']): Promise<string> {
-  const wanted = [
-    ...(body !== null && body.family !== live.body?.family ? [body] : []),
-    ...(heading !== null && heading.family !== live.heading?.family ? [heading] : []),
-  ];
-  const there = await Promise.all(
-    wanted.map(async (choice) => ((await canShow(choice)) ? fontFiles(choice, site.language) : [])),
-  );
-  const files = new Map(there.flat().map((file) => [file.url, file]));
-  return fontFaces([...files.values()]);
+  const files = async (
+    use: 'body' | 'heading',
+    choice: FontChoice | null,
+    list: typeof fontFiles,
+  ) =>
+    choice !== null && choice.family !== live[use]?.family && (await canShow(choice))
+      ? list(choice, site.language)
+      : [];
+  const there = await Promise.all([
+    files('body', body, fontFiles),
+    files('heading', heading, headlineFiles),
+  ]);
+  return fontFaces(there.flat());
 }
 
 // ---- Drawing ----

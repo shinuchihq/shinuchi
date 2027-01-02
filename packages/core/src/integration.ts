@@ -17,7 +17,7 @@ import { blockOptions, SHIKI_CONFIG } from './markdown/pipeline.js';
 import { coreMarkdown } from './markdown/processor.js';
 import { planSite, type SitePlan } from './plan.js';
 import type { Settings } from './settings/schemas.js';
-import { subsetsFor } from './theme/fonts.js';
+import { subsetsFor, withOwnBold } from './theme/fonts.js';
 import { CUSTOM_CSS, prepareCustomCss } from './theme/custom-css.js';
 import { tokensCss } from './tokens/tokens.js';
 import { lookCss } from './looks/css.js';
@@ -257,21 +257,38 @@ export function stylesCss(
   return `${lines.join('\n')}\n`;
 }
 
+type Provider = ReturnType<typeof fontProviders.fontsource>;
+
+/** A provider for headlines, which stay as their family draws them (withOwnBold). */
+const forHeadlines = (provider: Provider): Provider => ({
+  ...provider,
+  // Astro keeps one provider for each name and config, and the text's has to stay as it is.
+  config: { ...provider.config, use: 'headlines' },
+  async resolveFont(options) {
+    const found = await provider.resolveFont(options);
+    return found && { ...found, fonts: withOwnBold(found.fonts) };
+  },
+});
+
 /** Each non-null font choice becomes one entry in Astro's fonts config (Build tab, Fonts). */
 function fontsConfig(settings: Settings) {
   const entry = (
     choice: FontChoice,
     cssVariable: '--shell-font-body' | '--shell-font-heading',
     fallback: string,
-  ) => ({
-    provider: choice.provider === 'google' ? fontProviders.google() : fontProviders.fontsource(),
-    name: choice.family,
-    cssVariable,
-    weights: choice.weights,
-    styles: choice.styles,
-    subsets: subsetsFor(settings.site.language),
-    fallbacks: [fallback],
-  });
+  ) => {
+    const provider =
+      choice.provider === 'google' ? fontProviders.google() : fontProviders.fontsource();
+    return {
+      provider: cssVariable === '--shell-font-heading' ? forHeadlines(provider) : provider,
+      name: choice.family,
+      cssVariable,
+      weights: choice.weights,
+      styles: choice.styles,
+      subsets: subsetsFor(settings.site.language),
+      fallbacks: [fallback],
+    };
+  };
   const { body, heading } = settings.design.fonts;
   return [
     ...(body === null ? [] : [entry(body, '--shell-font-body', 'serif')]),

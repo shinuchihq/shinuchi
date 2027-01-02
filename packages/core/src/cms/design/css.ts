@@ -6,6 +6,7 @@ import type { Settings } from '../../settings/schemas.js';
 import { tokensCss } from '../../tokens/tokens.js';
 import type { FontChoice } from '../../types.js';
 import type { DesignData } from './data.js';
+import { headlineFamily } from './fonts.js';
 
 export type Scheme = 'light' | 'dark';
 
@@ -23,7 +24,7 @@ function fontLines(design: Settings['design'], live: Settings['design']['fonts']
   const line = (name: 'body' | 'heading', font: FontChoice | null) =>
     font === null || font.family === live[name]?.family
       ? ''
-      : `--shell-font-${name}: '${font.family.replace(/[\\']/g, '\\$&')}', ${name === 'body' ? 'serif' : 'sans-serif'};`;
+      : `--shell-font-${name}: '${(name === 'body' ? font.family : headlineFamily(font.family)).replace(/[\\']/g, '\\$&')}', ${name === 'body' ? 'serif' : 'sans-serif'};`;
   return `:root { ${line('body', design.fonts.body)} ${line('heading', design.fonts.heading)} }`;
 }
 

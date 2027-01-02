@@ -1,7 +1,7 @@
 /* Large on the archive alone: a tag or author page lists hundreds of posts this way. */
 .shell-archive .shell-archive-list > li > a {
   font-size: var(--shell-step-2);
-  letter-spacing: -0.035em;
+  letter-spacing: calc(-0.035em * var(--_own));
   line-height: 1.15;
 }
 

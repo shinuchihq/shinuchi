@@ -59,7 +59,7 @@
 
 .shell-card-title {
   font-size: clamp(1.65rem, 4vw, 2.8rem);
-  letter-spacing: -0.033em;
+  letter-spacing: calc(-0.033em * var(--_own));
   line-height: 1.04;
   text-wrap: balance;
 }

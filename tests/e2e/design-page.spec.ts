@@ -441,7 +441,7 @@ test('a font from the list shows at once, and one that isn’t there is named', 
     ),
   );
   await page.route('https://cdn.jsdelivr.net/fontsource/**', (route) =>
-    route.request().url().includes('/lora:vf@latest/')
+    /\/(lora:vf|dm-serif-display)@latest\//.test(route.request().url())
       ? route.fulfill({
           body: file,
           contentType: 'font/woff2',
@@ -461,6 +461,14 @@ test('a font from the list shows at once, and one that isn’t there is named', 
     );
   await expect.poll(loaded).toBe(true);
   expect(outside.every((url) => url.startsWith('https://cdn.jsdelivr.net/fontsource/'))).toBe(true);
+
+  // A headline font without a bold is shown as it is drawn, as the built site shows it.
+  await page.getByLabel('Font for headlines').selectOption('DM Serif Display');
+  const weights = () =>
+    page.evaluate(
+      `[...document.querySelector('#frame').contentDocument.fonts].filter((f) => /DM Serif/.test(f.family) && f.status === 'loaded').map((f) => f.weight)`,
+    );
+  await expect.poll(weights).toContain('400 900');
 
   await page.getByLabel('Font for headlines').selectOption('Another font…');
   await page.getByLabel('Name of the headline font').fill('No Such Font');
