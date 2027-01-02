@@ -30,7 +30,7 @@ function signature(value: unknown, functionId: (fn: unknown) => number = () => -
   }
 }
 
-export function coreMarkdown(options: PipelineOptions) {
+export function coreMarkdown(options: PipelineOptions): ReturnType<typeof unified> {
   const processor = unified(webPipeline(options));
   const functions: unknown[] = [];
   const original = signature(processor.options, (fn) => {

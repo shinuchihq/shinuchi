@@ -13,11 +13,11 @@
     "@shinuchi/core": "workspace:*",
     "@shinuchi/providers": "workspace:*",
     "@shinuchi/worker": "workspace:*",
-    "astro": "7.5.1"
+    "astro": "7.5.3"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@shinuchi/cli": "workspace:*",
-    "wrangler": "4.173.1"
+    "wrangler": "4.177.0"
   }
 }
