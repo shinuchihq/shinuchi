@@ -37,7 +37,7 @@ Sign in to [GitHub](https://github.com/login) first. Then, keeping this guide op
 
 Press **Deploy**. Cloudflare makes your own copy of the starter site in your GitHub account, then shows a page of technical messages while it builds. You can ignore them. After a minute or two, a green tick appears beside **Build**.
 
-To find your site, choose **Overview** at the top of that page, reload the page, then press **Visit** at the top right. Your site opens with two starter posts, at an address such as `https://field-notes.yourname.workers.dev`. Keep that address: you need it in the next step.
+To find your site, choose **Overview** at the top of that page, reload the page, then press **Visit** at the top right. Your site opens with four starter posts, at an address such as `https://field-notes.yourname.workers.dev`. Keep that address: you need it in the next step.
 
 > [!TIP]
 > Cloudflare may have named the middle part of that address after your email address. To change it before you share the address, go to **Workers & Pages** and choose **Change** next to **Your subdomain**.
@@ -63,7 +63,7 @@ Your editor saves your writing to your site's repository on GitHub. For that, yo
 4. Your site says **Your GitHub App is ready**. Press **Install on GitHub**, then **Install** on the app's page.
 5. Choose **Only select repositories**, open **Select repositories**, pick your site's repository (it has your project's name), and press **Install**.
 6. GitHub brings you back to your editor. If it doesn't, open your site's `/admin` again.
-7. Press **Sign In with GitHub**. The first time, GitHub opens a page that says your app wants access to your account. It's the app you just made, so press **Authorize**. You land on your **Posts**, with the two starter posts.
+7. Press **Sign In with GitHub**. The first time, GitHub opens a page that says your app wants access to your account. It's the app you just made, so press **Authorize**. You land on your **Posts**, with the four starter posts.
 
 Only your GitHub account can install this app.
 
@@ -167,7 +167,7 @@ If you're moving from Substack, follow [Moving from Substack](substack.md) now. 
 2. Turn on **Send me a test**, and leave **Draft** on.
 3. **Save**, then **Publish Changes**. Within a few minutes of the site rebuilding, a test email reaches your test address, or with Kit everyone with the test tag. If neither is filled in, nothing is sent and the build log says so.
 
-Check that it looks right, then delete the test post. The two starter posts show everything a post can hold and how to make each part in the editor: delete them too, or turn on **Draft** in each to take it off your site and keep it in the editor for reference. Your site is ready.
+Check that it looks right, then delete the test post. The starter posts show everything a post can hold and how to make each part in the editor: delete them too, or turn on **Draft** in each to take it off your site and keep it in the editor for reference. Your site is ready.
 
 ## Scheduled posts
 

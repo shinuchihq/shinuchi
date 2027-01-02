@@ -4,7 +4,7 @@ Everything here happens in your site's editor, at `/admin` on your site. You sig
 
 ## Finding your way
 
-The bar at the top has four places: **Contents**, your posts, pages, authors, tags and site settings; **Assets**, every image and file you've uploaded; **Get started**, what your site's setup still needs; and **Subscribers**, your readers. **Create**, at the top right, starts a post, page, author or tag from anywhere, or uploads a file. On a phone, the same places are at the bottom of the screen, and **Get started** and **Subscribers** are under **Menu**.
+The bar at the top has these places: **Contents**, your posts, pages, authors, tags and site settings; **Assets**, every image and file you've uploaded; **Changes**, what you've saved but not published; **Design**, how your site looks; **Get started**, what your site's setup still needs; **Blocks**, the blocks you can add to posts, once **Post blocks** is on; and **Subscribers**, your readers. **Create**, at the top right, starts a post, page, author or tag from anywhere, or uploads a file. On a phone, **Contents** and **Assets** are at the bottom of the screen, and the rest are under **Menu**.
 
 **Posts** lists your posts as a table: each one's publish date, a tick if it's still a draft, and its tags. The buttons beside **Sort** and **Filter** switch to a list, or to a grid of covers.
 
@@ -19,6 +19,22 @@ The editor's top line tells you where your changes are: "3 saved changes not pub
 Only **Publish Changes** puts what you've saved live. Deleting something and an update you merge on GitHub wait for it too; if the button at the top is greyed out after one of these, use the **Publish Changes** in the editor's top line. A scheduled post goes live at its time with what you'd already published, never with saves you haven't. An update and a scheduled post keep to this once you've done [step 4 of the setup](setup.md#step-4-keep-unpublished-changes-private); until then they take your saves live with them. A draft stays a draft through all of them.
 
 To check a post as you write, use the preview beside the form (below), which updates as you type.
+
+## Undoing what you haven't published
+
+**Changes**, in the bar at the top, lists everything you've saved that isn't on your site yet. The top line's link **See or undo them** opens it too. Beside each one is a button:
+
+- **Undo** puts it back to how it is on your site now. That brings back a post you deleted, too.
+- **Delete** removes something you've never published, because there is no older version to go back to.
+
+It works for posts, pages, authors, tags, blocks, pictures, **Site settings** and your **Design**. Your site doesn't change, because none of this was on it. **Undo all** undoes everything but your drafts.
+
+- **The list shows posts, not saves.** If you save one post five times after publishing, it appears once, and **Undo** takes it back to the version on your live site. It can't step back through just one of those five saves. While you write, Ctrl+Z (⌘Z on a Mac) undoes your typing.
+- **Some things go together.** Your site can't be published with a post whose author or picture is missing, so if you undo one of these, the editor names the post that needs it and offers to undo both.
+- **Changed your mind?** Select **Put it back**. It stays there until you leave the page.
+- **It isn't erased.** What you undo stays in your repository's history on GitHub. If you saved something private by mistake, see GitHub's [Removing sensitive data from a repository](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).
+
+Once you publish, the list is empty, and there is nothing left here to undo. To change something you've published, edit it and publish again.
 
 ## Posts
 
@@ -38,6 +54,12 @@ New posts always start as drafts, so a half-written save never goes out. **Publi
 **Send as email** starts on or off as you chose under **Site settings** → **Newsletter** → **Send new posts as email**. A post dated before the newsletter's **Started at** time is never emailed. At most 2 posts are emailed in any 24 hours, so a burst of publishing doesn't flood your readers.
 
 **Visibility** can be **Unlisted**: the post has an address you can share, but it appears in no list, feed or search engine. In a public repository, anyone can still read it on GitHub.
+
+### If you close the editor before saving
+
+Nothing is saved to your site's repository until you select **Save**. As you write, though, the editor keeps a copy in your browser, about half a second after you stop typing. If the tab closes before you save, open the post again and the editor offers to restore that copy.
+
+The copy stays in that browser on that device. It won't appear on your phone, and clearing the browser's data deletes it. Publishing can delete it too, because the editor updates along with your site. So **Save** before you publish anything or move to another device. (**Automatically back up entry drafts**, in the editor's own **Settings** under your account, turns this off.) A save isn't a publish: readers see nothing until **Publish Changes**.
 
 ### The preview
 
@@ -64,6 +86,16 @@ The editor's toolbar covers most of this: rest the pointer on a button to see it
 | `***` | A break between sections |
 
 Tables, code blocks and links work as in any Markdown editor. Raw HTML works too, except scripts, which are removed. Frames, such as a map, load only from the addresses you list under **Site settings** → **Features** → **Allowed embeds**; any other becomes a link.
+
+### A quotation with its translation
+
+When your site has a look, a poem or passage can show its original and a translation together:
+
+1. In the post, make a quotation with two paragraphs: the original, then the translation.
+2. Under **Post settings** → **Translation**, choose how to show it: **Side by side**, **One above the other**, or **Original only**, which keeps the translation in your file and away from readers.
+3. Type the **Language of the original** as a code, such as `es` for Spanish, so screen readers pronounce it properly.
+
+This applies to every quotation of exactly two paragraphs in that post, so write an ordinary quotation there as one paragraph. Email and feed readers get an ordinary quotation. On **Original** the two show one after the other, as in any quotation.
 
 ## Adding a block
 
@@ -107,7 +139,7 @@ With **Post blocks** on, **Insert** has five more blocks. None needs JavaScript,
 - **Button**: a label and a link, such as **Book a table** with `/visit/`, a web address, or `mailto:` or `tel:` with an email address or phone number.
 - **Menu**: sections of items, each with a name and, if you like, a description, a price written as you want it shown, and tags such as `vegan`. Readers tick tags to show only the items that have all of them. Use up to 12 different tags in one menu.
 - **Gallery**: images readers swipe through, one at a time. Some browsers, such as Chrome and Edge, add arrows and a dot for each image; in others, the edge of the next one shows there is more. Each has a description for someone who can't see it and, if you like, a caption.
-- **Steps**: images shown one at a time with **Previous** and **Next**, each with a description and a caption saying what happens. A title, such as Folding a crane, names the steps for screen readers.
+- **Steps**: numbered instructions that read down the page. Each step needs a picture, its description, and a caption saying what to do. Readers see the number, the instruction and the picture beside it, or under it on a phone. A title, such as Folding a crane, appears above the steps. Use Steps for something readers do in order, and a gallery for photos they look through.
 
 Turning Post blocks off leaves all of it on the page as plain text, lists and images.
 
@@ -212,7 +244,6 @@ Each author has a page at `/authors/` and their name, with their **Photo**, a **
 | Section | What it holds |
 | --- | --- |
 | **Site** | Name, address, language, time zone, main author, logo, social links, footer note, postal address and contact email |
-| **Design** | The theme, when your site has more than one, and colours for light and dark mode, fonts, text size, line length, the home page's layout, post width and corner rounding |
 | **Navigation** | The links in the header and footer |
 | **Newsletter** | The email provider and its details, the sender, the test address, the **Subscribe box** heading and text, the welcome email and the consent notice readers see |
 | **Features** | Math, the signals for search engines and AI crawlers, and the addresses frames may come from |
@@ -222,13 +253,50 @@ Each author has a page at `/authors/` and their name, with their **Photo**, a **
 
 The **Subscribe box** heading is the first thing readers see in the box at the end of every post and on your subscribe page, so say why someone would subscribe, such as "Letters from the harbour, every Friday". The text under it can say what they get and how often. Left empty, the heading reads "Subscribe to" and your site's name.
 
-If your site has more than one theme, **Design** starts with **Theme**. Choose one, save and publish, and the whole site takes its look. The colours, fonts and sizes you changed yourself stay; everything else follows the theme. **Default** brings Shinuchi's own look back, and no post changes either way. Reload the editor after the site has rebuilt, and **Design** shows the new theme's values.
+### Your design
 
-A change under **Design** restyles every page once you publish it. Colours you choose are checked for contrast, and a pair that's hard to read is reported, never blocked.
+**Design**, in the editor's menu, is where you choose how your whole site looks. Your choices are on the left. On the right is a preview of your own home page, posts and archive, on a laptop, a large screen or a phone, in light or dark. Nothing changes on your site until you save and publish.
+
+**To choose a look:**
+
+1. Open **Design** and choose a look from the list. The preview changes at once.
+2. Press **Save**. The look's label says **Saved, not on your site yet**.
+3. Press **Publish Changes** in the bar at the top of the editor. About 2 minutes later, every page has the new look.
+
+| Look | What it's like |
+| --- | --- |
+| **Literary** | Quiet and centred, for stories and poems |
+| **Editorial** | Large headlines and cards, like a magazine |
+| **Photographic** | Pictures first, with a column at the side |
+| **Fieldbook** | Ruled and labelled, like a notebook |
+| **Original** | One plain column, just the words |
+
+A site that had its own colours and fonts before looks arrived is on **Original**, and stays there until you choose another. Your posts don't change with the look. To go back, choose **Original**, save and publish: your earlier settings are all still there.
+
+**To make a look of your own,** choose the look closest to what you want and change any setting. Give it a name, press **Save as my look**, then publish. Your look joins the list, and the one you started from stays as it was. There are two quicker ways to start:
+
+- **Mix a new look** makes one at random. Press **Mix again** until you like one.
+- **Use my colours and fonts** puts your present colours and fonts into the look you're trying.
+
+**The settings are in groups.** **Layout**, **Fonts and sizes** and **Colours** are for the whole site. **Home**, **Posts**, **Covers** and **Archive** are each for one kind of page. When you use a setting, the preview turns to a page and screen where it shows. If none of your posts has what it needs, such as a tall cover, you see an example that isn't on your site.
+
+**Fonts.** Every look starts with fonts your readers already have, which load nothing. Under **Fonts and sizes** you can pick one from a list, or choose **Another font…** and type the name of any font on [fontsource.org](https://fontsource.org) or [fonts.google.com](https://fonts.google.com). Pages with an added font open a little slower. While you try a font, your browser gets it from Fontsource. Once you publish, it's part of your own site, and your readers' browsers ask no one else for it.
+
+**Colours.** If a colour is hard to read on its background, the screen says so and offers the nearest one that works. You can still save your own.
+
+**Custom CSS** stays on in every look. Look through the preview after you change looks, because a rule written for one may not suit another.
+
+**Themes.** If your developer installed themes, **Original** starts with **Theme**. Choose one, save and publish, and the whole site takes it on. The colours, fonts and sizes you changed yourself stay; everything else follows the theme. **Default** brings Shinuchi's own design back.
+
+### Covers in a look
+
+A look arranges the top of each post by the shape of its cover. A wide cover may run across the page, while a tall one, such as a phone photo held upright, stands beside the title. Covers are never cropped there, and on a phone the picture and title always stack. **Design** → **Covers** sets what each shape does, or one way for every post.
+
+To arrange one post differently, open its **Post settings** and choose an **Opening**. Your choice stays with the post when you change looks. **Opening** appears once a look is on your site and you've reloaded the editor. It isn't there on **Original**, or when **Covers** is set to one way for every post.
 
 ### Your home page
 
-**Site settings** → **Layout** sets what your home page shows, top to bottom. Until you save it, the home page is your title and tagline, the subscribe box and your latest posts, in the style **Design** → **Home page** picks.
+**Site settings** → **Layout** sets what your home page shows, top to bottom. Until you save it, the home page shows your title and tagline, your latest posts and the subscribe box. On **Original**, **Design** → **Layout** → **Home page** picks how the posts are listed.
 
 To start, choose a preset under **Start from a preset**. The preview shows it straight away. Select **Save** to use it, and its sections fill the list, ready for you to change:
 
@@ -240,6 +308,8 @@ To start, choose a preset under **Start from a preset**. The preview shows it st
 | **Magazine** | Your newest post large, beside its cover, then 9 cards and the subscribe box | Posting now and then, with covers |
 | **Sections** | An intro, a featured post, a row of 4 posts for each of your three most-used tags, then the subscribe box | Series or topics |
 | **Gallery** | Your newest post with its title over its cover, then 12 cards | Photos, art and other image-led work |
+
+With a look on, the look draws every section in its own style, so the sections' **Style** choices aren't shown and presets differ only in what they show and in what order. On **Original**, each section has its own style.
 
 Each section has its own small form. Add one with **Add Section**, move it up or down, or remove it. The preview beside the form shows your home page as you change it, with the posts published so far. There are six kinds:
 
