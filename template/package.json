@@ -7,7 +7,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "dev:worker": "astro build && wrangler d1 migrations apply DB --local && wrangler dev",
-    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy && node scripts/ping.mjs",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy && node scripts/ping.ts",
     "check": "astro check && astro build && shinuchi check"
   },
   "dependencies": {

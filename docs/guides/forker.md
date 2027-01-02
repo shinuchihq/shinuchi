@@ -23,7 +23,7 @@ For `pnpm dev:worker`, copy `.dev.vars.example` to `.dev.vars` (git-ignored) and
 | `node_modules/@shinuchi/*` | Shinuchi | Replaces it; never edit it |
 | `src/content/`, `src/settings/` | The writer, through the editor | Nothing: the content format holds for all of 1.x |
 | `src/overrides/`, `src/styles/`, `public/`, `worker/` | You | Nothing |
-| `astro.config.ts`, `wrangler.jsonc`, `package.json`, `src/content.config.ts`, `pnpm-workspace.yaml`, `scripts/ping.mjs`, `.github/workflows/` | Shared | Release notes name any edit, and `pnpm shinuchi doctor` checks it |
+| `astro.config.ts`, `wrangler.jsonc`, `package.json`, `src/content.config.ts`, `pnpm-workspace.yaml`, `scripts/ping.ts` (`ping.mjs` on a site made before 1.2.1), `.github/workflows/` | Shared | Release notes name any edit, and `pnpm shinuchi doctor` checks it |
 | `.shell/` | The build | Rewritten by every build, and never committed |
 
 ## Changing the look

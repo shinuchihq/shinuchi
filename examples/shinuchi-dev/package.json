@@ -6,7 +6,7 @@
     "guides": "node scripts/guides.mjs",
     "dev": "node scripts/guides.mjs && astro dev",
     "build": "node scripts/guides.mjs && astro build",
-    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy && node scripts/ping.mjs"
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy && node scripts/ping.ts"
   },
   "dependencies": {
     "@shinuchi/core": "workspace:*",

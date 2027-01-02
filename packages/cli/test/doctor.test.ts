@@ -135,6 +135,17 @@ describe('shinuchi doctor', () => {
     ]);
   });
 
+  it.each(['ping.ts', 'ping.mjs'])(
+    'misses scripts/%s when the deploy script runs it',
+    async (name) => {
+      const dir = site();
+      for (const file of ['ping.ts', 'ping.mjs'])
+        rmSync(join(dir, 'scripts', file), { force: true });
+      edit(dir, 'package.json', (t) => t.replace(/scripts\/ping\.\w+/, `scripts/${name}`));
+      expect((await problems(dir)).map((p) => p.problem)).toEqual([`scripts/${name} is missing`]);
+    },
+  );
+
   it('takes an astro.config.mjs or .js as the config, and still says when none calls shell()', async () => {
     const dir = site();
     const config = readFileSync(join(dir, 'astro.config.ts'), 'utf8');

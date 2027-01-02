@@ -7,7 +7,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "dev:worker": "astro build && wrangler d1 migrations apply DB --local && wrangler dev",
-    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy && node scripts/ping.mjs"
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy && node scripts/ping.ts"
   },
   "dependencies": {
     "@shinuchi/core": "workspace:*",

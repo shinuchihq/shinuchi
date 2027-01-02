@@ -188,11 +188,13 @@ function checkFiles(root: string, pkg: Json, main: string | undefined): Problem[
     problems.push({
       check: 'files',
       problem: "package.json's deploy script doesn't apply the D1 migrations and then deploy",
-      fix: 'Set it to wrangler d1 migrations apply DB --remote && wrangler deploy && node scripts/ping.mjs (§13.2)',
+      fix: 'Set it to wrangler d1 migrations apply DB --remote && wrangler deploy && node scripts/ping.ts (§13.2)',
     });
   }
-  if (/\bscripts\/ping\.mjs\b/.test(deploy))
-    need('scripts/ping.mjs', "Copy the template's, which wakes the dispatcher after each deploy");
+  // Sites made before 1.2.1 have it as ping.mjs.
+  const ping = /\bscripts\/ping\.(?:mjs|ts)\b/.exec(deploy)?.[0];
+  if (ping !== undefined)
+    need(ping, "Copy the template's, which wakes the dispatcher after each deploy");
   if (typeof scripts.build !== 'string') {
     problems.push({
       check: 'files',

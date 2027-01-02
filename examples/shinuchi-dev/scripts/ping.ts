@@ -4,17 +4,24 @@
 // from an older build (503) or can't be reached, it tries again every 10 seconds, 7 times in all
 // over about a minute. It always exits with 0, because a missed ping only delays a send until the
 // next 15-minute run.
-import { readFile } from 'node:fs/promises';
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function readJson(path) {
+interface JsonFile {
+  default: { url?: unknown; builtAt?: unknown } | null;
+}
+
+async function readJson(path: string): Promise<JsonFile['default']> {
   try {
-    return JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
+    const file = (await import(path, { with: { type: 'json' } })) as JsonFile;
+    return file.default;
   } catch {
     return null;
   }
 }
+
+// What makes this file a module, where await can stand outside a function.
+export {};
 
 const site = await readJson('../src/settings/site.json');
 const url = typeof site?.url === 'string' ? site.url.replace(/\/$/, '') : null;
@@ -35,7 +42,7 @@ if (url === null || url === 'https://example.com') {
         signal: AbortSignal.timeout(10_000),
       });
       console.log(
-        `[shinuchi] ping: ${response.status}${response.status === 503 ? ' (the new version is still rolling out)' : ''}`,
+        `[shinuchi] ping: ${String(response.status)}${response.status === 503 ? ' (the new version is still rolling out)' : ''}`,
       );
       if (response.ok) break;
     } catch (error) {
