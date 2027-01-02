@@ -2,13 +2,72 @@
   <img src=".github/images/banner.webp" width="100%" alt="Shinuchi: a square seal of the characters 真打 in clear glass, joined by a glowing seam, beside the name">
 </p>
 
-<h1 align="center">A website and newsletter you can keep.</h1>
+<h1 align="center">It starts as a website. It becomes you.</h1>
 
-Write in your browser. Publish to your own domain, send to your subscribers and reach RSS readers, all
-from the same post.
+<p align="center">A place you own, that grows, shifts and evolves as you do,<br>until it looks like nobody else's.</p>
+
+<p align="center"><b><a href="docs/guides/setup.md">Start your site →</a></b></p>
+
+<img src=".github/images/wall.webp" width="100%" alt="The same home page in nine designs: a yellow poster, a green-on-black terminal, soft pink, a dark photo site with a side menu, handwriting on cream, bright blue, a white newspaper, purple with huge cyan letters, and dark green with gold">
+
+<p align="center"><b>One site, nine personalities.</b><br><sub>Soundings, the site in these pictures, is made up. Its photos are AI-generated.</sub></p>
+
+Shinuchi is a website and newsletter you design yourself, without code. Choose a look and everything
+changes with it: the home page, every post, the archive, even how a page prints.
+
+Then write in your browser. One post goes to your own domain, your subscribers' inboxes and RSS
+readers.
 
 There's no Shinuchi account. Your writing lives in your GitHub repository, and your site runs on your
-Cloudflare account. **If Shinuchi disappeared tomorrow, you could still publish your next issue.**
+Cloudflare account.
+
+## Keep mixing until it feels like you
+
+<img src=".github/images/design.gif" width="100%" alt="The Design screen: choosing Literary, Photographic and Fieldbook changes the whole home page, Mix a new look makes four more, and the last one is shown in dark colours and on a phone">
+
+All nine designs above use only the settings on this screen, with no code. Press **Mix a new look** for
+a surprise, as often as you like. The parts of a look fit together in 12,800 ways, before you choose a
+colour, a size or a font of your own.
+
+Start from one of the four looks that come with it, or from a mix. Change the layout, the fonts, the
+sizes and the colours, and save the result under a name of your own. Use any font from Google Fonts or
+Fontsource. If a colour is hard to read, Shinuchi offers one that works.
+
+You try everything on your own pages, on a laptop, a large screen or a phone, in light and dark. Readers
+see nothing until you publish, and you can go back at any time.
+
+Looks add no JavaScript. When you want more, add your own CSS or replace any component in code.
+
+## Don't just tell readers. Let them play.
+
+<img src=".github/images/block-compare.gif" width="49%" alt="Dragging a divider across a faded photograph of a diver, which brings back its red and deep blue"> <img src=".github/images/block-graph.gif" width="49%" alt="Moving two sliders under a graph of the tide: the curve grows, shrinks and shifts as they move">
+
+Drag a faded photograph back to full colour. Move a slider and the graph follows. Change the servings
+and so do the ingredients. Pick a block from the **Insert** menu, fill in a form and see it in the
+preview. You write no code, and every block takes on your look.
+
+There are also menus, events with a calendar link, places with opening hours, photo galleries,
+step-by-step guides, and questions and answers.
+
+Posts stay light. Most of these blocks need no JavaScript, and the ones that move load a script of under
+3 KB, only on the posts that use them. With JavaScript off, and in email, readers still get the photos,
+the recipe and the graph.
+
+Blocks are on in a new site. On an older one, turn on **Post blocks** under **Site settings** →
+**Features**.
+
+## Dream up your own blocks
+
+<img src=".github/images/galaxies.gif" width="49%" alt="Two spiral galaxies, one blue and one pink, crash, pull each other into long tails and merge"> <img src=".github/images/harp.gif" width="49%" alt="Dragging across a harp of 15 glowing strings, which bend and throw off sparks">
+
+On the left, two galaxies of 16,000 stars collide, worked out live in the reader's browser. On the right
+is a harp readers can play. Nothing is recorded: the browser makes each note as they pluck it.
+
+Each one is a single HTML file, written by you, a developer or an AI assistant. It runs sealed off from
+your site, and loads only once a reader presses it. Both come with every new site, in a post you can take
+apart to see how they work.
+
+**[Make your first block →](docs/guides/blocks.md)**
 
 ## Start your site
 
@@ -22,50 +81,25 @@ or 10,000 with Kit.
 
 **[Moving from Substack?](docs/guides/substack.md)** · [Writing guide](docs/guides/writer.md)
 
-<img src=".github/images/send.webp" width="100%" alt="The same post twice: as a page on the website, and as an email in a reader's inbox">
-
-One post, on your site and in the inbox. Sign-up forms, confirmation, a welcome email, scheduling and
-one-click unsubscribe are built in.
-
 ## Write and see the finished page
 
 <img src=".github/images/editor.webp" width="100%" alt="The editor: a post's title, subtitle and text on the left, and the finished page on the right">
 
 Write on the left and watch the page take shape on the right. Save drafts, schedule posts, send
-yourself a test email, then press **Publish Changes**. The editor is part of your own site, at
-`/admin`. You never need Git, a terminal or a server.
+yourself a test email, then press **Publish Changes**. Changed your mind? **Changes** lists everything
+you've saved but not published, and puts any of it back.
 
-## Make it look like yours
+The editor is part of your own site, at `/admin`. You never need Git, a terminal or a server.
 
-<img src=".github/images/looks.webp" width="100%" alt="The same home page in four looks: clean and light, a warm newspaper style, a dark one with rounded corners, and a bold yellow poster style">
+## One post, on your site and in the inbox
 
-These are the same posts on the same site. Only the settings changed: colours, fonts, corners and the
-order of the home page. Shinuchi checks your colours and suggests a readable one when text or lines are
-too faint.
+<img src=".github/images/send.webp" width="100%" alt="The same post twice: as a page on the website, and as an email in a reader's inbox">
 
-When settings aren't enough, add your own CSS in the editor or replace any component in code.
+Sign-up forms, confirmation, a welcome email, scheduling and one-click unsubscribe are built in.
 
-## Posts your readers can play with
+## If Shinuchi disappeared tomorrow, you could still publish your next issue
 
-New in 1.1, and already on in a new site. On an older site, turn on **Post blocks** under
-**Site settings** → **Features**.
-
-<img src=".github/images/blocks.webp" width="100%" alt="Four posts: a harbour at high and low tide with a divider between them, a graph of the tide with sliders, a bar chart of foggy mornings, and a bread recipe with a servings box">
-
-Drag a harbour from high tide to low. Change the servings and the ingredients follow. Pick a block from
-the **Insert** menu, fill in a form and see it in the preview. You write no code.
-
-<img src=".github/images/explorer.gif" width="100%" alt="Moving two sliders under a graph of the tide: the curve grows, shrinks and shifts as they move">
-
-There are also menus, events with a calendar link, places with opening hours, photo galleries,
-step-by-step guides, questions and answers, and simulations. If the one you need is missing, anyone can
-[make a block](docs/guides/blocks.md) from a single text file.
-
-Posts stay light. Most of these blocks need no JavaScript. The ones that move load a script of under
-3 KB, only on the posts that use them, and a simulation's own file waits until a reader presses Start.
-With JavaScript off, and in email, readers still get the photos, the recipe and the graph.
-
-## What you control
+None of it depends on us:
 
 - **Your words** are Markdown files in your own GitHub repository, with every version kept.
 - **Your readers** are a list you can export, with a record of how each one signed up.
@@ -75,9 +109,9 @@ With JavaScript off, and in email, readers still get the photos, the recipe and 
 
 There's no server to look after, either. Every page is built ahead of time, and Cloudflare serves it.
 
-## Ready for your busiest day
+## A million requests. $0.
 
-We sent a million requests to one static post in under 19 hours. Hosting cost **$0**.
+That's one static post, asked for a million times in under 19 hours, on Cloudflare's free plan.
 
 <details>
 <summary>How we sent them</summary>
@@ -103,8 +137,8 @@ with a slow connection:
 
 <br>
 
-Lighthouse 13.0.1, mobile, the middle of 3 runs each on the home page, both starter posts and the
-subscribe page of a new 1.1 site, run on our own computer on 1 January 2027. The main content showed
+Lighthouse 13.0.1, mobile, the middle of 3 runs each on the home page, the four starter posts and the
+subscribe page of a new 1.2 site, run on our own computer on 2 January 2027. The main content showed
 within 1.5 seconds on every one. Your own pictures, fonts and code can change the result.
 
 The 8 points are a choice. Your site asks AI companies not to train on your writing, and Lighthouse
