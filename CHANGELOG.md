@@ -4,6 +4,61 @@ Changes to the `@shinuchi/*` packages and the template, newest first. The four p
 version. Within 1.x, the content format, the settings, the URLs and the Worker's API don't change,
 so an upgrade never needs edits to your posts or settings.
 
+## 1.2.0
+
+Looks: change the design of your whole site without code. New sites start in Editorial. A site you
+already have keeps its design until you choose a look; only the Steps block looks different by itself.
+
+- **Four looks.** Each one arranges the home page, posts, archive, blocks and print in its own way, in
+  light and dark.
+  - **Literary** is quiet and centred, for stories and poems.
+  - **Editorial** has large headlines and cards, like a magazine.
+  - **Photographic** puts pictures first, with a column at the side.
+  - **Fieldbook** is ruled and labelled, like a notebook.
+  - **Original** is the design you have now. Choose it again at any time to get your settings back.
+- **A Design screen.** **Design** has its own place in the editor's menu. You see your own pages change
+  as you try things, on a laptop, a large screen or a phone, in light or dark.
+  - Change any part of a look and save it under a name of your own.
+  - **Mix a new look** makes one at random, as often as you like.
+  - Pick a font from a list, or type the name of any font on Fontsource or Google Fonts.
+  - A colour that's hard to read comes with one that works.
+- **Undo what you haven't published.** **Changes**, in the editor's menu, lists everything you've saved
+  that isn't on your site yet: posts, pages, pictures, settings and your design. Put any of it back to how
+  it is on your site, bring back a post you deleted, or undo it all at once. The line at the top now
+  counts the things you changed, not how often you saved them.
+- **Covers that fit.** A look arranges the top of a post by the shape of its cover, so a tall photo
+  stands beside the title instead of filling the screen. **Opening**, in a post's settings, arranges
+  one post differently.
+- **Poems and passages with a translation.** Show the original and its translation side by side or one
+  above the other.
+- **Steps are a numbered sheet.** Every step is on the page, with its number, what to do and its
+  picture, so readers can follow along with their hands busy. There is nothing to press. Steps already in
+  your posts change to this by themselves.
+- **Also in a look.** Footnotes sit beside the paragraph they belong to where there is room, pictures
+  with no text between them form a group, and emails and social cards take the look's colours.
+- **Still light.** Looks add no JavaScript to your pages, and readers' browsers ask no other site for
+  anything.
+- **For developers.**
+  - Looks are saved under `edition` in `src/settings/design.json`. Without it, pages are built as
+    before, except for the Steps block.
+  - The Changes page is at `/admin/changes/`. An undo is one commit marked `[skip ci]` on the branch the
+    editor saves to, and it never rewrites history.
+  - Four new class names and three CSS values are safe to use in custom CSS. The guide, Changing the
+    code, lists them.
+  - Design is no longer a form in the editor's configuration, so `cms.extend` can't change it.
+  - Posts and pages can have `translation`, and posts `composition`. If your site already uses either
+    name for something else, rename yours before you update.
+- **New sites start with two more posts,** one that shows what a look changes and one with a tall cover
+  and a poem beside its translation.
+- **Fixed.**
+  - **Publish Changes** turns grey the moment you press it, so you can't press it twice.
+  - `shinuchi check` no longer reports links that a page only shows inside code.
+- **Good to know.** Custom CSS stays on in every look. If you have some, look through the preview before
+  you publish.
+- **Site changes needed.** None. Merge the update, then press **Publish Changes**.
+- **Checks run.** The full test suite, the licence scan, the starter site built from the packed
+  packages, posts saved to GitHub through the editor, and the last release candidate on a real site.
+
 ## 1.2.0-rc.1
 
 The first release candidate of 1.2: looks, which change the design of your whole site without code. Try
