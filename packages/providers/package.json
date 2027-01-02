@@ -1,6 +1,6 @@
 {
   "name": "@shinuchi/providers",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Shinuchi's email provider adapters behind one EmailProvider interface: Resend and Kit.",
   "license": "FSL-1.1-ALv2",
   "repository": {

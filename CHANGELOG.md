@@ -4,6 +4,17 @@ Changes to the `@shinuchi/*` packages and the template, newest first. The four p
 version. Within 1.x, the content format, the settings, the URLs and the Worker's API don't change,
 so an upgrade never needs edits to your posts or settings.
 
+## 1.2.1
+
+- **Headlines look right in any font you choose.** In a font with only one weight, such as Anton, letters
+  ran into each other. They now appear as the font draws them, with a little more room between them. If
+  you chose your own headline font for a look, its headlines may be slightly wider.
+- **Security updates** to packages used to build and test a site. None of them run on your published
+  pages.
+- **For developers.** In new sites, the script that runs after each deploy is TypeScript,
+  `scripts/ping.ts`. A site you already have keeps its `scripts/ping.mjs`, which works as before.
+- **Site changes needed.** None. Merge the update, then press **Publish Changes**.
+
 ## 1.2.0
 
 Looks: change the design of your whole site without code. New sites start in Editorial. A site you

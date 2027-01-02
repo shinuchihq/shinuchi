@@ -1,6 +1,6 @@
 {
   "name": "@shinuchi/cli",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "The shinuchi command: eject, doctor, check, import substack and migrate.",
   "license": "FSL-1.1-ALv2",
   "repository": {
