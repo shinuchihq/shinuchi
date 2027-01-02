@@ -173,14 +173,14 @@ importers:
   .:
     dependencies:
       '@shinuchi/core':
-        specifier: 1.2.0
-        version: 1.2.0(@types/node@26.6.12)(astro@7.4.7(@astrojs/markdown-remark@7.4.0(supports-color@10.2.2))(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(supports-color@10.2.2)(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        specifier: 1.2.1
+        version: 1.2.1(@types/node@26.6.12)(astro@7.4.7(@astrojs/markdown-remark@7.4.0(supports-color@10.2.2))(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(supports-color@10.2.2)(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       '@shinuchi/providers':
-        specifier: 1.2.0
-        version: 1.2.0
+        specifier: 1.2.1
+        version: 1.2.1
       '@shinuchi/worker':
-        specifier: 1.2.0
-        version: 1.2.0
+        specifier: 1.2.1
+        version: 1.2.1
       astro:
         specifier: 7.4.7
         version: 7.4.7(@astrojs/markdown-remark@7.4.0(supports-color@10.2.2))(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
@@ -189,8 +189,8 @@ importers:
         specifier: 0.9.12
         version: 0.9.12(@emnapi/runtime@1.11.3)(prettier@3.10.3)(typescript@6.0.3)
       '@shinuchi/cli':
-        specifier: 1.2.0
-        version: 1.2.0(@types/node@26.6.12)(astro@7.4.7(@astrojs/markdown-remark@7.4.0(supports-color@10.2.2))(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(bare-buffer@3.7.4)(supports-color@10.2.2)(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        specifier: 1.2.1
+        version: 1.2.1(@types/node@26.6.12)(astro@7.4.7(@astrojs/markdown-remark@7.4.0(supports-color@10.2.2))(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(bare-buffer@3.7.4)(supports-color@10.2.2)(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -1391,20 +1391,20 @@ packages:
   '@shikijs/vscode-textmate@10.1.0':
     resolution: {integrity: sha512-cVBuhDQjBZaNMTwBquYfPydrUP+E3hE6oYGasx8h6ZrODIM7/r+gxLDXdd66oszbrggZHEntdE6j+5gYIVyMWQ==}
 
-  '@shinuchi/cli@1.2.0':
-    resolution: {integrity: sha512-yHhJ5+LBJJ8e0tTHTzQ5YIIyEvzZjwGAIo8hAtAwbMiP1rxkX4bCifSjwPyAnKfHEGCqinFRo+lQEXHVrfxsGw==}
+  '@shinuchi/cli@1.2.1':
+    resolution: {integrity: sha512-RRAkHXLUd2fbLQpyOcbLyAUtIt8Oib9t5XBzxRAepYci6BxYfQ4h+vY4awDDx4CbIKKyr+owaSkeeXMdjEtzBA==}
     hasBin: true
 
-  '@shinuchi/core@1.2.0':
-    resolution: {integrity: sha512-QmpQ6ezrHMfSkm75Oiu+WGEnBIVZjX/cyFfJGkXuvzLHb9F/8h9GFknTDMU7aDsrYRzg2vpkPX1is+4/T7WRqA==}
+  '@shinuchi/core@1.2.1':
+    resolution: {integrity: sha512-2i6CC8sNeA2gwkQUOgg9Vnw6uEHr1dYrVGCrRcJYagDXRotWsZxo54IPfD5Mv0XCVDYfigG9Stlt40ouCF2bmg==}
     peerDependencies:
       astro: ^7.4.2
 
-  '@shinuchi/providers@1.2.0':
-    resolution: {integrity: sha512-39la/JXhRqGLlIN6qB6psRnKcTk9A7PZdaEdw3T4zCZgnVl4SYPLqaqVYXu2KHhgefJFhcU+o1xL9mi5zur2YA==}
+  '@shinuchi/providers@1.2.1':
+    resolution: {integrity: sha512-sST10XmLvpMKRm+IsrUe3B3ygUiEPKBChQaBjA2zGWhwGgwXDLWtaqXzB/xllW1KDZeEjQOsTb5vpnqLNTlBCA==}
 
-  '@shinuchi/worker@1.2.0':
-    resolution: {integrity: sha512-Wle/q4SJ9op2kQIsBsuu9wUmowLO9UulhRWWzbLPqn19D7HlQY/pR/1c16zu+VGgYY3MlQuypz6fgFqXodfOyQ==}
+  '@shinuchi/worker@1.2.1':
+    resolution: {integrity: sha512-kChCTgBOPp4vW6DxeQ+JdH3axFPd4wBVYHKvYPd37iGOG67GIk89b7T60JLD2mN8dRqTByYOJbLl2WiJKwKvbA==}
 
   '@shuding/opentype.js@1.4.0-beta.0':
     resolution: {integrity: sha512-3NgmNyH3l/Hv6EvsWJbsvpcpUba6R8IREQ83nH83cyakCw7uM1arZKNfHwv1Wz6jgqrF/j4x5ELvR6PnK9nTcA==}
@@ -3188,8 +3188,8 @@ packages:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
 
-  playwright-core@1.66.0:
-    resolution: {integrity: sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA==}
+  playwright-core@1.66.1:
+    resolution: {integrity: sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -3397,8 +3397,8 @@ packages:
   safer-buffer@2.1.2:
     resolution: {integrity: sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg==}
 
-  satori@0.65.0:
-    resolution: {integrity: sha512-4rq0Pz8SioO1S1fuKIWhuwTbG0R9l1ea6/H9w5JhzojXaoZRwIgp6U24edPr9J6fGMB96mvjZvt3l91VYD2gig==}
+  satori@0.67.1:
+    resolution: {integrity: sha512-i3DW4mMm7dBmHpMQHVztnhrrXZ5uBJVYToOJitUHHgCM1G3MMRVCb9FMvlX2H66TrhuBTOa7ETk7aHmpCokMLQ==}
     engines: {node: '>=16'}
 
   satteri@0.11.7:
@@ -4334,10 +4334,10 @@ snapshots:
     dependencies:
       yaml: 2.9.1
 
-  '@axe-core/playwright@4.14.1(playwright-core@1.66.0)':
+  '@axe-core/playwright@4.14.1(playwright-core@1.66.1)':
     dependencies:
       axe-core: 4.14.1
-      playwright-core: 1.66.0
+      playwright-core: 1.66.1
 
   '@babel/helper-string-parser@7.29.17': {}
 
@@ -5172,12 +5172,12 @@ snapshots:
 
   '@shikijs/vscode-textmate@10.1.0': {}
 
-  '@shinuchi/cli@1.2.0(@types/node@26.6.12)(astro@7.4.7(@astrojs/markdown-remark@7.4.0(supports-color@10.2.2))(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(bare-buffer@3.7.4)(supports-color@10.2.2)(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
+  '@shinuchi/cli@1.2.1(@types/node@26.6.12)(astro@7.4.7(@astrojs/markdown-remark@7.4.0(supports-color@10.2.2))(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(bare-buffer@3.7.4)(supports-color@10.2.2)(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
-      '@axe-core/playwright': 4.14.1(playwright-core@1.66.0)
+      '@axe-core/playwright': 4.14.1(playwright-core@1.66.1)
       '@lhci/cli': 0.15.1(bare-buffer@3.7.4)(supports-color@10.2.2)
-      '@shinuchi/core': 1.2.0(@types/node@26.6.12)(astro@7.4.7(@astrojs/markdown-remark@7.4.0(supports-color@10.2.2))(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(supports-color@10.2.2)(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      playwright-core: 1.66.0
+      '@shinuchi/core': 1.2.1(@types/node@26.6.12)(astro@7.4.7(@astrojs/markdown-remark@7.4.0(supports-color@10.2.2))(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(supports-color@10.2.2)(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      playwright-core: 1.66.1
       rehype-parse: 9.0.1
       rehype-remark: 10.0.1
       remark-gfm: 4.0.1(supports-color@10.2.2)
@@ -5199,7 +5199,7 @@ snapshots:
       - utf-8-validate
       - vite
 
-  '@shinuchi/core@1.2.0(@types/node@26.6.12)(astro@7.4.7(@astrojs/markdown-remark@7.4.0(supports-color@10.2.2))(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(supports-color@10.2.2)(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
+  '@shinuchi/core@1.2.1(@types/node@26.6.12)(astro@7.4.7(@astrojs/markdown-remark@7.4.0(supports-color@10.2.2))(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(supports-color@10.2.2)(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
       '@astrojs/markdown-remark': 7.4.0(supports-color@10.2.2)
       '@sveltia/cms': 5.8.0
@@ -5211,7 +5211,7 @@ snapshots:
       rehype-katex: 7.0.1
       rehype-raw: 7.0.0
       remark-math: 6.0.0(supports-color@10.2.2)
-      satori: 0.65.0
+      satori: 0.67.1
       sharp: 0.35.6(@types/node@26.6.12)
       tailwindcss: 4.3.5
       unist-util-visit: 5.2.0
@@ -5222,11 +5222,11 @@ snapshots:
       - supports-color
       - vite
 
-  '@shinuchi/providers@1.2.0': {}
+  '@shinuchi/providers@1.2.1': {}
 
-  '@shinuchi/worker@1.2.0':
+  '@shinuchi/worker@1.2.1':
     dependencies:
-      '@shinuchi/providers': 1.2.0
+      '@shinuchi/providers': 1.2.1
 
   '@shuding/opentype.js@1.4.0-beta.0':
     dependencies:
@@ -7483,7 +7483,7 @@ snapshots:
 
   picomatch@4.0.7: {}
 
-  playwright-core@1.66.0: {}
+  playwright-core@1.66.1: {}
 
   postcss-value-parser@4.2.0: {}
 
@@ -7814,7 +7814,7 @@ snapshots:
 
   safer-buffer@2.1.2: {}
 
-  satori@0.65.0:
+  satori@0.67.1:
     dependencies:
       '@shuding/opentype.js': 1.4.0-beta.0
       css-background-parser: 0.1.0
