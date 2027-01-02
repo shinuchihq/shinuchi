@@ -75,7 +75,7 @@ A link sits in the text, like this [guide to Markdown](https://www.markdownguide
 
 ## Footnotes
 
-A claim can point to its source.[^1] The note goes at the foot of the post, with a link back to where you were.
+A claim can point to its source.[^1] The note goes at the foot of the post, or near its paragraph in most looks, with a link back to where you were.
 
 **How:** in Markdown, type `[^1]` after the claim, and on a line of its own at the end, `[^1]: ` and the note.
 
